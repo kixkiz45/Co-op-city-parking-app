@@ -51,7 +51,7 @@ python -m coopsim digest       # event digests; same seed + version => same dige
 | `web/src/domain/` | TypeScript: replay/snapshots, ingest, forecast, arrival plan, motion projection, example car and ghost, mock alerts. Pure functions. |
 | `web/src/scene/` | Three.js scene (original low-poly primitives, no external assets). |
 | `web/src/ui/` | React UI: live 3D map with open-space markers, street cards and counter, plan form, result, comparisons, side list, 2D map, playback, Watch my arrival, alert preview. |
-| `docs/` | [ADR 0001](docs/adr/0001-architecture.md), [implementation log](docs/IMPLEMENTATION_LOG.md), [test report](docs/TEST_REPORT.md), [demo script](docs/DEMO_SCRIPT.md), reports. |
+| `docs/` | [ADR 0001](docs/adr/0001-architecture.md), [ADR 0002: real parking feeds](docs/adr/0002-real-parking-feeds.md), [implementation log](docs/IMPLEMENTATION_LOG.md), [test report](docs/TEST_REPORT.md), [demo script](docs/DEMO_SCRIPT.md), reports. |
 
 ## The place: what matches and what is assumed
 
