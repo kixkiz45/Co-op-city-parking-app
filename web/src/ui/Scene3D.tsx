@@ -3,6 +3,13 @@ import type { Mode, SegmentId } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type SceneUpdate } from "../scene/LoopScene";
 import { ModeLabel } from "./ModeLabel";
+import { COLOR } from "./colors";
+
+const LEGEND: Record<Mode, [string, string][]> = {
+  simulation: [[COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
+  last_observed: [[COLOR.free, "Open"], [COLOR.partial, "Partial view"], [COLOR.full, "Full"], [COLOR.stale, "Stale"], [COLOR.unknown, "Unknown"]],
+  arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
+};
 
 interface Props {
   geo: LoopGeometry;
@@ -52,9 +59,16 @@ export function Scene3D({ geo, mode, version, update, reducedMotion, onSelect, o
       <figcaption>
         <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
       </figcaption>
+      <div className="scene-wrap">
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
+        <div className="scene-legend" aria-hidden="true">
+          {LEGEND[mode].map(([c, t]) => (
+            <span key={t}><i style={{ background: c }} />{t}</span>
+          ))}
+        </div>
+      </div>
       <div className="scene-tools">
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>⌂ Reset camera</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
         <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it.</span>
       </div>

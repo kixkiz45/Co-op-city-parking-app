@@ -4,14 +4,14 @@ import type { ArrivalPlan } from "../domain/plan";
 import type { Snapshot } from "../domain/replay";
 
 export const COLOR = {
-  free: "#1b7f4b",
-  full: "#b3261e",
-  partial: "#a15c00",
-  stale: "#6b5b95",
-  unknown: "#5f6b76",
-  high: "#1b7f4b",
-  medium: "#a15c00",
-  low: "#b3261e",
+  free: "#19a463",
+  full: "#e0453a",
+  partial: "#f09a1a",
+  stale: "#8a78c9",
+  unknown: "#8a949e",
+  high: "#19a463",
+  medium: "#f09a1a",
+  low: "#e0453a",
 } as const;
 
 /** One colour rule for both the 2D schematic and the 3D scene. */

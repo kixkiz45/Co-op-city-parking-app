@@ -26,10 +26,10 @@ export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
   const maxMin = Math.max(0, Math.floor((duration - asOf) / 60) - 1);
   return (
     <form className="card plan-form" aria-label="Plan my arrival" onSubmit={(e) => e.preventDefault()}>
-      <h2>Plan my arrival</h2>
+      <h2>Your trip</h2>
       <fieldset>
         <legend>Destination</legend>
-        <div className="chips" role="radiogroup" aria-label="Building">
+        <div className="chips seg" role="radiogroup" aria-label="Building">
           {BUILDING_IDS.map((b) => (
             <label key={b} className={`chip ${value.building === b ? "on" : ""}`}>
               <input type="radio" name="building" value={b} checked={value.building === b} onChange={() => set({ building: b })} />
@@ -40,7 +40,7 @@ export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
       </fieldset>
       <fieldset>
         <legend>Arriving</legend>
-        <div className="chips" role="radiogroup" aria-label="Arrival preset">
+        <div className="chips seg" role="radiogroup" aria-label="Arrival preset">
           {PRESETS.map((m) => (
             <label key={m} className={`chip ${value.etaMin === m ? "on" : ""}`}>
               <input type="radio" name="eta" value={m} checked={value.etaMin === m} onChange={() => set({ etaMin: m })} />
@@ -48,7 +48,7 @@ export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
             </label>
           ))}
         </div>
-        <div className="row">
+        <div className="trip-time">
           <label className="inline">
             <span>Minutes from now</span>
             <input
@@ -72,17 +72,17 @@ export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
       </fieldset>
       <fieldset>
         <legend>Walking limit</legend>
-        <label className="inline">
+        <div className="walk-row">
           <input
             type="range" min={50} max={300} step={10} value={value.walkToleranceM}
             onChange={(e) => set({ walkToleranceM: Number(e.target.value) })} aria-label="Walking limit in metres"
           />
-          <span>{value.walkToleranceM} m</span>
-        </label>
+          <output>{value.walkToleranceM} m</output>
+        </div>
       </fieldset>
       <fieldset>
         <legend>Approach</legend>
-        <div className="chips" role="radiogroup" aria-label="Entry">
+        <div className="chips seg" role="radiogroup" aria-label="Entry">
           {(["E1", "E2"] as const).map((e) => (
             <label key={e} className={`chip ${value.entry === e ? "on" : ""}`}>
               <input type="radio" name="entry" value={e} checked={value.entry === e} onChange={() => set({ entry: e })} />
