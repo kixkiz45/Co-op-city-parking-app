@@ -11,11 +11,16 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
 import { SkyDome, daylight } from "./sky";
+import { type Lane, type Walk, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
 import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
 
 const MAX_CARS = 700;
 const MAX_OPEN = 400;
+const MAX_THROUGH = 260;
+const MAX_PEOPLE = 220;
+const CLOTHES = [0x2f4b7c, 0xc0392b, 0x2e8b57, 0xe1a32a, 0x6c4f9e, 0x333a40, 0xd9d4c7, 0x1f7a8c, 0xb5577a, 0x8a5a3c];
 const OPEN = 0x2ee88a;
 const SEEKING = 0xff7a1a;
 const FOLLOW = 0xffd23f;
@@ -74,6 +79,12 @@ export class LoopScene {
   private readonly followRing: THREE.Mesh;
   private readonly bestPin: THREE.Group;
   private readonly openPads: THREE.InstancedMesh;
+  /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
+  private readonly lanes: Lane[];
+  private readonly walks: Walk[];
+  private readonly through: THREE.InstancedMesh[] = [];
+  private readonly people: THREE.InstancedMesh;
+  private showTraffic = true;
   private readonly openBeams: THREE.InstancedMesh;
   private readonly callouts = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; key: string }>();
   private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite }>();
@@ -153,6 +164,33 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
+    const throughPart = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
+      const m = new THREE.InstancedMesh(geo, mat, MAX_THROUGH);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.count = 0;
+      m.frustumCulled = false;
+      m.raycast = () => {};
+      this.through.push(m);
+      this.scene.add(m);
+    };
+    throughPart(g.body, paint);
+    throughPart(g.glass, glassMat);
+    throughPart(g.wheels, tyre);
+    throughPart(g.head, headMat);
+    throughPart(g.tail, tailMat);
+    this.lanes = trafficLanes(site, new Set(geo.g.roads.map((r) => r.name)));
+    this.walks = walks(site);
+    const person = mergeGeometries([
+      new THREE.CapsuleGeometry(0.24, 0.95, 4, 8).translate(0, 0.72, 0),
+      new THREE.SphereGeometry(0.17, 10, 8).translate(0, 1.58, 0),
+    ]);
+    this.people = new THREE.InstancedMesh(person, new THREE.MeshStandardMaterial({ roughness: 0.8 }), MAX_PEOPLE);
+    this.people.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.people.count = 0;
+    this.people.frustumCulled = false;
+    this.people.castShadow = true;
+    this.people.raycast = () => {};
+    this.scene.add(this.people);
     this.carParts = {
       body: inst(g.body, paint, true),
       glass: inst(g.glass, glassMat, false),
@@ -654,6 +692,7 @@ export class LoopScene {
   private tick() {
     const dt = Math.min(0.05, this.timer.getDelta());
     const t = this.timer.elapsedTime;
+    this.updateAmbient(this.reducedMotion ? 0 : t);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
       this.camera.position.lerpVectors(this.intro.from, this.intro.to, 1 - Math.pow(1 - this.intro.t, 3));
@@ -715,12 +754,50 @@ export class LoopScene {
       mat.color.set(m.color);
       mat.emissive.set(m.color);
     }
+    // "Last observed" promises counts only, never cars, so through traffic hides there too.
+    this.showTraffic = u.poses !== null;
     this.updateOpenSpaces(u);
     this.updateCallouts(u);
     this.updateCars(u);
     this.updateGhost(u);
     this.version = version;
     this.host.dataset.snapshotVersion = String(version);
+  }
+
+  private updateAmbient(t: number) {
+    const level = trafficLevel(Number.isNaN(this.lastTime) ? 61200 : this.lastTime);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const one = new THREE.Vector3(1, 1, 1);
+    const pos = new THREE.Vector3();
+    const color = new THREE.Color();
+    const cars = this.showTraffic ? trafficAt(this.lanes, t, level, MAX_THROUGH) : [];
+    const [body] = this.through;
+    cars.forEach((c, i) => {
+      m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
+      for (const part of this.through) part.setMatrixAt(i, m);
+      body!.setColorAt(i, color.setHex(PAINT[c.key % PAINT.length]!));
+    });
+    for (const part of this.through) {
+      part.count = cars.length;
+      part.instanceMatrix.needsUpdate = true;
+    }
+    if (body!.instanceColor) body!.instanceColor.needsUpdate = true;
+    // Fewer people out late at night.
+    const crowd = Math.min(1, 0.15 + level);
+    const folk = peopleAt(this.walks, t, crowd, MAX_PEOPLE);
+    folk.forEach((p, i) => {
+      const bob = this.reducedMotion ? 0 : Math.abs(Math.sin(t * 7 + p.key)) * 0.06;
+      m.compose(pos.set(p.x, 0.15 + bob, -p.y), q.setFromAxisAngle(up, p.heading), one);
+      this.people.setMatrixAt(i, m);
+      this.people.setColorAt(i, color.setHex(CLOTHES[p.key % CLOTHES.length]!));
+    });
+    this.people.count = folk.length;
+    this.people.instanceMatrix.needsUpdate = true;
+    if (this.people.instanceColor) this.people.instanceColor.needsUpdate = true;
+    this.host.dataset.throughCars = String(cars.length);
+    this.host.dataset.people = String(folk.length);
   }
 
   private updateOpenSpaces(u: SceneUpdate) {

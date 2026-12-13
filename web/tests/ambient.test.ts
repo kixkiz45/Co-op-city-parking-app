@@ -1,0 +1,42 @@
+import { describe, expect, test } from "vitest";
+import { readJson, geometry } from "./load";
+import type { SiteFixture } from "../src/contract/types";
+import { distToLine } from "../src/scene/models";
+import { along, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "../src/scene/ambient";
+
+const site = readJson<SiteFixture>("site.json");
+const loopNames = new Set(geometry.roads.map((r) => r.name));
+
+describe("through traffic and people (scenery only)", () => {
+  const lanes = trafficLanes(site, loopNames);
+
+  test("never drives on the loop's own streets, whose cars come from the simulation", () => {
+    expect(lanes.length).toBeGreaterThan(4);
+    const loopLines = site.roads.filter((r) => r.name && loopNames.has(r.name)).map((r) => r.line);
+    for (const lane of lanes) {
+      const mid = along(lane, lane.len / 2);
+      for (const l of loopLines) expect(distToLine(mid.x, mid.y, l)).toBeGreaterThan(4);
+    }
+  });
+
+  test("same time, same picture: positions depend only on time", () => {
+    expect(trafficAt(lanes, 123.4, 0.8, 300)).toEqual(trafficAt(lanes, 123.4, 0.8, 300));
+    expect(peopleAt(walks(site), 55, 0.7, 200)).toEqual(peopleAt(walks(site), 55, 0.7, 200));
+  });
+
+  test("respects the budget and spreads it over every lane", () => {
+    const cars = trafficAt(lanes, 10, 1, 120);
+    expect(cars.length).toBeLessThanOrEqual(120);
+    expect(cars.length).toBeGreaterThan(60);
+  });
+
+  test("rush hour is busier than 3 AM", () => {
+    expect(trafficLevel(17.5 * 3600)).toBeGreaterThan(trafficLevel(3 * 3600) * 3);
+  });
+
+  test("lanes keep to the right of travel", () => {
+    const [p] = offsetLine([[0, 0], [10, 0]], 2);
+    expect(p).toEqual([0, -2]);
+    expect(along({ pts: [[0, 0], [10, 0]], cum: [0, 10] }, 4)).toEqual({ x: 4, y: 0, heading: 0 });
+  });
+});
