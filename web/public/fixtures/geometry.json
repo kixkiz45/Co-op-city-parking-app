@@ -91,7 +91,25 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 11,
+    "rules": [
+     {
+      "kind": "bus_stop"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "A-out",
@@ -113,7 +131,13 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 0,
+    "rules": []
+   }
   },
   {
    "segment_id": "B-in",
@@ -135,7 +159,36 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 15,
+    "rules": [
+     {
+      "kind": "metered",
+      "max_hours": 2,
+      "days": [
+       "Mon",
+       "Tue",
+       "Wed",
+       "Thu",
+       "Fri",
+       "Sat"
+      ],
+      "start": "09:00",
+      "end": "19:00"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "B-out",
@@ -157,7 +210,25 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 18,
+    "rules": [
+     {
+      "kind": "angle_back_in"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "C-in",
@@ -179,7 +250,39 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 12,
+    "rules": [
+     {
+      "kind": "bus_stop"
+     },
+     {
+      "kind": "metered",
+      "max_hours": 2,
+      "days": [
+       "Mon",
+       "Tue",
+       "Wed",
+       "Thu",
+       "Fri",
+       "Sat"
+      ],
+      "start": "09:00",
+      "end": "19:00"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "C-out",
@@ -201,7 +304,25 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 8,
+    "rules": [
+     {
+      "kind": "angle_back_in"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "D-in",
@@ -223,7 +344,36 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 18,
+    "rules": [
+     {
+      "kind": "metered",
+      "max_hours": 2,
+      "days": [
+       "Mon",
+       "Tue",
+       "Wed",
+       "Thu",
+       "Fri",
+       "Sat"
+      ],
+      "start": "09:00",
+      "end": "19:00"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   },
   {
    "segment_id": "D-out",
@@ -245,7 +395,28 @@
     ]
    ],
    "geometry_version": "einstein-loop-osm-v1",
-   "verified_at": null
+   "verified_at": null,
+   "curb_rules": {
+    "source": "NYC DOT parking regulation signs, NYC Open Data dataset nfid-uabd",
+    "verified": "posted signs on record with NYC DOT; not field-checked",
+    "signs": 8,
+    "rules": [
+     {
+      "kind": "school_no_standing",
+      "days": "school_days",
+      "start": "07:00",
+      "end": "18:00"
+     },
+     {
+      "kind": "sweeping",
+      "days": [
+       "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+     }
+    ]
+   }
   }
  ],
  "buildings": [

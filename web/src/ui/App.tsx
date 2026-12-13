@@ -21,6 +21,7 @@ import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
+import { momentOf } from "../domain/curbRules";
 import { WhereAreYou } from "./WhereAreYou";
 import { SEGMENT_IDS } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
@@ -151,6 +152,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
 
   const second = Math.floor(clock.t);
   const minute = Math.floor(second / 60) * 60;
+  const rules = useMemo(() => Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []])), [data.geometry]);
+  const moment = useMemo(() => momentOf(fixture.clock.start_utc, minute), [fixture, minute]);
   const snapshot = replay.at(second);
   const ing = useMemo(() => ingest(fixture.observations, fixture.capacities, minute), [fixture, minute]);
   const plan = useMemo(
@@ -319,7 +322,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <AlertsPanel ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
       </div>
       <div className="col-wide">
-        <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} />
+        <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} rules={rules} moment={moment} />
       </div>
     </main>
   );

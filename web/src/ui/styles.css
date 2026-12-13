@@ -322,6 +322,15 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
+/* Posted curb rules (NYC DOT signs) */
+.rule-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rule-chip { font-size: 12px; line-height: 1.3; padding: 2px 8px; border-radius: 999px; background: #eef2ee; border: 1px solid var(--line); white-space: nowrap; }
+.rule-sweeping { background: #fff6dc; border-color: #f0d68a; }
+.rule-school_no_standing { background: #fde8e6; border-color: #f0b6b0; }
+.rule-metered { background: #e7effc; border-color: #b8cdef; }
+.rule-angle_back_in { background: #eee7fb; border-color: #cdbaf0; }
+.rule-on { background: var(--full); border-color: var(--full); color: #fff; font-weight: 700; }
+.rule-soon { background: var(--signal); border-color: #e0b400; color: #241c00; font-weight: 700; }
 /* Where are you? */
 .where h2 { margin-bottom: 8px; }
 .where-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
