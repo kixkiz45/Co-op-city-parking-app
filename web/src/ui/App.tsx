@@ -58,22 +58,40 @@ export function App() {
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <h1>Co-op City Parking</h1>
-        <span className="synthetic-badge" role="note">Synthetic demo · not real parking data</span>
-        {data ? (
-          <label className="inline scenario-pick">
-            <span>Scenario</span>
-            <select value={scenarioFile ?? ""} onChange={(e) => setScenarioFile(e.target.value)}>
-              {data.index.scenarios.map((s) => (
-                <option key={s.file} value={s.file}>{s.sim_ref} · {s.name}</option>
-              ))}
-            </select>
-          </label>
+      <header className="hero">
+        <div className="hero-inner">
+          <div className="brand">
+            <svg className="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="12" fill="#ffd23f" />
+              <path d="M15 33V11h9a7 7 0 0 1 0 14h-9" fill="none" stroke="#0e3b2f" strokeWidth="5" strokeLinejoin="round" />
+              <rect x="7" y="36" width="30" height="3" rx="1.5" fill="#0e3b2f" />
+            </svg>
+            <div>
+              <h1>Co-op City Parking</h1>
+              <p>Know which curb is likely to have a space by the time you get there.</p>
+            </div>
+          </div>
+          <span className="synthetic-badge" role="note">Synthetic demo · not real parking data</span>
+          {data ? (
+            <label className="scenario-pick">
+              <span>Scenario</span>
+              <select value={scenarioFile ?? ""} onChange={(e) => setScenarioFile(e.target.value)}>
+                {data.index.scenarios.map((s) => (
+                  <option key={s.file} value={s.file}>{s.sim_ref} · {s.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+        {fixture ? (
+          <div className="story">
+            <strong>{fixture.scenario.sim_ref}: {fixture.scenario.name}.</strong> {fixture.scenario.description}
+            <div className="meta">Seed {fixture.scenario.seed} · {fixture.scenario.engine_version} · digest {fixture.event_digest.slice(7, 19)}…</div>
+          </div>
         ) : null}
       </header>
       {error ? <p role="alert" className="card error">{error}</p> : null}
-      {data && fixture ? <Demo key={fixture.scenario.scenario_id} data={data} fixture={fixture} /> : !error ? <p className="card">Loading synthetic scenario…</p> : null}
+      {data && fixture ? <Demo key={fixture.scenario.scenario_id} data={data} fixture={fixture} /> : !error ? <div className="layout"><p className="card">Loading synthetic scenario…</p></div> : null}
       <footer className="muted small">
         Phase D demonstration. Roads A–D and Buildings 1–4 are a schematic, not a survey or an address. No accounts, location, cameras or outbound
         messages. Every recommendation is a suggestion, never a reservation.
@@ -153,13 +171,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const start = fixture.clock.start_utc;
   return (
     <main className="layout">
-      <section className="scenario-intro card">
-        <p>
-          <strong>{fixture.scenario.sim_ref}: {fixture.scenario.name}.</strong> {fixture.scenario.description}
-        </p>
-        <p className="muted small">Seed {fixture.scenario.seed} · {fixture.scenario.engine_version} · digest {fixture.event_digest.slice(7, 19)}…</p>
-      </section>
-      <div className="col-map">
+      <div className="col-map stage">
+        <div className="stage-bar">
         <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab mode-${m}`} onClick={() => setMode(m)}>
@@ -167,15 +180,18 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             </button>
           ))}
         </div>
+        <div className="view-toggle">
+          <label className="inline">
+            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
+          </label>
+        </div>
+        </div>
         {mode === "last_observed" ? (
           <p className="notice small" data-testid="live-off">
             Synthetic feed demo: aggregate counts per side only, never individual cars. Live tracking, phone location and external alerts are off.
           </p>
         ) : null}
         <div className="view-toggle">
-          <label className="inline">
-            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
-          </label>
           {no3dReason ? <span className="notice" role="status">3D unavailable ({no3dReason}). Every decision is in the schematic and list below.</span> : null}
           {!use3d && !no3dReason ? <span className="muted small">3D turned off. Schematic and list carry every decision.</span> : null}
         </div>
@@ -204,11 +220,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} />
         </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
-        <p className="muted small">Keys: Space play/pause · [ and ] move 5 minutes.</p>
+        <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
-        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
         <PlanResult plan={plan} startUtc={start} />
+        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
         <Comparisons plan={plan} startUtc={start} />
         <WatchArrival
           car={exampleCar}

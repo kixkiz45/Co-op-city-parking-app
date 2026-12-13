@@ -43,18 +43,18 @@ export function SideList({ plan, snapshot, startUtc, selected, onSelect }: Props
                       {rank.has(s.segment) ? <span className="rank">#{rank.get(s.segment)}</span> : null} {segmentName(s.segment)}
                     </button>
                   </th>
-                  <td>{s.walkM} m{s.withinWalk ? "" : <span className="muted"> (beyond limit)</span>}</td>
-                  <td className={st.cls}>
+                  <td data-l="Walk">{s.walkM} m{s.withinWalk ? "" : <span className="muted"> (beyond limit)</span>}</td>
+                  <td className={st.cls} data-l="Last observed · synthetic">
                     <span aria-hidden="true">{st.glyph}</span> {st.label}
                     {s.observed.gaps !== null && s.observed.status !== "unknown" ? ` · ${s.observed.gaps} open` : ""}
                     {o ? <span className="muted small"> · {clockTime(startUtc, o.observed_t)}</span> : null}
                   </td>
-                  <td className={b.cls}>
+                  <td className={b.cls} data-l="Arrival forecast · synthetic">
                     <span aria-hidden="true">{b.glyph}</span> {s.forecast.p === null ? b.label : `${pct(s.forecast.p)} simulated`}
                     {s.forecast.abstain_reason === "observer_blocked" ? <span className="muted small"> · view blocked</span> : null}
                     {s.forecast.basis === "baseline_only" ? <span className="muted small"> · pattern only</span> : null}
                   </td>
-                  <td data-testid={`sim-count-${s.segment}`}>
+                  <td data-testid={`sim-count-${s.segment}`} data-l="Simulation · synthetic">
                     {snapshot.occupancy[s.segment]}/{snapshot.capacity[s.segment]} parked
                   </td>
                 </tr>

@@ -14,25 +14,58 @@ export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BA
   );
 }
 
+/** Big likelihood dial for the headline answer. The number is always in text too. */
+function ChanceRing({ p, band }: { p: number | null; band: keyof typeof BAND_META }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const v = p ?? 0;
+  return (
+    <div className={`ring ${BAND_META[band].cls}`} aria-hidden="true">
+      <svg viewBox="0 0 104 104">
+        <circle className="track" cx="52" cy="52" r={r} fill="none" strokeWidth="10" />
+        <circle className="val" cx="52" cy="52" r={r} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} />
+      </svg>
+      <div className="ring-num">
+        <b>{p === null ? "–" : pct(p)}</b>
+        <span>{BAND_META[band].label}</span>
+      </div>
+    </div>
+  );
+}
+
 export function PlanResult({ plan, startUtc }: { plan: ArrivalPlan; startUtc: string }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
   return (
     <section className="card plan-result" aria-labelledby="plan-headline" data-testid="plan-result">
-      <ModeLabel mode="arrival_forecast" detail={`for ${at}`} />
-      {best ? (
-        <>
-          <h2 id="plan-headline" data-testid="best-side" data-segment={best.segment}>
-            Try {segmentName(best.segment)} first
-          </h2>
-          <p className="lead">
-            <BandBadge p={best.forecast.p} band={best.band} /> chance of at least one open space when you arrive at {at}.{" "}
-            About {best.walkM} m walk.
-          </p>
-        </>
-      ) : (
-        <h2 id="plan-headline" data-testid="best-side" data-segment="none">No side within your walk has a usable estimate</h2>
-      )}
+      <div className="answer">
+        <ModeLabel mode="arrival_forecast" detail={`for ${at}`} />
+        <div className="answer-top">
+          <ChanceRing p={best ? best.forecast.p : null} band={best ? best.band : "unknown"} />
+          <div>
+            {best ? (
+              <>
+                <h2 id="plan-headline" data-testid="best-side" data-segment={best.segment}>
+                  Try {segmentName(best.segment)} first
+                </h2>
+                <p className="lead">
+                  <BandBadge p={best.forecast.p} band={best.band} /> chance of at least one open space when you arrive at <strong>{at}</strong>.
+                </p>
+              </>
+            ) : (
+              <h2 id="plan-headline" data-testid="best-side" data-segment="none">No side within your walk has a usable estimate</h2>
+            )}
+          </div>
+        </div>
+        {best ? (
+          <div className="facts">
+            <span className="fact">About {best.walkM} m walk</span>
+            <span className="fact">Arrive {at}</span>
+            <span className="fact">{plan.ranked.length} of 8 sides ranked</span>
+          </div>
+        ) : null}
+      </div>
+      <div className="answer-body">
       <p className="disclaimer">A recommendation, not a reservation. Nothing is held for you.</p>
 
       {alternate ? (
@@ -95,6 +128,7 @@ export function PlanResult({ plan, startUtc }: { plan: ArrivalPlan; startUtc: st
           <li>Synthetic percentages describe the simulator, not Co-op City.</li>
         </ul>
       </details>
+      </div>
     </section>
   );
 }
