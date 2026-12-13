@@ -42,7 +42,13 @@ async function journey(name, ids, opts, fn) {
     if (opts.viewports && !opts.viewports.includes(vpName)) continue;
     const args = ["--no-sandbox", ...(opts.noWebGL ? ["--disable-3d-apis", "--disable-webgl"] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])];
     const browser = await chromium.launch({ executablePath: chromePath, args });
-    const context = await browser.newContext({ viewport, reducedMotion: opts.reducedMotion ? "reduce" : "no-preference", permissions: [] });
+    // Location is opt-in: only a journey that says so grants it; every other journey asserts it is never asked for.
+    const context = await browser.newContext({
+      viewport,
+      reducedMotion: opts.reducedMotion ? "reduce" : "no-preference",
+      permissions: opts.gps ? ["geolocation"] : [],
+      ...(opts.gps ? { geolocation: opts.gps } : {}),
+    });
     const page = await context.newPage();
     const external = [];
     const errors = [];
@@ -53,7 +59,7 @@ async function journey(name, ids, opts, fn) {
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
-    await page.addInitScript(() => {
+    if (!opts.gps) await page.addInitScript(() => {
       window.__geoCalls = 0;
       const wrap = () => () => {
         window.__geoCalls += 1;
@@ -68,7 +74,7 @@ async function journey(name, ids, opts, fn) {
     let detail = "";
     try {
       detail = (await fn(page, vpName)) ?? "";
-      const geo = await page.evaluate(() => window.__geoCalls);
+      const geo = opts.gps ? 0 : await page.evaluate(() => window.__geoCalls);
       if (geo) throw new Error(`location requested ${geo} times`);
       if (external.length) throw new Error(`external requests: ${external.slice(0, 3).join(", ")}`);
       const real = errors.filter((e) => !/GPU stall|GL Driver/.test(e));
@@ -162,6 +168,33 @@ async function main() {
       const pressed = await page.locator(`tr[data-segment="${best}"] button[aria-pressed="true"]`).count();
       expectTrue(pressed === 1, "side list does not show the selection");
       return `focused ${best}`;
+    });
+
+    await journey("Where are you: a place, a map tap or GPS sets the start and the route", ["FR-02", "VIS-01"], {}, async (page) => {
+      await open(page);
+      const where = page.getByTestId("where");
+      await where.getByLabel("Pick a place").selectOption("P.S. 160 school");
+      await page.getByTestId("origin-label").getByText(/P\.S\. 160 school/).waitFor();
+      const fromSchool = await page.getByTestId("origin-label").innerText();
+      expectTrue(/to the best side/.test(fromSchool), `no drive time: ${fromSchool}`);
+      await page.waitForFunction(() => Number(document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-route-points")) > 1, null, { timeout: 5000 });
+      // Tap the middle of the 3D map: the start moves there.
+      await where.getByRole("button", { name: "Tap the map" }).click();
+      await page.getByText("Tap where you are").waitFor();
+      await page.waitForTimeout(800); // the map scrolls into view on its own
+      const box = await page.getByTestId("scene-3d").boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.getByTestId("origin-label").getByText(/spot you tapped/).waitFor({ timeout: 5000 });
+      const tapped = await page.getByTestId("scene-3d").getAttribute("data-origin");
+      expectTrue(!!tapped, "tap did not set a start in the scene");
+      return `${fromSchool.replace(/\s*Clear$/, "")}; tapped at ${tapped}`;
+    });
+
+    await journey("GPS is opt-in: asked only on the button, and used inside the mapped area", ["FR-02", "NFR-privacy"], { gps: { latitude: 40.864275, longitude: -73.824042, accuracy: 15 } }, async (page) => {
+      await open(page);
+      await page.getByTestId("where").getByRole("button", { name: "Use my location" }).click();
+      await page.getByTestId("origin-label").getByText(/Your location/).waitFor({ timeout: 10000 });
+      return (await page.getByTestId("origin-label").innerText()).replace(/\s*Clear$/, "");
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {

@@ -321,3 +321,19 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .scene-hud span { font-size: 0.86rem; font-weight: 650; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Where are you? */
+.where h2 { margin-bottom: 8px; }
+.where-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.where-actions select { min-height: 40px; border-radius: 12px; border: 1px solid var(--line); padding: 0 10px; font: inherit; background: #fff; }
+.where .btn.on { background: #3da5ff; border-color: #3da5ff; color: #fff; }
+.where-now { margin: 10px 0 4px; }
+.link { background: none; border: 0; padding: 0; color: var(--brand-2); text-decoration: underline; cursor: pointer; font: inherit; }
+.scene-wrap.picking .scene-host, svg.picking { cursor: crosshair; }
+.pick-hint {
+  position: absolute; z-index: 3; top: 12px; left: 50%; transform: translateX(-50%);
+  background: #3da5ff; color: #fff; font-weight: 700; padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow);
+}
+.you-route { fill: none; stroke: #3da5ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.you circle { fill: #3da5ff; stroke: #fff; stroke-width: 2; }
+.you text { font-size: 8px; font-weight: 800; fill: #0b5aa8; paint-order: stroke; stroke: #fff; stroke-width: 2px; }
