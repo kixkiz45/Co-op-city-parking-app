@@ -1,0 +1,65 @@
+{
+ "kind": "fixture_index",
+ "contract_version": "1.0.0",
+ "engine_version": "coopsim-1.0.0",
+ "namespace": "synthetic",
+ "label": "SYNTHETIC EXAMPLE - simulated cars and counts, not real parking data",
+ "scenarios": [
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "sim_ref": "SIM-01",
+   "name": "Normal weekday",
+   "file": "scenarios/sim01-normal-weekday.json",
+   "seed": 20261110,
+   "event_digest": "sha256:f91522949cebe0774e0dce2e13c84d1a0f81ef650d22378b0e75e2f75423c619"
+  },
+  {
+   "scenario_id": "sim02-garage-interruption",
+   "sim_ref": "SIM-02",
+   "name": "Hypothetical garage interruption",
+   "file": "scenarios/sim02-garage-interruption.json",
+   "seed": 20261111,
+   "event_digest": "sha256:6085d3d80b3a563513156761ee360320bdc3ca891d4f06b8f6b931aa97be6fca"
+  },
+  {
+   "scenario_id": "sim03-loop-full",
+   "sim_ref": "SIM-03",
+   "name": "All sides full",
+   "file": "scenarios/sim03-loop-full.json",
+   "seed": 20261112,
+   "event_digest": "sha256:c318e6cf5292a4bf263e042062597d28c3f5cdd544cf392eaeeefce4fafcabca"
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "sim_ref": "SIM-04",
+   "name": "Observer blocked or late",
+   "file": "scenarios/sim04-observer-blocked.json",
+   "seed": 20261113,
+   "event_digest": "sha256:742fd9c9df1e55d6e657a3a8caca58caa3d028e177dd7e85045b654f0e1356e2"
+  },
+  {
+   "scenario_id": "sim05-now-vs-arrival",
+   "sim_ref": "SIM-05",
+   "name": "Best now is not best at arrival",
+   "file": "scenarios/sim05-now-vs-arrival.json",
+   "seed": 20261114,
+   "event_digest": "sha256:6f17259ce306e8b6deb5c7341fabdfdfe5b6369db8e02335537a337ce3ca843a"
+  },
+  {
+   "scenario_id": "sim06-herding",
+   "sim_ref": "SIM-06",
+   "name": "Many drivers follow one recommendation",
+   "file": "scenarios/sim06-herding.json",
+   "seed": 20261115,
+   "event_digest": "sha256:4423c5afb2a1c2e5a91fb26479702c5e74e84abcd000962de69e68dd67759df6"
+  },
+  {
+   "scenario_id": "sim07-irregular-replay",
+   "sim_ref": "SIM-07",
+   "name": "Irregular capacity and messy feed",
+   "file": "scenarios/sim07-irregular-replay.json",
+   "seed": 20261116,
+   "event_digest": "sha256:57f9796e4d66a692dba34b1db2fc9daf011f32f4214ce34c5cd6f1c078113de4"
+  }
+ ]
+}
