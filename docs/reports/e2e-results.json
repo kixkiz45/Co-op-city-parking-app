@@ -1,5 +1,5 @@
 {
- "ran_at": "2026-12-13T08:38:04.727Z",
+ "ran_at": "2026-12-13T08:04:47.546Z",
  "chrome": "/usr/bin/google-chrome",
  "results": [
   {
@@ -16,8 +16,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 2038,
-   "detail": "best=B-in, first useful result 1979 ms"
+   "ms": 3641,
+   "detail": "best=B-out, first useful result 2277 ms"
   },
   {
    "name": "SIM-05 recommendation differs from now, with reason and fallback",
@@ -33,8 +33,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 2248,
-   "detail": "best=B-in, first useful result 2144 ms"
+   "ms": 4311,
+   "detail": "best=B-out, first useful result 2280 ms"
   },
   {
    "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
@@ -47,8 +47,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 3227,
-   "detail": "versions 1486 → 221 → 841 → 1486"
+   "ms": 6878,
+   "detail": "versions 1420 → 255 → 817 → 1420"
   },
   {
    "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
@@ -61,8 +61,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 3324,
-   "detail": "versions 1486 → 221 → 841 → 1486"
+   "ms": 9792,
+   "detail": "versions 1420 → 255 → 817 → 1420"
   },
   {
    "name": "The scene opens alive: cars drive without pressing Play",
@@ -73,8 +73,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 9095,
-   "detail": "5:05 PM EST → 5:06 PM EST, 126 cars"
+   "ms": 10844,
+   "detail": "5:05 PM EST → 5:06 PM EST, 137 cars"
   },
   {
    "name": "The scene opens alive: cars drive without pressing Play",
@@ -85,8 +85,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 9125,
-   "detail": "5:05 PM EST → 5:06 PM EST, 126 cars"
+   "ms": 12182,
+   "detail": "5:05 PM EST → 5:06 PM EST, 137 cars"
   },
   {
    "name": "Play, pause and speed move the scenario clock only",
@@ -96,8 +96,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 3657,
-   "detail": "5:05 PM EST → 5:06 PM EST"
+   "ms": 7153,
+   "detail": "5:05 PM EST → 5:07 PM EST"
   },
   {
    "name": "Play, pause and speed move the scenario clock only",
@@ -107,8 +107,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 3928,
-   "detail": "5:05 PM EST → 5:06 PM EST"
+   "ms": 9218,
+   "detail": "5:05 PM EST → 5:08 PM EST"
   },
   {
    "name": "Keyboard only: pick building, move clock, select a side",
@@ -119,7 +119,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 2237,
+   "ms": 5548,
    "detail": "ok"
   },
   {
@@ -131,7 +131,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 2681,
+   "ms": 8974,
    "detail": "ok"
   },
   {
@@ -146,8 +146,8 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 210,
-   "detail": "best=B-in"
+   "ms": 183,
+   "detail": "best=B-out"
   },
   {
    "name": "3D disabled (no WebGL): every decision still available",
@@ -161,8 +161,8 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 207,
-   "detail": "best=B-in"
+   "ms": 200,
+   "detail": "best=B-out"
   },
   {
    "name": "Reduced motion: watch my arrival still resolves",
@@ -177,8 +177,8 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 9358,
-   "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
+   "ms": 10623,
+   "detail": "Parked on Einstein Loop North, outside curb after 1 min of s"
   },
   {
    "name": "Reduced motion: watch my arrival still resolves",
@@ -193,8 +193,8 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 9557,
-   "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
+   "ms": 12003,
+   "detail": "Parked on Einstein Loop North, outside curb after 1 min of s"
   },
   {
    "name": "SIM-03 full loop: fallback, and one mock alert in-app only",
@@ -207,8 +207,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 316,
-   "detail": "1 alert, in-app only"
+   "ms": 266,
+   "detail": "3 alerts (1 drop), all in-app, no duplicates"
   },
   {
    "name": "SIM-03 full loop: fallback, and one mock alert in-app only",
@@ -221,8 +221,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 291,
-   "detail": "1 alert, in-app only"
+   "ms": 262,
+   "detail": "3 alerts (1 drop), all in-app, no duplicates"
   },
   {
    "name": "SIM-04 blocked observer shows unknown and abstains",
@@ -235,8 +235,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 2161,
-   "detail": "best=D-out"
+   "ms": 2870,
+   "detail": "best=C-in"
   },
   {
    "name": "SIM-04 blocked observer shows unknown and abstains",
@@ -249,8 +249,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 2102,
-   "detail": "best=D-out"
+   "ms": 3395,
+   "detail": "best=C-in"
   },
   {
    "name": "Every scenario loads with a synthetic label",
@@ -261,7 +261,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 15588,
+   "ms": 29116,
    "detail": "7 scenarios"
   }
  ]

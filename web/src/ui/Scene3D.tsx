@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Mode, SegmentId } from "../contract/types";
+import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type SceneUpdate } from "../scene/LoopScene";
 import { ModeLabel } from "./ModeLabel";
@@ -13,6 +13,7 @@ const LEGEND: Record<Mode, [string, string][]> = {
 
 interface Props {
   geo: LoopGeometry;
+  site: SiteFixture;
   mode: Mode;
   version: number;
   update: SceneUpdate;
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ geo, mode, version, update, reducedMotion, onSelect, onUnavailable, caption }: Props) {
+export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
@@ -35,7 +36,7 @@ export function Scene3D({ geo, mode, version, update, reducedMotion, onSelect, o
       return;
     }
     try {
-      scene.current = new LoopScene(host.current, geo, reducedMotion);
+      scene.current = new LoopScene(host.current, geo, site, reducedMotion);
       setReady(true);
     } catch (e) {
       onUnavailable(`3D view failed to start: ${(e as Error).message}`);
@@ -44,7 +45,7 @@ export function Scene3D({ geo, mode, version, update, reducedMotion, onSelect, o
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [geo, reducedMotion, onUnavailable]);
+  }, [geo, site, reducedMotion, onUnavailable]);
 
   useEffect(() => {
     if (scene.current) scene.current.onPick = onSelect;
@@ -70,7 +71,7 @@ export function Scene3D({ geo, mode, version, update, reducedMotion, onSelect, o
       <div className="scene-tools">
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
-        <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it.</span>
+        <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it. Map data © OpenStreetMap contributors.</span>
       </div>
     </figure>
   );

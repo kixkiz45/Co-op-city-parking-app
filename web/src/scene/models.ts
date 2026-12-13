@@ -77,3 +77,79 @@ export function treeGeometries() {
   ])!;
   return { trunk, round, conifer };
 }
+
+/** A flat strip of the given width along a polyline (x east, y north), lying at height h. */
+export function ribbon(line: [number, number][], width: number, h: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let run = 0;
+  for (let i = 0; i < line.length; i++) {
+    const p = line[i]!;
+    const a = line[Math.max(0, i - 1)]!;
+    const b = line[Math.min(line.length - 1, i + 1)]!;
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    const n = Math.hypot(dx, dy) || 1;
+    dx /= n;
+    dy /= n;
+    if (i > 0) run += Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1]);
+    const nx = -dy * (width / 2);
+    const ny = dx * (width / 2);
+    // three.js frame: x east, y up, z south.
+    pos.push(p[0] + nx, h, -(p[1] + ny), p[0] - nx, h, -(p[1] - ny));
+    uv.push(run / 4, 0, run / 4, 1);
+    if (i > 0) {
+      const k = i * 2;
+      idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // Strips can wind either way; make the normals face up.
+  const nrm = g.getAttribute("normal") as THREE.BufferAttribute;
+  for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
+  return g;
+}
+
+/** A flat polygon (x east, y north) at height h. */
+export function flatPolygon(ring: [number, number][], h: number): THREE.BufferGeometry {
+  const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, y))));
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, h, 0);
+  return g;
+}
+
+/** Extruded footprint (x east, y north) standing on the ground, with UVs in metres. */
+export function extrudeFootprint(ring: [number, number][], height: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+export function pointInRing(x: number, y: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export function distToLine(x: number, y: number, line: [number, number][]): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [x1, y1] = line[i]!;
+    const [x2, y2] = line[i + 1]!;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy)));
+  }
+  return best;
+}

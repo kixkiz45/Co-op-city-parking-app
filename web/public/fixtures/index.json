@@ -11,7 +11,7 @@
    "name": "Normal weekday",
    "file": "scenarios/sim01-normal-weekday.json",
    "seed": 20261110,
-   "event_digest": "sha256:f91522949cebe0774e0dce2e13c84d1a0f81ef650d22378b0e75e2f75423c619"
+   "event_digest": "sha256:0ebdb3b3210983bd25dc84a8359386102e6f229220e85e69e106c5fa19e7e809"
   },
   {
    "scenario_id": "sim02-garage-interruption",
@@ -19,7 +19,7 @@
    "name": "Hypothetical garage interruption",
    "file": "scenarios/sim02-garage-interruption.json",
    "seed": 20261111,
-   "event_digest": "sha256:6085d3d80b3a563513156761ee360320bdc3ca891d4f06b8f6b931aa97be6fca"
+   "event_digest": "sha256:64e60a1a026b73222c7abd33fd24683fa92368ab091b873191114ca58e928c53"
   },
   {
    "scenario_id": "sim03-loop-full",
@@ -27,7 +27,7 @@
    "name": "All sides full",
    "file": "scenarios/sim03-loop-full.json",
    "seed": 20261112,
-   "event_digest": "sha256:c318e6cf5292a4bf263e042062597d28c3f5cdd544cf392eaeeefce4fafcabca"
+   "event_digest": "sha256:5b6f446146f7b491add2e64e915db1a64ac00b7b9674db9196e0c3ec27288200"
   },
   {
    "scenario_id": "sim04-observer-blocked",
@@ -35,7 +35,7 @@
    "name": "Observer blocked or late",
    "file": "scenarios/sim04-observer-blocked.json",
    "seed": 20261113,
-   "event_digest": "sha256:742fd9c9df1e55d6e657a3a8caca58caa3d028e177dd7e85045b654f0e1356e2"
+   "event_digest": "sha256:e272227574a9daa823b4c3d9bc411bb021b9217b908eb11d971ce70ab329f5df"
   },
   {
    "scenario_id": "sim05-now-vs-arrival",
@@ -43,7 +43,7 @@
    "name": "Best now is not best at arrival",
    "file": "scenarios/sim05-now-vs-arrival.json",
    "seed": 20261114,
-   "event_digest": "sha256:6f17259ce306e8b6deb5c7341fabdfdfe5b6369db8e02335537a337ce3ca843a"
+   "event_digest": "sha256:37ffaee8e2c11ac2f34a8778016179c565a7358cdfc49b0af267868e33ff2524"
   },
   {
    "scenario_id": "sim06-herding",
@@ -51,7 +51,7 @@
    "name": "Many drivers follow one recommendation",
    "file": "scenarios/sim06-herding.json",
    "seed": 20261115,
-   "event_digest": "sha256:4423c5afb2a1c2e5a91fb26479702c5e74e84abcd000962de69e68dd67759df6"
+   "event_digest": "sha256:ef5d0145126fe1d255d9092101338dd0ff48edeb445994834a9b76132b9814ae"
   },
   {
    "scenario_id": "sim07-irregular-replay",
@@ -59,7 +59,7 @@
    "name": "Irregular capacity and messy feed",
    "file": "scenarios/sim07-irregular-replay.json",
    "seed": 20261116,
-   "event_digest": "sha256:57f9796e4d66a692dba34b1db2fc9daf011f32f4214ce34c5cd6f1c078113de4"
+   "event_digest": "sha256:cc2e32a0ea088edb75fb1dd4b3b44e93d45c5b027d03af8d2d608397f410a195"
   }
  ]
 }

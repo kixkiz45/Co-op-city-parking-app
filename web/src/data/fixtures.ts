@@ -1,4 +1,5 @@
-import type { BaselineFixture, FixtureIndex, GeometryFixture, ScenarioFixture } from "../contract/types";
+import type { BaselineFixture, FixtureIndex, GeometryFixture, ScenarioFixture, SiteFixture } from "../contract/types";
+import { setPlaceNames } from "../domain/labels";
 import { CONTRACT_VERSION } from "../contract/types";
 
 const base = `${import.meta.env.BASE_URL}fixtures/`;
@@ -15,15 +16,18 @@ export interface StaticData {
   index: FixtureIndex;
   geometry: GeometryFixture;
   baseline: BaselineFixture;
+  site: SiteFixture;
 }
 
 export async function loadStatic(): Promise<StaticData> {
-  const [index, geometry, baseline] = await Promise.all([
+  const [index, geometry, baseline, site] = await Promise.all([
     getJson<FixtureIndex>("index.json"),
     getJson<GeometryFixture>("geometry.json"),
     getJson<BaselineFixture>("baseline.json"),
+    getJson<SiteFixture>("site.json"),
   ]);
-  return { index, geometry, baseline };
+  setPlaceNames(geometry);
+  return { index, geometry, baseline, site };
 }
 
 export async function loadScenario(file: string): Promise<ScenarioFixture> {

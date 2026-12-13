@@ -1,48 +1,263 @@
 {
-  "geometry_version": "schematic-loop-v1",
-  "label": "Schematic only: Roads A-D and Buildings 1-4. Not a survey, not a real address, no claim of geographic accuracy.",
+  "geometry_version": "einstein-loop-osm-v1",
+  "label": "Einstein Loop, Co-op City (Bronx). Street and building geometry from OpenStreetMap (c) OpenStreetMap contributors, ODbL. Curb capacities are assumptions until a field survey; all parking data is synthetic.",
   "frame": {
-    "description": "Local metric frame: origin at loop centre, +x east, +y north, metres.",
+    "description": "Local metric frame: origin at the centre of the Einstein Loop, +x east, +y north, metres.",
     "wgs84_anchor": {
-      "lat": 0.0,
-      "lon": 0.0,
-      "note": "Deliberately synthetic anchor (0,0). It exists only to exercise the WGS84 GeoJSON transform; it is not a location."
+      "lat": 40.864818,
+      "lon": -73.8228544,
+      "note": "Real anchor: the average of the loop's four corner nodes in OpenStreetMap."
     }
   },
   "road_width_m": 12,
   "curb_offset_m": 5,
-  "loop_half_size_m": 110,
-  "circulation": "one-way clockwise: A (west->east), B (north->south), C (east->west), D (south->north)",
+  "loop_half_size_m": 86,
+  "circulation": "simulated one-way clockwise: A Hutchinson River Pkwy E (south-west to north), B Einstein Loop North, C Einstein Loop East, D Einstein Loop South. The real streets are two-way.",
   "roads": [
-    { "road_id": "A", "name": "Road A", "start": [-110, 110], "end": [110, 110], "travel_s": 40 },
-    { "road_id": "B", "name": "Road B", "start": [110, 110], "end": [110, -110], "travel_s": 40 },
-    { "road_id": "C", "name": "Road C", "start": [110, -110], "end": [-110, -110], "travel_s": 40 },
-    { "road_id": "D", "name": "Road D", "start": [-110, -110], "end": [-110, 110], "travel_s": 40 }
+    {
+      "road_id": "A",
+      "name": "Hutchinson River Parkway East",
+      "start": [
+        -114.84,
+        -6.29
+      ],
+      "end": [
+        -47.11,
+        97.07
+      ],
+      "travel_s": 22,
+      "note": "service road on the parkway's east side"
+    },
+    {
+      "road_id": "B",
+      "name": "Einstein Loop North",
+      "start": [
+        -47.11,
+        97.07
+      ],
+      "end": [
+        110.52,
+        8.18
+      ],
+      "travel_s": 33
+    },
+    {
+      "road_id": "C",
+      "name": "Einstein Loop East",
+      "start": [
+        110.52,
+        8.18
+      ],
+      "end": [
+        51.42,
+        -98.99
+      ],
+      "travel_s": 22
+    },
+    {
+      "road_id": "D",
+      "name": "Einstein Loop South",
+      "start": [
+        51.42,
+        -98.99
+      ],
+      "end": [
+        -114.84,
+        -6.29
+      ],
+      "travel_s": 35
+    }
   ],
   "segments": [
-    { "segment_id": "A-in",  "road_id": "A", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 16, "length_m": 112, "note": "two building driveways excluded" },
-    { "segment_id": "A-out", "road_id": "A", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 20, "length_m": 132 },
-    { "segment_id": "B-in",  "road_id": "B", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 14, "length_m": 98, "note": "loading zone excluded" },
-    { "segment_id": "B-out", "road_id": "B", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 18, "length_m": 126 },
-    { "segment_id": "C-in",  "road_id": "C", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 16, "length_m": 112 },
-    { "segment_id": "C-out", "road_id": "C", "side": "outer", "from_s": 30, "to_s": 190, "capacity": 12, "length_m": 84, "note": "hydrant and bus stop excluded" },
-    { "segment_id": "D-in",  "road_id": "D", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 15, "length_m": 105 },
-    { "segment_id": "D-out", "road_id": "D", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 19, "length_m": 133 }
+    {
+      "segment_id": "A-in",
+      "road_id": "A",
+      "side": "inner",
+      "from_s": 14,
+      "to_s": 110,
+      "capacity": 14,
+      "length_m": 96
+    },
+    {
+      "segment_id": "A-out",
+      "road_id": "A",
+      "side": "outer",
+      "from_s": 14,
+      "to_s": 110,
+      "capacity": 14,
+      "length_m": 96
+    },
+    {
+      "segment_id": "B-in",
+      "road_id": "B",
+      "side": "inner",
+      "from_s": 14,
+      "to_s": 167,
+      "capacity": 22,
+      "length_m": 153
+    },
+    {
+      "segment_id": "B-out",
+      "road_id": "B",
+      "side": "outer",
+      "from_s": 14,
+      "to_s": 167,
+      "capacity": 22,
+      "length_m": 153
+    },
+    {
+      "segment_id": "C-in",
+      "road_id": "C",
+      "side": "inner",
+      "from_s": 14,
+      "to_s": 108,
+      "capacity": 14,
+      "length_m": 94
+    },
+    {
+      "segment_id": "C-out",
+      "road_id": "C",
+      "side": "outer",
+      "from_s": 14,
+      "to_s": 108,
+      "capacity": 14,
+      "length_m": 94
+    },
+    {
+      "segment_id": "D-in",
+      "road_id": "D",
+      "side": "inner",
+      "from_s": 14,
+      "to_s": 176,
+      "capacity": 24,
+      "length_m": 162
+    },
+    {
+      "segment_id": "D-out",
+      "road_id": "D",
+      "side": "outer",
+      "from_s": 14,
+      "to_s": 176,
+      "capacity": 24,
+      "length_m": 162
+    }
   ],
-  "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+  "capacity_source": "assumption: about 6.7 m per car on curb more than 14 m from a corner; hydrants, driveways and signs not yet surveyed",
   "buildings": [
-    { "building_id": "B1", "name": "Building 1", "center": [-50, 50], "size": [50, 50], "height_m": 72, "entrance": [-50, 75], "faces_road": "A" },
-    { "building_id": "B2", "name": "Building 2", "center": [50, 50], "size": [50, 50], "height_m": 60, "entrance": [75, 50], "faces_road": "B" },
-    { "building_id": "B3", "name": "Building 3", "center": [50, -50], "size": [50, 50], "height_m": 78, "entrance": [50, -75], "faces_road": "C" },
-    { "building_id": "B4", "name": "Building 4", "center": [-50, -50], "size": [50, 50], "height_m": 66, "entrance": [-75, -50], "faces_road": "D" }
+    {
+      "building_id": "B1",
+      "name": "Section 5 shops",
+      "center": [
+        -32.3,
+        16.4
+      ],
+      "size": [
+        96.5,
+        99.9
+      ],
+      "height_m": 16.2,
+      "entrance": [
+        13.2,
+        35.0
+      ],
+      "faces_road": "B",
+      "osm_way": 282177043
+    },
+    {
+      "building_id": "B2",
+      "name": "P.S. 160 school",
+      "center": [
+        -90.6,
+        -85.0
+      ],
+      "size": [
+        101.6,
+        95.4
+      ],
+      "height_m": 10.3,
+      "entrance": [
+        -109.3,
+        -28.1
+      ],
+      "faces_road": "D",
+      "osm_way": 282176049
+    },
+    {
+      "building_id": "B3",
+      "name": "East tower",
+      "center": [
+        127.6,
+        -78.3
+      ],
+      "size": [
+        61.9,
+        59.0
+      ],
+      "height_m": 87.6,
+      "entrance": [
+        96.6,
+        -69.9
+      ],
+      "faces_road": "C",
+      "osm_way": 282177050
+    },
+    {
+      "building_id": "B4",
+      "name": "North tower",
+      "center": [
+        105.7,
+        58.9
+      ],
+      "size": [
+        94.2,
+        75.1
+      ],
+      "height_m": 74.1,
+      "entrance": [
+        60.9,
+        60.0
+      ],
+      "faces_road": "B",
+      "osm_way": 282177089
+    }
   ],
   "entries": [
-    { "entry_id": "E1", "name": "North-west entry", "corner": [-110, 110], "first_road": "A" },
-    { "entry_id": "E2", "name": "South-east entry", "corner": [110, -110], "first_road": "C" }
+    {
+      "entry_id": "E1",
+      "name": "West corner (signal at Hutchinson River Pkwy E)",
+      "corner": [
+        -114.84,
+        -6.29
+      ],
+      "first_road": "A"
+    },
+    {
+      "entry_id": "E2",
+      "name": "North corner (signal at Hutchinson River Pkwy E)",
+      "corner": [
+        -47.11,
+        97.07
+      ],
+      "first_road": "B"
+    }
   ],
   "exits": [
-    { "exit_id": "X1", "corner": [-110, 110], "after_road": "D" },
-    { "exit_id": "X2", "corner": [110, -110], "after_road": "B" }
+    {
+      "exit_id": "X1",
+      "corner": [
+        -114.84,
+        -6.29
+      ],
+      "after_road": "D"
+    },
+    {
+      "exit_id": "X2",
+      "corner": [
+        -47.11,
+        97.07
+      ],
+      "after_road": "A"
+    }
   ],
   "fallback_facilities": [
     {

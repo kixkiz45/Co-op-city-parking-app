@@ -1,7 +1,7 @@
-import type { Mode, SegmentId } from "../contract/types";
+import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import { SEGMENT_IDS } from "../contract/types";
 import type { LoopGeometry, Vec2 } from "../domain/geometry";
-import { segmentName, segmentShort } from "../domain/labels";
+import { roadName, segmentName, segmentShort } from "../domain/labels";
 import type { ArrivalPlan } from "../domain/plan";
 import type { Snapshot } from "../domain/replay";
 import { BAND_META, STATUS_META, pct } from "./meta";
@@ -9,6 +9,7 @@ import { ModeLabel } from "./ModeLabel";
 
 interface Props {
   geo: LoopGeometry;
+  site?: SiteFixture;
   mode: Mode;
   plan: ArrivalPlan;
   snapshot: Snapshot;
@@ -40,28 +41,59 @@ function sideStyle(mode: Mode, plan: ArrivalPlan, snap: Snapshot, seg: SegmentId
 }
 
 /** 2D schematic: a complete equivalent of the 3D view for every decision (VIS-07). */
-export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
+export function Schematic2D({ geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
   const g = geo.g;
-  const half = g.loop_half_size_m;
   const best = plan.best?.segment;
+  const corners = g.roads.map((r) => r.start);
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  const pad = 45;
+  const box = { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
+  const inBox = (p: Vec2) => p[0] > box.x0 - 30 && p[0] < box.x1 + 30 && p[1] > box.y0 - 30 && p[1] < box.y1 + 30;
+  const loopPts = corners.map(P).join(" ");
+  const centre: Vec2 = [xs.reduce((a, b) => a + b) / 4, ys.reduce((a, b) => a + b) / 4];
   return (
     <figure className="schematic" data-testid="schematic-2d" data-snapshot-version={snapshot.version}>
       <figcaption>
-        <ModeLabel mode={mode} detail={mode === "simulation" ? `snapshot v${snapshot.version}` : undefined} /> Schematic, not to scale or location.
+        <ModeLabel mode={mode} detail={mode === "simulation" ? `snapshot v${snapshot.version}` : undefined} /> Einstein Loop from OpenStreetMap; curb spaces are assumptions.
       </figcaption>
-      <svg viewBox="-150 -150 300 300" role="group" aria-label="Schematic of Roads A to D around Buildings 1 to 4">
-        <rect x={-half - 8} y={-half - 8} width={2 * half + 16} height={2 * half + 16} className="road-loop" rx={10} />
-        <rect x={-half + 8} y={-half + 8} width={2 * half - 16} height={2 * half - 16} className="block" rx={6} />
-        {g.buildings.map((b) => (
-          <g key={b.building_id} className={`building ${plan.input.building === b.building_id ? "dest" : ""}`}>
-            <rect x={b.center[0] - b.size[0] / 2} y={-b.center[1] - b.size[1] / 2} width={b.size[0]} height={b.size[1]} rx={3} />
-            <text x={b.center[0]} y={-b.center[1] + 5} textAnchor="middle">{b.building_id.slice(1)}</text>
-            <circle cx={b.entrance[0]} cy={-b.entrance[1]} r={3} className="entrance" />
-          </g>
+      <svg
+        viewBox={`${box.x0} ${-box.y1} ${box.x1 - box.x0} ${box.y1 - box.y0}`}
+        role="group"
+        aria-label={`Map of the Einstein Loop: ${g.roads.map((r) => r.name).join(", ")}`}
+      >
+        <rect x={box.x0} y={-box.y1} width={box.x1 - box.x0} height={box.y1 - box.y0} className="block" />
+        {site?.roads.filter((r) => r.line.some(inBox)).map((r, i) => (
+          <polyline key={`r${i}`} points={r.line.map(P).join(" ")} className="site-road" strokeWidth={r.width_m} />
         ))}
-        {g.entries.map((e) => (
-          <text key={e.entry_id} x={e.corner[0] * 1.2} y={-e.corner[1] * 1.2} className="entry-label" textAnchor="middle">{e.entry_id}</text>
+        {site?.buildings.filter((b) => !b.building_id && b.footprint.some(inBox)).map((b, i) => (
+          <polygon key={`b${i}`} points={b.footprint.map(P).join(" ")} className="site-building" />
         ))}
+        <polygon points={loopPts} className="road-loop" strokeWidth={g.road_width_m} />
+        {g.buildings.map((b) => {
+          const fp = site?.buildings.find((x) => x.building_id === b.building_id)?.footprint;
+          return (
+            <g key={b.building_id} className={`building ${plan.input.building === b.building_id ? "dest" : ""}`}>
+              {fp ? (
+                <polygon points={fp.map(P).join(" ")} />
+              ) : (
+                <rect x={b.center[0] - b.size[0] / 2} y={-b.center[1] - b.size[1] / 2} width={b.size[0]} height={b.size[1]} rx={3} />
+              )}
+              <text x={b.center[0]} y={-b.center[1] + 4} textAnchor="middle">{b.name}</text>
+              <circle cx={b.entrance[0]} cy={-b.entrance[1]} r={3} className="entrance" />
+            </g>
+          );
+        })}
+        {g.entries.map((e) => {
+          const dx = e.corner[0] - centre[0];
+          const dy = e.corner[1] - centre[1];
+          const n = Math.hypot(dx, dy) || 1;
+          return (
+            <text key={e.entry_id} x={e.corner[0] + (dx / n) * 16} y={-(e.corner[1] + (dy / n) * 16)} className="entry-label" textAnchor="middle" dominantBaseline="middle">
+              {e.entry_id}
+            </text>
+          );
+        })}
         {mode === "simulation"
           ? SEGMENT_IDS.flatMap((seg) =>
               [...snapshot.slots[seg].keys()].map((slot) => {
@@ -74,7 +106,7 @@ export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect, gho
         {SEGMENT_IDS.map((seg) => {
           const line = geo.segment(seg).local_line;
           const st = sideStyle(mode, plan, snapshot, seg);
-          const [tx, ty] = geo.midpoint(seg, 9);
+          const [tx, ty] = geo.midpoint(seg, 10);
           return (
             <g
               key={seg}
@@ -108,10 +140,16 @@ export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect, gho
         {g.roads.map((r) => {
           const mid = geo.pointAt(r.road_id, geo.roadLength(r.road_id) / 2, 0);
           const [dx, dy] = geo.direction(r.road_id);
+          // Text runs along the road and reads left to right; the arrow shows the simulated direction.
+          let deg = (-Math.atan2(dy, dx) * 180) / Math.PI;
+          const flip = deg > 90 || deg < -90;
+          if (flip) deg += 180;
           return (
-            <g key={r.road_id} className="road-label">
-              <text x={mid[0] - dy * 0} y={-mid[1]} textAnchor="middle" dominantBaseline="middle">
-                {r.road_id} {dx > 0 ? "→" : dx < 0 ? "←" : dy > 0 ? "↑" : "↓"}
+            <g key={r.road_id} className="road-label" transform={`translate(${mid[0]} ${-mid[1]}) rotate(${deg})`}>
+              <text textAnchor="middle" dominantBaseline="middle">
+                {flip ? "◀ " : ""}
+                {roadName(r.road_id)}
+                {flip ? "" : " ▶"}
               </text>
             </g>
           );

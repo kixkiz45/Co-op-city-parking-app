@@ -73,7 +73,7 @@ export function ghostRoute(geo: LoopGeometry, entry: EntryId, segment: SegmentId
   let bestD = Infinity;
   for (let k = 0; k < seg.capacity; k++) {
     const [x, y] = geo.slotPoint(segment, k);
-    const d = Math.abs(x - b.entrance[0]) + Math.abs(y - b.entrance[1]);
+    const d = Math.hypot(x - b.entrance[0], y - b.entrance[1]);
     if (d < bestD) {
       bestD = d;
       bestSlot = k;
