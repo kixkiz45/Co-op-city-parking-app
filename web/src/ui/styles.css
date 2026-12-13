@@ -304,3 +304,6 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
   .mode-tabs { flex-wrap: nowrap; width: 100%; }
   .tab { flex: 1 1 0; padding: 0 4px; font-size: 0.86rem; line-height: 1.1; min-height: 44px; }
 }
+
+.show-on-map { cursor: pointer; background: var(--brand); color: #fff; border-color: var(--brand); font: inherit; font-size: 0.84rem; font-weight: 700; min-height: 32px; }
+.show-on-map:hover { filter: brightness(1.15); }

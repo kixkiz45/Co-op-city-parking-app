@@ -153,6 +153,16 @@ async function main() {
       return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars, ${lit} open spaces lit`;
     });
 
+    await journey("Show on map brings the recommended street side into view", ["VIS-01", "FR-02"], {}, async (page) => {
+      await open(page);
+      const best = await page.getByTestId("best-side").getAttribute("data-segment");
+      await page.getByRole("button", { name: "Show on map" }).click();
+      await page.waitForFunction((seg) => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-focus") === seg, best, { timeout: 5000 });
+      const pressed = await page.locator(`tr[data-segment="${best}"] button[aria-pressed="true"]`).count();
+      expectTrue(pressed === 1, "side list does not show the selection");
+      return `focused ${best}`;
+    });
+
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
       await open(page);
       const before = await page.getByTestId("scenario-clock").innerText();

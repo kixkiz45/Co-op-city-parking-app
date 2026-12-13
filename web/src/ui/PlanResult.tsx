@@ -1,3 +1,4 @@
+import type { SegmentId } from "../contract/types";
 import type { ArrivalPlan } from "../domain/plan";
 import { segmentName } from "../domain/labels";
 import { clockTime } from "../domain/time";
@@ -33,7 +34,7 @@ function ChanceRing({ p, band }: { p: number | null; band: keyof typeof BAND_MET
   );
 }
 
-export function PlanResult({ plan, startUtc }: { plan: ArrivalPlan; startUtc: string }) {
+export function PlanResult({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
   return (
@@ -62,6 +63,11 @@ export function PlanResult({ plan, startUtc }: { plan: ArrivalPlan; startUtc: st
             <span className="fact">About {best.walkM} m walk</span>
             <span className="fact">Arrive {at}</span>
             <span className="fact">{plan.ranked.length} of 8 sides ranked</span>
+            {onShow ? (
+              <button type="button" className="fact show-on-map" onClick={() => onShow(best.segment)}>
+                Show on map
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
