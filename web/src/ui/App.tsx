@@ -21,6 +21,11 @@ import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
+import { WhereAreYou } from "./WhereAreYou";
+import { SEGMENT_IDS } from "../contract/types";
+import type { Vec2 } from "../domain/geometry";
+import { landmarks as findLandmarks, type Origin } from "../domain/origin";
+import { buildRoadGraph, driveTimes } from "../domain/route";
 
 function usePrefersReducedMotion(): boolean {
   const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -125,6 +130,25 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     entry: "E1",
   });
 
+  // Where the driver is: drive time from there to every side, over the real street network.
+  const graph = useMemo(() => buildRoadGraph(data.site), [data.site]);
+  const places = useMemo(() => findLandmarks(data.site, data.geometry), [data.site, data.geometry]);
+  const curbPoints = useMemo(() => SEGMENT_IDS.map((s) => geo.midpoint(s)), [geo]);
+  const [origin, setOrigin] = useState<Origin | null>(null);
+  const [picking, setPicking] = useState(false);
+  const reach = useMemo(() => (origin ? driveTimes(graph, origin.at, curbPoints) : null), [graph, origin, curbPoints]);
+  const driveS = useMemo(() => (reach ? Object.fromEntries(SEGMENT_IDS.map((s, i) => [s, reach[i]!.s])) : undefined), [reach]);
+  const pickPoint = useMemo(
+    () =>
+      picking
+        ? (at: Vec2) => {
+            setOrigin({ at, label: "The spot you tapped", source: "map" });
+            setPicking(false);
+          }
+        : null,
+    [picking],
+  );
+
   const second = Math.floor(clock.t);
   const minute = Math.floor(second / 60) * 60;
   const snapshot = replay.at(second);
@@ -133,10 +157,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     () =>
       planArrival(
         { fixture, geometry: data.geometry, baseline: data.baseline },
-        { asOf: minute, targetT: Math.min(duration - 60, minute + settings.etaMin * 60), building: settings.building, walkToleranceM: settings.walkToleranceM, entry: settings.entry },
+        { asOf: minute, targetT: Math.min(duration - 60, minute + settings.etaMin * 60), building: settings.building, walkToleranceM: settings.walkToleranceM, entry: settings.entry, driveS },
         ing,
       ),
-    [fixture, data, minute, settings, ing, duration],
+    [fixture, data, minute, settings, ing, duration, driveS],
   );
 
   useEffect(() => {
@@ -180,6 +204,16 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     [reducedMotion],
   );
   const stopWatching = useCallback(() => setWatching(false), []);
+  // On a phone the map sits above this panel: bring it into view so there is something to tap.
+  const startPicking = useCallback(
+    (on: boolean) => {
+      setPicking(on);
+      if (on) document.querySelector(".col-map")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    },
+    [reducedMotion],
+  );
+  const bestIdx = plan.best ? SEGMENT_IDS.indexOf(plan.best.segment) : -1;
+  const route = reach && bestIdx >= 0 ? reach[bestIdx]!.path : null;
   const startWatching = () => {
     if (!exampleCar) return;
     setWatchFrom(exampleCar.enterT);
@@ -233,6 +267,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             onUnavailable={onUnavailable}
             caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
             hud={hud}
+            onPickPoint={pickPoint}
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               ...curb,
@@ -240,6 +275,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
               highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,
               followId: watching && mode === "simulation" ? exampleCar?.vehicleId ?? null : null,
               ghost,
+              origin: origin?.at ?? null,
+              route,
               timeOfDay: clock.t,
               destination: settings.building,
             }}
@@ -247,12 +284,21 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         ) : null}
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic</summary>
-          <Schematic2D geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} />
+          <Schematic2D geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
         </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
+        <WhereAreYou
+          origin={origin}
+          landmarks={places}
+          anchor={data.site.anchor}
+          picking={picking}
+          onPicking={startPicking}
+          onChange={setOrigin}
+          bestDriveS={plan.best?.driveS ?? null}
+        />
         <PlanResult
           plan={plan}
           startUtc={start}
