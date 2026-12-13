@@ -27,7 +27,12 @@ export interface Mover {
   speed?: number;
   /** A jogger rather than a walker. */
   jog?: boolean;
+  /** A police car (white, with a flashing light bar). */
+  police?: boolean;
 }
+
+/** About one through car in this many is a police patrol. */
+export const POLICE_EVERY = 23;
 
 const SPEED: Record<string, number> = { motorway: 22, trunk: 18, primary: 14, secondary: 12, tertiary: 11, unclassified: 9, residential: 8, service: 5 };
 const GAP: Record<string, number> = { motorway: 45, trunk: 55, primary: 70, secondary: 80, tertiary: 90, unclassified: 140, residential: 170, service: 220 };
@@ -118,7 +123,8 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
     for (let s = travelled - first * lane.gap, k = 0; s < lane.len && out.length < max; s += lane.gap, k++) {
       const car = first - k;
       if (unit(li, car) >= keep) continue;
-      out.push({ ...along(lane, s), key: li * 7919 + (((car % 7919) + 7919) % 7919) });
+      const key = li * 7919 + (((car % 7919) + 7919) % 7919);
+      out.push({ ...along(lane, s), key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
     }
   });
   return out;
@@ -167,4 +173,89 @@ export function peopleAt(ws: readonly Walk[], t: number, level: number, max: num
     }
   }
   return out;
+}
+
+/** A mapped basketball court: its centre, long axis and half sizes (metres). */
+export interface Court {
+  cx: number;
+  cy: number;
+  /** Unit vector along the court's length, hoop to hoop. */
+  ux: number;
+  uy: number;
+  halfLen: number;
+  halfWid: number;
+  index: number;
+}
+
+/** Basketball courts from the site's `sport=basketball` areas, as oriented rectangles. */
+export function courts(site: SiteFixture): Court[] {
+  return site.areas
+    .filter((a) => a.sport === "basketball" && a.ring.length >= 4)
+    .map((a, index) => {
+      const r = a.ring;
+      const cx = r.reduce((n, p) => n + p[0], 0) / r.length;
+      const cy = r.reduce((n, p) => n + p[1], 0) / r.length;
+      // The longest edge gives the court's direction.
+      let best = 0;
+      let ux = 1;
+      let uy = 0;
+      r.forEach((p, i) => {
+        const q = r[(i + 1) % r.length]!;
+        const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (l > best) [best, ux, uy] = [l, (q[0] - p[0]) / l, (q[1] - p[1]) / l];
+      });
+      const proj = (p: Vec2, ax: number, ay: number) => (p[0] - cx) * ax + (p[1] - cy) * ay;
+      const halfLen = Math.max(...r.map((p) => Math.abs(proj(p, ux, uy))));
+      const halfWid = Math.max(...r.map((p) => Math.abs(proj(p, -uy, ux))));
+      return { cx, cy, ux, uy, halfLen, halfWid, index };
+    });
+}
+
+/** Players on a court at hour `h`: none overnight, a pickup game in the afternoon and evening. */
+export function playersOnCourt(court: Court, h: number): number {
+  if (h < 7.5 || h >= 21.5) return 0;
+  const evening = h >= 15 && h < 20.5;
+  // Courts alternate so they are not identical: one runs 5-on-5 at peak, the other a smaller game.
+  const peak = court.index % 2 === 0 ? 10 : 6;
+  return evening ? peak : h >= 11 && h < 15 ? 4 : 2;
+}
+
+function courtPoint(c: Court, along: number, across: number): Vec2 {
+  return [c.cx + c.ux * along - c.uy * across, c.cy + c.uy * along + c.ux * across];
+}
+
+/**
+ * A pickup game at wall-clock time `t`: the play swings from one end of the court to the other and
+ * back, and each player runs a lane around it. Positions are a pure function of time, like the
+ * rest of the ambient scene. `secondsOfDay` sets how many are playing.
+ */
+export function gameAt(cs: readonly Court[], t: number, secondsOfDay: number): { players: Mover[]; balls: { x: number; y: number; h: number }[] } {
+  const h = (((secondsOfDay / 3600) % 24) + 24) % 24;
+  const players: Mover[] = [];
+  const balls: { x: number; y: number; h: number }[] = [];
+  for (const c of cs) {
+    const n = playersOnCourt(c, h);
+    if (!n) continue;
+    // Where the play is along the court, -1..1: a possession takes about 14 s each way.
+    const play = (time: number) => Math.sin((time + c.index * 5) * 0.22) * 0.62 + Math.sin((time + c.index * 3) * 0.61) * 0.12;
+    const spot = (k: number, time: number): Vec2 => {
+      const lane = n === 1 ? 0 : (k / (n - 1)) * 2 - 1;
+      const along = (play(time) + Math.sin(time * (0.9 + k * 0.13) + k * 1.7) * 0.16) * c.halfLen;
+      const across = (lane * 0.62 + Math.sin(time * (0.7 + k * 0.11) + k * 2.3) * 0.18) * c.halfWid;
+      return courtPoint(c, Math.max(-c.halfLen + 1, Math.min(c.halfLen - 1, along)), Math.max(-c.halfWid + 0.8, Math.min(c.halfWid - 0.8, across)));
+    };
+    for (let k = 0; k < n; k++) {
+      const [x, y] = spot(k, t);
+      const [x2, y2] = spot(k, t + 0.2);
+      const speed = Math.hypot(x2 - x, y2 - y) / 0.2;
+      // Standing still they still face the play, which runs along the court.
+      const heading = speed > 0.15 ? Math.atan2(y2 - y, x2 - x) : Math.atan2(c.uy, c.ux) * (k % 2 ? 1 : -1);
+      players.push({ x, y, heading, key: 900000 + c.index * 100 + k, speed: Math.max(0.4, speed), jog: speed > 1.8 });
+    }
+    // The ball handler changes every 6 seconds; the ball bounces beside them (dribbling).
+    const handler = players[players.length - n + (Math.floor(t / 6 + c.index) % n)]!;
+    const bounce = Math.abs(Math.sin(t * 5.5));
+    balls.push({ x: handler.x + Math.cos(handler.heading - 0.6) * 0.45, y: handler.y + Math.sin(handler.heading - 0.6) * 0.45, h: 0.12 + bounce * 0.85 });
+  }
+  return { players, balls };
 }
