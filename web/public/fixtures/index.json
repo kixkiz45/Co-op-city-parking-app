@@ -11,7 +11,7 @@
    "name": "Normal weekday",
    "file": "scenarios/sim01-normal-weekday.json",
    "seed": 20261110,
-   "event_digest": "sha256:0ebdb3b3210983bd25dc84a8359386102e6f229220e85e69e106c5fa19e7e809"
+   "event_digest": "sha256:223f404348213250d426dc1a1ce9e11724b4f81cc8d8340e256e39d7e90868ea"
   },
   {
    "scenario_id": "sim02-garage-interruption",
@@ -19,7 +19,7 @@
    "name": "Hypothetical garage interruption",
    "file": "scenarios/sim02-garage-interruption.json",
    "seed": 20261111,
-   "event_digest": "sha256:64e60a1a026b73222c7abd33fd24683fa92368ab091b873191114ca58e928c53"
+   "event_digest": "sha256:56f205f35ba8e2c637179a1857c6b8f969ed2fa4ca966b68eee54919d837bbcf"
   },
   {
    "scenario_id": "sim03-loop-full",
@@ -27,7 +27,7 @@
    "name": "All sides full",
    "file": "scenarios/sim03-loop-full.json",
    "seed": 20261112,
-   "event_digest": "sha256:5b6f446146f7b491add2e64e915db1a64ac00b7b9674db9196e0c3ec27288200"
+   "event_digest": "sha256:87d0c87d18f4f3b172daf8d0be5eddf9d8c96cd1f2c0bbdb558c1de1412995f6"
   },
   {
    "scenario_id": "sim04-observer-blocked",
@@ -35,7 +35,7 @@
    "name": "Observer blocked or late",
    "file": "scenarios/sim04-observer-blocked.json",
    "seed": 20261113,
-   "event_digest": "sha256:e272227574a9daa823b4c3d9bc411bb021b9217b908eb11d971ce70ab329f5df"
+   "event_digest": "sha256:c1ff8803d89b67445b97b202681beb7cdcef212b84f2e54d7e652c75c83da00d"
   },
   {
    "scenario_id": "sim05-now-vs-arrival",
@@ -43,7 +43,7 @@
    "name": "Best now is not best at arrival",
    "file": "scenarios/sim05-now-vs-arrival.json",
    "seed": 20261114,
-   "event_digest": "sha256:37ffaee8e2c11ac2f34a8778016179c565a7358cdfc49b0af267868e33ff2524"
+   "event_digest": "sha256:35d5175182b14a571e1f5b52630394c289c57c9e5f3c8281c64f50b8ccab265a"
   },
   {
    "scenario_id": "sim06-herding",
@@ -51,7 +51,7 @@
    "name": "Many drivers follow one recommendation",
    "file": "scenarios/sim06-herding.json",
    "seed": 20261115,
-   "event_digest": "sha256:ef5d0145126fe1d255d9092101338dd0ff48edeb445994834a9b76132b9814ae"
+   "event_digest": "sha256:dac26e589b97966503c38869b255f755c2e6416208644ec0df5e298e2237cab9"
   },
   {
    "scenario_id": "sim07-irregular-replay",
@@ -59,7 +59,15 @@
    "name": "Irregular capacity and messy feed",
    "file": "scenarios/sim07-irregular-replay.json",
    "seed": 20261116,
-   "event_digest": "sha256:cc2e32a0ea088edb75fb1dd4b3b44e93d45c5b027d03af8d2d608397f410a195"
+   "event_digest": "sha256:38a371f2934a8099db6c88a3da7ed846204d6e8af07ed552ce9f6608feab2933"
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "sim_ref": "SIM-08",
+   "name": "Street-cleaning Wednesday",
+   "file": "scenarios/sim08-street-cleaning.json",
+   "seed": 20261118,
+   "event_digest": "sha256:4fae279a543ba58ac6cd5d59e130432fd4a3d7f554e0a0a3b68470e3ce737569"
   }
  ]
 }

@@ -37,3 +37,66 @@ def test_school_side_of_loop_south_is_a_school_day_zone():
 def test_angle_parking_where_the_signs_say():
     angled = sorted(seg for seg, v in RULES.items() if any(r["kind"] == "angle_back_in" for r in v["rules"]))
     assert angled == ["B-out", "C-out"]
+
+
+# --- the simulation obeys them -----------------------------------------------------------------
+import pytest  # noqa: E402
+
+from coopsim.config import scenario_config  # noqa: E402
+from coopsim.engine import simulate  # noqa: E402
+from coopsim.geometry import Loop  # noqa: E402
+from coopsim.replay import replay  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def days():
+    loop = Loop.load()
+    out = {}
+    for sid in ("sim01-normal-weekday", "sim08-street-cleaning"):
+        spec, cfg = scenario_config(sid)
+        out[sid] = simulate(loop, cfg, spec["seed"])
+    return out
+
+
+def occupancy(sim, t):
+    caps = {s: c.capacity_nominal for s, c in sim.curbs.items()}
+    return replay(caps, sim.events, until_t=t, check=False).occupancy()
+
+
+def test_only_school_staff_use_the_school_zone_on_a_school_day(days):
+    sim = days["sim01-normal-weekday"]
+    for e in sim.events:
+        if e["type"] == "park" and e.get("segment_id") == "D-out" and 7 * 3600 <= e["t"] < 18 * 3600:
+            assert sim.vehicles[e["vehicle_id"]].profile == "school_staff", e
+    assert occupancy(sim, 10 * 3600)["D-out"] > 0  # staff are there
+
+
+def test_the_swept_side_is_empty_while_the_sweeper_passes(days):
+    sim = days["sim08-street-cleaning"]
+    during = occupancy(sim, 10 * 3600)
+    swept = [s for s, v in RULES.items() if any(r["kind"] == "sweeping" and "Wed" in r["days"] for r in v["rules"])]
+    assert swept and all(during[s] == 0 for s in swept), during
+    assert any(e["type"] == "depart" and e.get("reason") == "street_cleaning" for e in sim.events)
+    # On a Tuesday nobody is swept off.
+    assert not any(e.get("reason") == "street_cleaning" for e in days["sim01-normal-weekday"].events)
+
+
+def test_meters_limit_daytime_stays(days):
+    sim = days["sim01-normal-weekday"]
+    parked = {}
+    for e in sim.events:
+        if e["type"] == "park":
+            parked[e["vehicle_id"]] = (e["segment_id"], e["t"])
+        elif e["type"] == "depart" and e["vehicle_id"] in parked:
+            seg, t0 = parked.pop(e["vehicle_id"])
+            if seg in ("B-in", "C-in", "D-in") and 9 * 3600 <= t0 < 16 * 3600:
+                assert e["t"] - t0 <= 2 * 3600 + 600, (seg, t0, e["t"])
+
+
+def test_shoppers_keep_loop_south_meters_busy_in_the_day(days):
+    sim = days["sim01-normal-weekday"]
+    profile = {e["vehicle_id"]: e.get("profile") for e in sim.events if e["type"] == "enter"}
+    shopper_parks = [e for e in sim.events if e["type"] == "park" and profile.get(e["vehicle_id"]) == "shopper_metered"]
+    on_loop_south = [e for e in shopper_parks if e["segment_id"] == "D-in"]
+    assert len(shopper_parks) > 60
+    assert len(on_loop_south) > len(shopper_parks) / 3

@@ -14,6 +14,7 @@ from typing import Callable
 
 from .config import hhmm_to_s
 from .geometry import Loop
+from .rules import CLEAR_S, STAFF_PROFILE, DayRules
 
 PARK_MIN_S = 5
 
@@ -91,6 +92,8 @@ class Simulator:
         self.app_view = AppView(cfg["observation"]["round_s"], 180)
         self._follower_rr = 0
         self.disruption_records: list[dict] = []
+        self.rules = DayRules(loop.curb_rules, cfg)
+        self.rng_rules = random.Random(f"{seed}:rules")
 
     # --- scheduling ---------------------------------------------------------------------
     def at(self, t: int, prio: int, fn: Callable[[int], None]):
@@ -155,8 +158,18 @@ class Simulator:
                 "targets": list(w["targets"]), "depart_at": self._uniform_s(rng, w["depart_window"]),
                 "max_roads": w["max_roads"], "tol": 400,
             })
-        for name in ("resident_errand", "visitor_short", "resident_evening"):
-            p = profiles[name]
+        staff = profiles.get(STAFF_PROFILE)
+        if staff and self.rules.school_day:
+            for _ in range(round(staff["count"] * scale.get(STAFF_PROFILE, 1.0))):
+                drafts.append({
+                    "t": self._uniform_s(rng, staff["arrival_window"]), "profile": STAFF_PROFILE,
+                    "targets": list(staff["targets"]), "depart_at": self._uniform_s(rng, staff["depart_window"]),
+                    "max_roads": staff["max_roads"], "tol": 400,
+                })
+        for name in ("resident_errand", "visitor_short", "resident_evening", "shopper_metered"):
+            p = profiles.get(name)
+            if p is None:
+                continue
             for t in self._poisson_times(rng, p["rates"], scale.get(name, 1.0)):
                 drafts.append(self._resident_draft(rng, name, t, p))
         extra = cfg.get("extra_arrivals")
@@ -193,6 +206,10 @@ class Simulator:
         draft = {"t": t, "profile": name, "building": building, "tol": rng.randint(lo, hi), "max_roads": p["max_roads"]}
         if "dwell_min" in p:
             draft["dwell_s"] = rng.randint(p["dwell_min"][0] * 60, p["dwell_min"][1] * 60)
+        if "target_mix" in p:
+            # Each driver heads for one metered side first; after a lap they take anything legal.
+            sides = sorted(p["target_mix"])
+            draft["targets"] = rng.choices(sides, weights=[p["target_mix"][s] for s in sides])
         return draft
 
     # --- vehicle lifecycle --------------------------------------------------------------
@@ -207,7 +224,7 @@ class Simulator:
             v.target_seg = self._recommend(t, v)
         self.emit(
             t, "enter", vehicle_id=v.vid, profile=v.profile, entry_id=v.entry_id, building_id=v.building_id,
-            walk_tolerance_m=v.tol if v.profile != "worker_daytime" else None,
+            walk_tolerance_m=v.tol if v.profile not in ("worker_daytime", STAFF_PROFILE) else None,
             follows_app=True if v.follows_app else None, segment_id=v.target_seg, reason=v.reason,
         )
         first = self.loop.entries[v.entry_id]["first_road"]
@@ -242,7 +259,7 @@ class Simulator:
     def _arrive_road(self, t: int, v: Vehicle, road: str):
         lap = self._lap(v)
         self.emit(t, "seek", vehicle_id=v.vid, road_id=road, lap=lap)
-        allowed = self._allowed(v, road, lap)
+        allowed = [s for s in self._allowed(v, road, lap) if not self.rules.closed(s, t, v.profile)]
         v.roads_searched += 1
         road_obj = self.loop.roads[road]
         if allowed:
@@ -280,16 +297,28 @@ class Simulator:
             depart = t + v.dwell_s
         if depart is not None and depart <= t:
             depart = t + 600
+        reason = None
+        closing = self.rules.closed(sid, t, v.profile)
+        if closing is not None:
+            # Committed to the gap just before the side closed: move again before the window.
+            self.at(max(t + 300, min(closing.start - 60, t + 900)), 1, lambda t2, v=v, kind=closing.kind: self._depart(t2, v, kind))
+            return
+        deadline = self.rules.meter_deadline(sid, t)
+        if deadline is not None and (depart is None or depart > deadline):
+            # Most drivers move before the meter runs out; a few overstay by minutes.
+            depart = deadline - self.rng_rules.randint(-600, 2 * 3600 if t < 6 * 3600 else 1800)
+            depart = max(depart, t + 600)
+            reason = "meter_limit"
         if depart is not None and depart < self.duration:
-            self.at(depart, 1, lambda t2, v=v: self._depart(t2, v))
+            self.at(depart, 1, lambda t2, v=v, reason=reason: self._depart(t2, v, reason))
 
-    def _depart(self, t: int, v: Vehicle):
+    def _depart(self, t: int, v: Vehicle, reason: str | None = None):
         if v.state != "parked":
             return
         sid, slot = v.segment, v.slot
         del self.curbs[sid].occupied[slot]
         v.state = "departing"
-        self.emit(t, "depart", vehicle_id=v.vid, segment_id=sid, slot=slot)
+        self.emit(t, "depart", vehicle_id=v.vid, segment_id=sid, slot=slot, reason=reason)
         road = self.loop.segments[sid].road_id
         road_obj = self.loop.roads[road]
         remaining = round(road_obj.travel_s * (1 - self.loop.slot_s(sid, slot) / road_obj.length))
@@ -371,10 +400,27 @@ class Simulator:
             when = rng.randint(t, t1)
             self.at(when, 1, lambda t2, v=self.vehicles[vid]: self._depart(t2, v))
 
+    # --- posted rules -----------------------------------------------------------------------
+    def schedule_clear_outs(self):
+        for sid, wins in self.rules.windows.items():
+            for w in wins:
+                if w.start - CLEAR_S >= 0:
+                    self.at(w.start - CLEAR_S, 0, lambda t, sid=sid, w=w: self._clear_out(t, sid, w))
+
+    def _clear_out(self, t: int, sid: str, w):
+        """Cars on a side about to be swept (or become a school zone) move out before it starts."""
+        for slot, vid in sorted(self.curbs[sid].occupied.items()):
+            v = self.vehicles[vid]
+            if v.state != "parked" or self.rules.exempt(w, v.profile):
+                continue
+            when = self.rng_rules.randint(t, w.start - 60)
+            self.at(when, 1, lambda t2, v=v, kind=w.kind: self._depart(t2, v, kind))
+
     # --- run ------------------------------------------------------------------------------
     def run(self) -> list[dict]:
         self.build_population()
         self.schedule_disruptions()
+        self.schedule_clear_outs()
         self.at(0, 0, self._observe_round)
         if self.cfg.get("extra_departures"):
             self.at(hhmm_to_s(self.cfg["extra_departures"]["window"][0]), 0, self._extra_departures)

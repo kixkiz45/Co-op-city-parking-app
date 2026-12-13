@@ -21,7 +21,7 @@ import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
-import { momentOf } from "../domain/curbRules";
+import { closedLabel, closures, momentOf } from "../domain/curbRules";
 import { WhereAreYou } from "./WhereAreYou";
 import { SEGMENT_IDS } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
@@ -154,6 +154,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const minute = Math.floor(second / 60) * 60;
   const rules = useMemo(() => Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []])), [data.geometry]);
   const moment = useMemo(() => momentOf(fixture.clock.start_utc, minute), [fixture, minute]);
+  const closedNow = useMemo(
+    () => Object.fromEntries(Object.entries(closures(rules, moment)).map(([seg, r]) => [seg, closedLabel(r)])) as Partial<Record<SegmentId, string>>,
+    [rules, moment],
+  );
   const snapshot = replay.at(second);
   const ing = useMemo(() => ingest(fixture.observations, fixture.capacities, minute), [fixture, minute]);
   const plan = useMemo(
@@ -192,12 +196,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   // Per-second and per-minute inputs for the scene, so a frame that only moves cars does not rebuild them.
   const curb = useMemo(
     () => ({
-      curbColors: curbColors(mode, plan, snapshot),
-      openSlots: mode === "simulation" ? openSlots(snapshot) : null,
-      callouts: curbCallouts(mode, plan, snapshot, streetShort),
+      curbColors: curbColors(mode, plan, snapshot, closedNow),
+      openSlots: mode === "simulation" ? openSlots(snapshot, closedNow) : null,
+      callouts: curbCallouts(mode, plan, snapshot, streetShort, closedNow),
       meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
     }),
-    [mode, plan, snapshot, fixture.capacities],
+    [mode, plan, snapshot, fixture.capacities, closedNow],
   );
   const showOnMap = useCallback(
     (seg: SegmentId) => {
@@ -229,7 +233,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   };
 
   const start = fixture.clock.start_utc;
-  const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT));
+  const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
   return (
     <main className="layout">
       <div className="col-map stage">

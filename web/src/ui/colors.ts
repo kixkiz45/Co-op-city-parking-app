@@ -12,14 +12,19 @@ export const COLOR = {
   high: "#19a463",
   medium: "#f09a1a",
   low: "#e0453a",
+  closed: "#5b6470",
 } as const;
 
+/** Sides a posted rule closes to residents, with the short reason ("School zone till 6 PM"). */
+export type Closed = Partial<Record<SegmentId, string>>;
+
 /** One colour rule for both the 2D schematic and the 3D scene. */
-export function curbColors(mode: Mode, plan: ArrivalPlan, snap: Snapshot): Record<SegmentId, string> {
+export function curbColors(mode: Mode, plan: ArrivalPlan, snap: Snapshot, closed: Closed = {}): Record<SegmentId, string> {
   const out = {} as Record<SegmentId, string>;
   for (const seg of SEGMENT_IDS) {
     const side = plan.sides.find((s) => s.segment === seg)!;
-    if (mode === "simulation") {
+    if (mode !== "arrival_forecast" ? closed[seg] : side.closedBy) out[seg] = COLOR.closed;
+    else if (mode === "simulation") {
       const free = snap.capacity[seg] - snap.occupancy[seg];
       out[seg] = free === 0 ? COLOR.full : free <= 2 ? COLOR.partial : COLOR.free;
     } else if (mode === "last_observed") out[seg] = COLOR[side.observed.status];
@@ -58,14 +63,16 @@ export interface CurbCallout {
  * Last observed shows the synthetic feed's count (or why there isn't one), and the forecast shows
  * the chance of at least one space at arrival. Only the simulation knows which spaces are open.
  */
-export function curbCallouts(mode: Mode, plan: ArrivalPlan, snap: Snapshot, street: (road: string) => string): Record<string, CurbCallout> {
-  const colors = curbColors(mode, plan, snap);
+export function curbCallouts(mode: Mode, plan: ArrivalPlan, snap: Snapshot, street: (road: string) => string, closed: Closed = {}): Record<string, CurbCallout> {
+  const colors = curbColors(mode, plan, snap, closed);
   const out: Record<string, CurbCallout> = {};
   for (const seg of SEGMENT_IDS) {
     const [road, inOut] = seg.split("-") as [string, string];
     const side = plan.sides.find((s) => s.segment === seg)!;
     let value: string;
-    if (mode === "simulation") {
+    const shut = mode !== "arrival_forecast" ? closed[seg] : side.closedBy;
+    if (shut) value = shut;
+    else if (mode === "simulation") {
       const free = snap.capacity[seg] - snap.occupancy[seg];
       value = free === 0 ? "Full" : `${free} open`;
     } else if (mode === "last_observed") {
@@ -81,20 +88,21 @@ export function curbCallouts(mode: Mode, plan: ArrivalPlan, snap: Snapshot, stre
 }
 
 /** Slot numbers with no car in them (simulation truth only). */
-export function openSlots(snap: Snapshot): Record<SegmentId, number[]> {
+export function openSlots(snap: Snapshot, closed: Closed = {}): Record<SegmentId, number[]> {
   const out = {} as Record<SegmentId, number[]>;
   for (const seg of SEGMENT_IDS) {
     const taken = snap.slots[seg];
     out[seg] = [];
+    if (closed[seg]) continue; // an empty curb under a "no standing" sign is not an open space
     for (let i = 0; i < snap.capacity[seg]; i++) if (!taken.has(i)) out[seg].push(i);
   }
   return out;
 }
 
 /** The one live figure shown over the 3D map, per mode. */
-export function sceneHud(mode: Mode, plan: ArrivalPlan, snap: Snapshot, at: string): { value: string; label: string; color: string } {
+export function sceneHud(mode: Mode, plan: ArrivalPlan, snap: Snapshot, at: string, closed: Closed = {}): { value: string; label: string; color: string } {
   if (mode === "simulation") {
-    const open = SEGMENT_IDS.reduce((n, s) => n + snap.capacity[s] - snap.occupancy[s], 0);
+    const open = SEGMENT_IDS.reduce((n, s) => n + (closed[s] ? 0 : snap.capacity[s] - snap.occupancy[s]), 0);
     return { value: String(open), label: open === 1 ? "open space on the loop now" : "open spaces on the loop now", color: open === 0 ? COLOR.full : open <= 4 ? COLOR.partial : COLOR.free };
   }
   if (mode === "last_observed") {

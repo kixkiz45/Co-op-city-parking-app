@@ -3,7 +3,7 @@
  * and which of them apply at a given scenario moment. Scenarios start at local midnight, so
  * seconds-of-day come straight from the scenario clock.
  */
-import type { CurbRule, Weekday } from "../contract/types";
+import type { CurbRule, SegmentId, Weekday } from "../contract/types";
 import { localHHMMToT } from "./time";
 
 const DAY_ORDER: Weekday[] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -46,14 +46,32 @@ export interface Moment {
   schoolDay: boolean;
 }
 
+const fmtWeekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
+
 export function momentOf(startUtc: string, t: number, schoolDay: (weekday: Weekday) => boolean = (d) => d !== "Sat" && d !== "Sun"): Moment {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(new Date(Date.parse(startUtc) + t * 1000));
-  const weekday = name as Weekday;
+  const weekday = fmtWeekday.format(new Date(Date.parse(startUtc) + t * 1000)) as Weekday;
   return { weekday, secondOfDay: ((t % 86400) + 86400) % 86400, schoolDay: schoolDay(weekday) };
 }
 
 function within(r: { start: string; end: string }, s: number): boolean {
   return s >= localHHMMToT(r.start) && s < localHHMMToT(r.end);
+}
+
+/** Why each side is closed to residents at this moment (only sides that are closed appear). */
+export function closures(rulesBySide: Partial<Record<SegmentId, readonly CurbRule[]>>, m: Moment): Partial<Record<SegmentId, CurbRule>> {
+  const out: Partial<Record<SegmentId, CurbRule>> = {};
+  for (const [seg, rules] of Object.entries(rulesBySide) as [SegmentId, readonly CurbRule[]][]) {
+    const r = blockingNow(rules, m)[0];
+    if (r) out[seg] = r;
+  }
+  return out;
+}
+
+/** Short label for a closed side: "School zone till 6 PM", "Street cleaning till 11 AM". */
+export function closedLabel(r: CurbRule): string {
+  if (r.kind === "school_no_standing") return `School zone till ${clock12(r.end)}`;
+  if (r.kind === "sweeping") return `Street cleaning till ${clock12(r.end)}`;
+  return "Closed";
 }
 
 /** Rules that stop an ordinary resident parking on this side right now. */

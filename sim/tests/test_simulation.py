@@ -25,8 +25,9 @@ def built(loop):
     return {sid: build_scenario(loop, sid, RAW) for sid in SCENARIOS}
 
 
-def test_seven_required_scenarios_exist():
-    assert sorted(s["sim_ref"] for s in RAW["scenarios"]) == [f"SIM-0{i}" for i in range(1, 8)]
+def test_required_scenarios_exist():
+    # SIM-01..07 from the SRS, plus SIM-08 (street cleaning, from the posted NYC signs).
+    assert sorted(s["sim_ref"] for s in RAW["scenarios"]) == [f"SIM-0{i}" for i in range(1, 9)]
 
 
 @pytest.mark.parametrize("sid", SCENARIOS)
@@ -111,8 +112,12 @@ def test_sim02_interruption_is_labelled_synthetic_and_adds_demand(built):
 def test_sim03_full_loop_circulates_gives_up_then_recovers(built):
     fx = built["sim03-loop-full"]
     caps = fx["capacities"]
-    at_full = replay(caps, fx["events"], until_t=20 * 3600, check=False).occupancy()
-    assert all(at_full[s] >= caps[s] - 1 for s in caps), at_full
+    at_full = replay(caps, fx["events"], until_t=21 * 3600, check=False).occupancy()
+    # The school side (D-out) is a school-day zone until 6 PM (posted sign), so it is still refilling;
+    # metered sides turn over in the day and fill last.
+    assert all(at_full[s] >= caps[s] - 1 for s in caps if s != "D-out"), at_full
+    at_six = replay(caps, fx["events"], until_t=18 * 3600, check=False).occupancy()
+    assert at_six["D-out"] == 0 and at_full["D-out"] > at_six["D-out"]
     assert fx["stats"]["gave_up"] > 10
     late = replay(caps, fx["events"], until_t=23 * 3600 + 1800, check=False).occupancy()
     assert sum(late.values()) < sum(at_full.values())
