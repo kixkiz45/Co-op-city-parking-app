@@ -12,6 +12,7 @@ import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
 import { SkyDome, daylight } from "./sky";
 import { type Lane, type Walk, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import type { Crowd } from "./crowd";
 import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
@@ -21,6 +22,15 @@ const MAX_CARS = 700;
 const MAX_OPEN = 400;
 const MAX_THROUGH = 260;
 const MAX_PEOPLE = 220;
+
+/** Graphics settings, like a game's: Auto picks from the device and steps down if frames are slow. */
+export type GraphicsMode = "auto" | "low" | "medium" | "high";
+/** Rocketbox characters drawn at each quality level (0 = best). Everyone else is a simple figure. */
+export function detailedPeople(quality: number, phone: boolean): number {
+  if (quality === 0) return phone ? 20 : 40;
+  if (quality === 1) return 12;
+  return 0;
+}
 const CLOTHES = [0x2f4b7c, 0xc0392b, 0x2e8b57, 0xe1a32a, 0x6c4f9e, 0x333a40, 0xd9d4c7, 0x1f7a8c, 0xb5577a, 0x8a5a3c];
 const OPEN = 0x2ee88a;
 const SEEKING = 0xff7a1a;
@@ -93,6 +103,10 @@ export class LoopScene {
   private readonly openBeams: THREE.InstancedMesh;
   private readonly callouts = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; key: string }>();
   private trainCars: THREE.Group[] = [];
+  private graphics: GraphicsMode = "auto";
+  private crowd: Crowd | null = null;
+  private crowdLoading = false;
+  private lastAmbient = 0;
   private railTracks: Track[] = [];
   private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite; home: boolean }>();
   private readonly ghostCar: THREE.Group;
@@ -135,6 +149,7 @@ export class LoopScene {
     private readonly geo: LoopGeometry,
     private readonly site: SiteFixture,
     private readonly reducedMotion: boolean,
+    graphics: GraphicsMode = "auto",
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -293,7 +308,7 @@ export class LoopScene {
     });
 
     // Without a GPU, start without shadows rather than wait for slow frames to prove it.
-    if (this.softwareGL()) this.setQuality(2);
+    this.setGraphics(graphics);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.resize();
@@ -776,7 +791,7 @@ export class LoopScene {
   private adapt(now: number) {
     const dt = this.lastFrame ? now - this.lastFrame : 0;
     this.lastFrame = now;
-    if (this.quality >= 3 || dt === 0 || document.hidden) return;
+    if (this.graphics !== "auto" || this.quality >= 3 || dt === 0 || document.hidden) return;
     // A stalled frame counts once per 45 ms it took, so a GPU that stalls for seconds steps down at once.
     this.slowFrames = dt > 45 ? this.slowFrames + Math.floor(dt / 45) : Math.max(0, this.slowFrames - 1);
     if (this.slowFrames < 12) return;
@@ -785,15 +800,49 @@ export class LoopScene {
   }
 
   private setQuality(q: number) {
-    this.quality = Math.min(3, q);
-    if (this.quality >= 1) this.renderer.setPixelRatio(1);
-    if (this.quality >= 2) {
-      this.renderer.setPixelRatio(0.75);
-      this.renderer.shadowMap.enabled = false;
-      this.sun.castShadow = false;
+    this.quality = Math.max(0, Math.min(3, q));
+    this.renderer.setPixelRatio(this.quality === 0 ? Math.min(window.devicePixelRatio, 2) : this.quality === 1 ? 1 : 0.75);
+    const shadows = this.quality < 2;
+    if (this.renderer.shadowMap.enabled !== shadows) {
+      this.renderer.shadowMap.enabled = shadows;
+      this.sun.castShadow = shadows;
+      this.scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        for (const mat of Array.isArray(m) ? m : m ? [m] : []) mat.needsUpdate = true;
+      });
     }
     this.resize();
     this.host.dataset.quality = String(this.quality);
+    this.applyPeople();
+  }
+
+  /** Switches the graphics setting. A manual choice is kept; Auto may still step down on slow frames. */
+  setGraphics(mode: GraphicsMode) {
+    this.graphics = mode;
+    this.slowFrames = 0;
+    this.host.dataset.graphics = mode;
+    const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const start = this.softwareGL() ? 2 : phone ? 1 : 0;
+    this.setQuality(mode === "high" ? 0 : mode === "medium" ? 1 : mode === "low" ? 2 : start);
+  }
+
+  private applyPeople() {
+    const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const n = detailedPeople(this.quality, phone);
+    this.host.dataset.peopleWanted = String(n);
+    if (this.crowd) void this.crowd.setCount(n);
+    else if (n > 0 && !this.crowdLoading) {
+      // Loaded after the map is up, in its own chunk, so the first view never waits for people.
+      this.crowdLoading = true;
+      void import("./crowd").then(({ Crowd }) => {
+        if (this.disposed) return;
+        this.crowd = new Crowd(this.scene, `${import.meta.env.BASE_URL}people/`);
+        return this.crowd.setCount(detailedPeople(this.quality, phone));
+      }).catch(() => {
+        // No people files (or offline): the simple figures carry on.
+        this.crowd = null;
+      });
+    }
   }
 
   /** True when WebGL runs on the CPU (no GPU: some VMs, remote desktops, CI). */
@@ -960,9 +1009,14 @@ export class LoopScene {
     // Fewer people out late at night.
     const crowd = Math.min(1, 0.15 + level);
     const folk = peopleAt(this.walks, t, crowd, MAX_PEOPLE);
+    const dt = Math.min(0.1, Math.max(0, t - this.lastAmbient));
+    this.lastAmbient = t;
+    this.crowd?.update(folk, this.camera, dt, this.reducedMotion);
+    const detailed = this.crowd?.detailed;
+    const gone = new THREE.Vector3(0, 0, 0);
     folk.forEach((p, i) => {
       const bob = this.reducedMotion ? 0 : Math.abs(Math.sin(t * 7 + p.key)) * 0.06;
-      m.compose(pos.set(p.x, 0.15 + bob, -p.y), q.setFromAxisAngle(up, p.heading), one);
+      m.compose(pos.set(p.x, 0.15 + bob, -p.y), q.setFromAxisAngle(up, p.heading), detailed?.has(p.key) ? gone : one);
       this.people.setMatrixAt(i, m);
       this.people.setColorAt(i, color.setHex(CLOTHES[p.key % CLOTHES.length]!));
     });
@@ -972,6 +1026,8 @@ export class LoopScene {
     this.updateTrain(this.sceneT);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
+    this.host.dataset.detailedPeople = String(detailed?.size ?? 0);
+    this.host.dataset.peopleLoaded = String(this.crowd?.loaded ?? 0);
   }
 
   private updateOpenSpaces(u: SceneUpdate) {
@@ -1116,6 +1172,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.crowd?.dispose();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
     this.controls.dispose();

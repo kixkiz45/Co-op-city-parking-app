@@ -1,0 +1,325 @@
+{
+ "note": "Microsoft Rocketbox avatars (MIT). skin: native = as published; brown/deep = skin recoloured by skin.py to widen the cast's range of skin tones.",
+ "cast": [
+  {
+   "id": "male-adult-04",
+   "source": "Adults/Male_Adult_04",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-12",
+   "source": "Adults/Male_Adult_12",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-17",
+   "source": "Adults/Male_Adult_17",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-18",
+   "source": "Adults/Male_Adult_18",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-15",
+   "source": "Adults/Male_Adult_15",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "sports-male-03",
+   "source": "Professions/Sports_Male_03",
+   "skin": "native",
+   "sex": "m",
+   "age": "adult",
+   "role": "jogger"
+  },
+  {
+   "id": "male-child-02",
+   "source": "Children/Male_Child_02",
+   "skin": "native",
+   "sex": "m",
+   "age": "child",
+   "role": "walker"
+  },
+  {
+   "id": "female-party-02",
+   "source": "Adults/Female_Party_02",
+   "skin": "native",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-11",
+   "source": "Adults/Female_Adult_11",
+   "skin": "native",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-02",
+   "source": "Adults/Female_Adult_02",
+   "skin": "deep",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-05",
+   "source": "Adults/Female_Adult_05",
+   "skin": "brown",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-07",
+   "source": "Adults/Female_Adult_07",
+   "skin": "deep",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-12",
+   "source": "Adults/Female_Adult_12",
+   "skin": "brown",
+   "sex": "f",
+   "age": "adult",
+   "role": "jogger"
+  },
+  {
+   "id": "female-adult-14",
+   "source": "Adults/Female_Adult_14",
+   "skin": "deep",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-15",
+   "source": "Adults/Female_Adult_15",
+   "skin": "brown",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-02",
+   "source": "Adults/Male_Adult_02",
+   "skin": "deep",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-06",
+   "source": "Adults/Male_Adult_06",
+   "skin": "brown",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-07",
+   "source": "Adults/Male_Adult_07",
+   "skin": "deep",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-20",
+   "source": "Adults/Male_Adult_20",
+   "skin": "brown",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-child-01",
+   "source": "Children/Male_Child_01",
+   "skin": "deep",
+   "sex": "m",
+   "age": "child",
+   "role": "walker"
+  },
+  {
+   "id": "sports-female-02",
+   "source": "Professions/Sports_Female_02",
+   "skin": "deep",
+   "sex": "f",
+   "age": "adult",
+   "role": "jogger"
+  },
+  {
+   "id": "sports-male-04",
+   "source": "Professions/Sports_Male_04",
+   "skin": "brown",
+   "sex": "m",
+   "age": "adult",
+   "role": "jogger"
+  },
+  {
+   "id": "female-adult-01",
+   "source": "Adults/Female_Adult_01",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-03",
+   "source": "Adults/Female_Adult_03",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-04",
+   "source": "Adults/Female_Adult_04",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-06",
+   "source": "Adults/Female_Adult_06",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-08",
+   "source": "Adults/Female_Adult_08",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-09",
+   "source": "Adults/Female_Adult_09",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-13",
+   "source": "Adults/Female_Adult_13",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-17",
+   "source": "Adults/Female_Adult_17",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-01",
+   "source": "Adults/Male_Adult_01",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-03",
+   "source": "Adults/Male_Adult_03",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-05",
+   "source": "Adults/Male_Adult_05",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-09",
+   "source": "Adults/Male_Adult_09",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-10",
+   "source": "Adults/Male_Adult_10",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-16",
+   "source": "Adults/Male_Adult_16",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "female-child-01",
+   "source": "Children/Female_Child_01",
+   "skin": "none",
+   "sex": "f",
+   "age": "child",
+   "role": "walker"
+  },
+  {
+   "id": "female-child-02",
+   "source": "Children/Female_Child_02",
+   "skin": "none",
+   "sex": "f",
+   "age": "child",
+   "role": "walker"
+  },
+  {
+   "id": "female-adult-10",
+   "source": "Adults/Female_Adult_10",
+   "skin": "none",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker"
+  },
+  {
+   "id": "male-adult-08",
+   "source": "Adults/Male_Adult_08",
+   "skin": "none",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker"
+  }
+ ]
+}

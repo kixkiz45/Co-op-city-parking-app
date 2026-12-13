@@ -1,0 +1,13 @@
+{
+  "name": "coop-people-build",
+  "private": true,
+  "type": "module",
+  "description": "Builds web/public/people from a Microsoft Rocketbox checkout. Not part of the app bundle.",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "fbx2gltf": "0.9.7-p1",
+    "meshoptimizer": "^1.3.0"
+  }
+}
