@@ -97,7 +97,9 @@ export class LoopScene {
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
   private readonly timer = new THREE.Clock();
-  private intro: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+  /** Camera move in progress: position and look-at target both ease from -> to. */
+  private intro: { from: THREE.Vector3; to: THREE.Vector3; aimFrom: THREE.Vector3; aimTo: THREE.Vector3; t: number } | null = null;
+  private lastSelected: SegmentId | null | undefined = undefined;
   private raf = 0;
   /** Adaptive quality: 0 full, 1 pixel ratio 1, 2 no shadows and pixel ratio 0.75, 3 also ~20 fps. */
   private quality = 0;
@@ -256,6 +258,8 @@ export class LoopScene {
     this.controls.maxPolarAngle = Math.PI / 2 - 0.06;
     this.controls.minDistance = 25;
     this.controls.maxDistance = 900;
+    // Grabbing the view stops any camera move in progress.
+    this.controls.addEventListener("start", () => (this.intro = null));
     this.resetCamera(!reducedMotion);
     this.setTime(61500);
 
@@ -631,10 +635,32 @@ export class LoopScene {
   }
 
   resetCamera(animate = false) {
-    const to = new THREE.Vector3(-150, 230, 210);
-    this.controls.target.set(0, 0, 0);
-    this.intro = animate ? { from: new THREE.Vector3(-320, 520, 520), to, t: 0 } : null;
-    this.camera.position.copy(animate ? this.intro!.from : to);
+    const origin = new THREE.Vector3(0, 0, 0);
+    if (animate) this.camera.position.set(-320, 520, 520);
+    this.moveCamera(new THREE.Vector3(-150, 230, 210), origin, animate);
+  }
+
+  /** Eases (or jumps, with reduced motion) the camera to look at a curb side from across the street. */
+  flyTo(seg: SegmentId) {
+    const curb = this.geo.midpoint(seg);
+    const out = this.geo.midpoint(seg, 1);
+    const dx = out[0] - curb[0];
+    const dy = out[1] - curb[1];
+    const l = Math.hypot(dx, dy) || 1;
+    // Stand back on the far side of the road, raised, so parked cars and open spaces both show.
+    const eye: Vec2 = [curb[0] - (dx / l) * 55, curb[1] - (dy / l) * 55];
+    this.moveCamera(v3(eye, 38), v3(curb, 0), !this.reducedMotion);
+    this.host.dataset.focus = seg;
+  }
+
+  private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
+    if (animate) {
+      this.intro = { from: this.camera.position.clone(), to, aimFrom: this.controls.target.clone(), aimTo: aim, t: 0 };
+    } else {
+      this.intro = null;
+      this.camera.position.copy(to);
+      this.controls.target.copy(aim);
+    }
     this.controls.update();
   }
 
@@ -695,7 +721,9 @@ export class LoopScene {
     this.updateAmbient(this.reducedMotion ? 0 : t);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
-      this.camera.position.lerpVectors(this.intro.from, this.intro.to, 1 - Math.pow(1 - this.intro.t, 3));
+      const k = 1 - Math.pow(1 - this.intro.t, 3);
+      this.camera.position.lerpVectors(this.intro.from, this.intro.to, k);
+      this.controls.target.lerpVectors(this.intro.aimFrom, this.intro.aimTo, k);
       if (this.intro.t >= 1) this.intro = null;
     }
     if (this.highlight && !this.reducedMotion) {
@@ -724,6 +752,9 @@ export class LoopScene {
       d.label.visible = u.destination !== b;
     }
     this.highlight = u.highlight;
+    // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
+    if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
+    this.lastSelected = u.selected;
     for (const [seg, { lane, edge }] of this.curbs) {
       const color = new THREE.Color(u.curbColors[seg]);
       const strong = u.selected === seg || u.highlight === seg;

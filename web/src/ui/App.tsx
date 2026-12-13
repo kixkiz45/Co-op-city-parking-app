@@ -230,7 +230,14 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
-        <PlanResult plan={plan} startUtc={start} />
+        <PlanResult
+          plan={plan}
+          startUtc={start}
+          onShow={(seg) => {
+            setSelected(seg);
+            document.querySelector(".col-map")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+          }}
+        />
         <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
         <Comparisons plan={plan} startUtc={start} />
         <WatchArrival
