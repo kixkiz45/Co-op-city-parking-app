@@ -24,7 +24,7 @@ Useful URLs: `?scenario=sim03-loop-full` (or any scenario id) and `?no3d=1` (2D 
 
 ```bash
 cd sim && pip install pytest jsonschema && python -m pytest -q   # 85 Python tests
-cd web && npx tsc -b && npm test                                    # 66 TypeScript tests
+cd web && npx tsc -b && npm test                                    # 69 TypeScript tests
 cd web && npm run build && npm run e2e                              # 19 browser journeys (needs Chrome; set CHROME_PATH)
 ```
 

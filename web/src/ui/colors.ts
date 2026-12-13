@@ -38,3 +38,55 @@ export function observedMeters(plan: ArrivalPlan, capacities: Record<SegmentId, 
   }
   return out;
 }
+
+export interface CalloutSide {
+  /** "inside" or "outside" the loop. */
+  side: string;
+  /** e.g. "5 open", "Full", "94%", "No view" */
+  value: string;
+  color: string;
+}
+
+/** One floating callout per street: its name, then what each curb side says. */
+export interface CurbCallout {
+  street: string;
+  sides: CalloutSide[];
+}
+
+/**
+ * What each street says in the 3D view. Simulation shows the true count of open spaces,
+ * Last observed shows the synthetic feed's count (or why there isn't one), and the forecast shows
+ * the chance of at least one space at arrival. Only the simulation knows which spaces are open.
+ */
+export function curbCallouts(mode: Mode, plan: ArrivalPlan, snap: Snapshot, street: (road: string) => string): Record<string, CurbCallout> {
+  const colors = curbColors(mode, plan, snap);
+  const out: Record<string, CurbCallout> = {};
+  for (const seg of SEGMENT_IDS) {
+    const [road, inOut] = seg.split("-") as [string, string];
+    const side = plan.sides.find((s) => s.segment === seg)!;
+    let value: string;
+    if (mode === "simulation") {
+      const free = snap.capacity[seg] - snap.occupancy[seg];
+      value = free === 0 ? "Full" : `${free} open`;
+    } else if (mode === "last_observed") {
+      const o = side.observed;
+      value = o.status === "unknown" ? "No view" : o.gaps === null ? "?" : o.gaps === 0 ? "Full" : `${o.gaps} open`;
+    } else {
+      const p = side.forecast.p;
+      value = p === null ? "No estimate" : `${Math.round(p * 100)}%`;
+    }
+    (out[road] ??= { street: street(road), sides: [] }).sides.push({ side: inOut === "in" ? "inside" : "outside", value, color: colors[seg] });
+  }
+  return out;
+}
+
+/** Slot numbers with no car in them (simulation truth only). */
+export function openSlots(snap: Snapshot): Record<SegmentId, number[]> {
+  const out = {} as Record<SegmentId, number[]>;
+  for (const seg of SEGMENT_IDS) {
+    const taken = snap.slots[seg];
+    out[seg] = [];
+    for (let i = 0; i < snap.capacity[seg]; i++) if (!taken.has(i)) out[seg].push(i);
+  }
+  return out;
+}

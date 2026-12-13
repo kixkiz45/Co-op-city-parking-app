@@ -11,9 +11,12 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { FACADE_TILE_H, FACADE_TILE_W, facadeTextures, glowTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
+import type { CurbCallout } from "../ui/colors";
+import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
 
 const MAX_CARS = 700;
+const MAX_OPEN = 400;
+const OPEN = 0x2ee88a;
 const SEEKING = 0xff7a1a;
 const FOLLOW = 0xffd23f;
 const PREVIEW = 0xa46bff;
@@ -30,6 +33,10 @@ export interface SceneUpdate {
   timeOfDay?: number;
   /** The resident's destination building, drawn with a marker. */
   destination?: BuildingId | null;
+  /** Open curb spaces to light up, by slot number. Only the simulation knows these. */
+  openSlots?: Record<SegmentId, number[]> | null;
+  /** What each street says, by road id, floating above it. */
+  callouts?: Record<string, CurbCallout> | null;
 }
 
 /** Local (x east, y north) -> three.js (x, y up, z south). */
@@ -66,6 +73,9 @@ export class LoopScene {
   private readonly seekRings: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
   private readonly bestPin: THREE.Group;
+  private readonly openPads: THREE.InstancedMesh;
+  private readonly openBeams: THREE.InstancedMesh;
+  private readonly callouts = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; key: string }>();
   private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite }>();
   private readonly ghostCar: THREE.Group;
   private readonly ghostPath = new THREE.Group();
@@ -164,6 +174,32 @@ export class LoopScene {
 
     this.bestPin = this.makePin(PREVIEW);
     this.scene.add(this.bestPin);
+
+    // Open curb spaces: a glowing painted stall with a light beam over it.
+    const padMat = new THREE.MeshBasicMaterial({ map: openPadTexture(), transparent: true, depthWrite: false, toneMapped: false });
+    this.openPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.3, 5.4).rotateX(-Math.PI / 2), padMat, MAX_OPEN);
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    this.openBeams = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.2, 14, 12, 1, true).translate(0, 7, 0), beamMat, MAX_OPEN);
+    for (const m of [this.openPads, this.openBeams]) {
+      m.count = 0;
+      m.frustumCulled = false;
+      m.renderOrder = 4;
+      m.raycast = () => {};
+      this.scene.add(m);
+    }
+    for (const r of this.geo.g.roads) {
+      const canvas = document.createElement("canvas");
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+      sprite.center.set(0.5, 0);
+      sprite.renderOrder = 12;
+      sprite.visible = false;
+      const at = this.geo.pointAt(r.road_id, this.geo.roadLength(r.road_id) / 2, 0);
+      sprite.position.set(at[0], 9, -at[1]);
+      this.callouts.set(r.road_id, { sprite, canvas, key: "" });
+      this.scene.add(sprite);
+    }
 
     this.ghostCar = new THREE.Group();
     const gb = new THREE.Mesh(g.body, new THREE.MeshBasicMaterial({ color: PREVIEW, transparent: true, opacity: 0.45, depthWrite: false }));
@@ -492,11 +528,7 @@ export class LoopScene {
   }
 
   private buildLabels() {
-    for (const r of this.geo.g.roads) {
-      const sp = labelSprite(r.name, "#ffffff", "rgba(13,26,22,0.88)", 6);
-      sp.position.copy(v3(this.geo.pointAt(r.road_id, this.geo.roadLength(r.road_id) / 2, -20), 6));
-      this.scene.add(sp);
-    }
+    // Street names are on the curb callouts (see updateCallouts).
     // A few landmarks from the map, so the block reads at a glance.
     const landmark = (text: string, at: Vec2, h: number) => {
       const sp = labelSprite(text, "#0d1a16", "rgba(255,255,255,0.85)", 7);
@@ -633,6 +665,8 @@ export class LoopScene {
       this.bestPin.position.y = Math.sin(t * 2) * 0.8;
     }
     if (!this.reducedMotion) {
+      const beam = this.openBeams.material as THREE.MeshBasicMaterial;
+      beam.opacity = 0.6 + 0.4 * Math.sin(t * 2.4);
       for (const d of this.destMarkers.values()) {
         if (!d.group.visible) continue;
         const s = 1 + 0.15 * Math.sin(t * 2.5);
@@ -681,10 +715,61 @@ export class LoopScene {
       mat.color.set(m.color);
       mat.emissive.set(m.color);
     }
+    this.updateOpenSpaces(u);
+    this.updateCallouts(u);
     this.updateCars(u);
     this.updateGhost(u);
     this.version = version;
     this.host.dataset.snapshotVersion = String(version);
+  }
+
+  private updateOpenSpaces(u: SceneUpdate) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const one = new THREE.Vector3(1, 1, 1);
+    const color = new THREE.Color(OPEN);
+    let n = 0;
+    for (const seg of SEGMENT_IDS) {
+      const slots = u.openSlots?.[seg];
+      if (!slots) continue;
+      q.setFromAxisAngle(up, this.geo.heading(this.geo.segment(seg).road_id) + Math.PI / 2);
+      for (const slot of slots) {
+        if (n >= MAX_OPEN) break;
+        const p = this.geo.slotPoint(seg, slot);
+        m.compose(new THREE.Vector3(p[0], 0.34, -p[1]), q, one);
+        this.openPads.setMatrixAt(n, m);
+        this.openBeams.setMatrixAt(n, m);
+        this.openPads.setColorAt(n, color);
+        this.openBeams.setColorAt(n, color);
+        n++;
+      }
+    }
+    for (const mesh of [this.openPads, this.openBeams]) {
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    this.host.dataset.openSpaces = String(n);
+  }
+
+  private updateCallouts(u: SceneUpdate) {
+    for (const [road, c] of this.callouts) {
+      const info = u.callouts?.[road];
+      c.sprite.visible = !!info;
+      if (!info) continue;
+      const key = JSON.stringify(info);
+      if (key === c.key) continue;
+      c.key = key;
+      const [w, h] = drawCallout(c.canvas, info.street, info.sides);
+      const mat = c.sprite.material as THREE.SpriteMaterial;
+      mat.map!.dispose();
+      mat.map = new THREE.CanvasTexture(c.canvas);
+      mat.map.colorSpace = THREE.SRGBColorSpace;
+      // Screen-sized; a little larger on short (phone) views so the text stays legible.
+      const k = (this.host.clientHeight < 520 ? 0.00042 : 0.00032) * h;
+      c.sprite.scale.set((k * w) / h, k, 1);
+    }
   }
 
   private updateCars(u: SceneUpdate) {
