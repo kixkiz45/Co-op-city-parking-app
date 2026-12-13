@@ -182,6 +182,8 @@ export class LoopScene {
       this.down = null;
     });
 
+    // Without a GPU, start without shadows rather than wait for slow frames to prove it.
+    if (this.softwareGL()) this.setQuality(2);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.resize();
@@ -564,18 +566,31 @@ export class LoopScene {
     const dt = this.lastFrame ? now - this.lastFrame : 0;
     this.lastFrame = now;
     if (this.quality >= 3 || dt === 0 || document.hidden) return;
-    this.slowFrames = dt > 45 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
+    // A stalled frame counts once per 45 ms it took, so a GPU that stalls for seconds steps down at once.
+    this.slowFrames = dt > 45 ? this.slowFrames + Math.floor(dt / 45) : Math.max(0, this.slowFrames - 1);
     if (this.slowFrames < 12) return;
     this.slowFrames = 0;
-    this.quality++;
-    if (this.quality === 1) this.renderer.setPixelRatio(1);
-    if (this.quality === 2) {
+    this.setQuality(this.quality + 1);
+  }
+
+  private setQuality(q: number) {
+    this.quality = Math.min(3, q);
+    if (this.quality >= 1) this.renderer.setPixelRatio(1);
+    if (this.quality >= 2) {
       this.renderer.setPixelRatio(0.75);
       this.renderer.shadowMap.enabled = false;
       this.sun.castShadow = false;
     }
     this.resize();
     this.host.dataset.quality = String(this.quality);
+  }
+
+  /** True when WebGL runs on the CPU (no GPU: some VMs, remote desktops, CI). */
+  private softwareGL(): boolean {
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    return /swiftshader|llvmpipe|software/i.test(name);
   }
 
   private tick() {
