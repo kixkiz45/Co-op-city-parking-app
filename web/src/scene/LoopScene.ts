@@ -11,7 +11,8 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { type Lane, type Walk, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { type Lane, type Walk, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
 import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
@@ -91,6 +92,8 @@ export class LoopScene {
   private showTraffic = true;
   private readonly openBeams: THREE.InstancedMesh;
   private readonly callouts = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; key: string }>();
+  private trainCars: THREE.Group[] = [];
+  private railTracks: Track[] = [];
   private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite }>();
   private readonly ghostCar: THREE.Group;
   private readonly ghostPath = new THREE.Group();
@@ -156,6 +159,7 @@ export class LoopScene {
     this.sun.shadow.normalBias = 0.6;
 
     this.buildGround();
+    this.buildRiverAndRail();
     this.buildRoads();
     this.buildCurbs();
     this.buildBuildings();
@@ -322,6 +326,64 @@ export class LoopScene {
       m.receiveShadow = true;
       this.scene.add(m);
     }
+  }
+
+  /** The Hutchinson River and the Northeast Corridor, from OpenStreetMap, with a train on a synthetic timetable. */
+  private buildRiverAndRail() {
+    const water = new THREE.MeshStandardMaterial({ color: 0x2f6688, roughness: 0.12, metalness: 0.35 });
+    const bank = new THREE.MeshStandardMaterial({ color: 0x8f8a6a, roughness: 1 });
+    for (const w of this.site.waterways ?? []) {
+      if (w.kind !== "river" || w.line.length < 2) continue;
+      this.scene.add(new THREE.Mesh(ribbon(w.line, 72, 0.015), bank));
+      const m = new THREE.Mesh(ribbon(w.line, 62, 0.025), water);
+      m.receiveShadow = true;
+      this.scene.add(m);
+    }
+    const ballast = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(41, "#6d655c", 0.12, 128, 2), 0.3), roughness: 1 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.35, metalness: 0.8 });
+    this.railTracks = tracks(this.site);
+    for (const t of this.railTracks) {
+      this.scene.add(new THREE.Mesh(ribbon(t.pts, 4.2, 0.22), ballast));
+      for (const d of [-0.72, 0.72]) this.scene.add(new THREE.Mesh(ribbon(offsetLine(t.pts, d), 0.12, 0.42), steel));
+    }
+    // A plain silver commuter-style train: body, a dark window band and a yellow-nosed lead car.
+    const body = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.35, metalness: 0.6 });
+    const band = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.2, metalness: 0.3, emissive: 0x000000 });
+    const stripe = new THREE.MeshStandardMaterial({ color: 0x2b5fa8, roughness: 0.5 });
+    const nose = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.5 });
+    for (let k = 0; k < TRAIN_CARS; k++) {
+      const car = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN_M, 3.9, 3.1), body);
+      shell.position.y = 2.55;
+      shell.castShadow = true;
+      const windows = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN_M - 2, 0.9, 3.16), band);
+      windows.position.y = 3.1;
+      const line = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN_M - 0.4, 0.25, 3.14), stripe);
+      line.position.y = 2.2;
+      car.add(shell, windows, line);
+      if (k === 0) {
+        const front = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.0, 3.12), nose);
+        front.position.set(CAR_LEN_M / 2 + 0.1, 2.3, 0);
+        car.add(front);
+      }
+      car.visible = false;
+      car.traverse((o) => (o.raycast = () => {}));
+      this.trainCars.push(car);
+      this.scene.add(car);
+    }
+    this.host.dataset.railTracks = String(this.railTracks.length);
+  }
+
+  private updateTrain(t: number) {
+    const poses = trainAt(this.railTracks, t);
+    this.trainCars.forEach((car, k) => {
+      const p = poses[k];
+      car.visible = !!p;
+      if (!p) return;
+      car.position.set(p.x, 0.42, -p.y);
+      car.rotation.y = p.heading;
+    });
+    this.host.dataset.trainCars = String(poses.length);
   }
 
   private buildRoads() {
@@ -503,7 +565,9 @@ export class LoopScene {
   private buildTrees() {
     const rand = seededRandom(42);
     const spots: Vec2[] = [];
-    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 }))];
+    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 })),
+      ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
+      ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
     const blocked = (x: number, y: number) =>
       this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
@@ -899,6 +963,7 @@ export class LoopScene {
     this.people.count = folk.length;
     this.people.instanceMatrix.needsUpdate = true;
     if (this.people.instanceColor) this.people.instanceColor.needsUpdate = true;
+    this.updateTrain(t);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
   }
