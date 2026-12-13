@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { SegmentId } from "../contract/types";
 import type { ArrivalPlan } from "../domain/plan";
 import { segmentName } from "../domain/labels";
@@ -34,7 +35,7 @@ function ChanceRing({ p, band }: { p: number | null; band: keyof typeof BAND_MET
   );
 }
 
-export function PlanResult({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
+function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
   return (
@@ -139,7 +140,7 @@ export function PlanResult({ plan, startUtc, onShow }: { plan: ArrivalPlan; star
   );
 }
 
-export function Comparisons({ plan, startUtc }: { plan: ArrivalPlan; startUtc: string }) {
+function ComparisonsView({ plan, startUtc }: { plan: ArrivalPlan; startUtc: string }) {
   return (
     <section className="card" aria-labelledby="cmp-title">
       <h3 id="cmp-title">Now, 15, 30 or 60 minutes</h3>
@@ -161,3 +162,9 @@ export function Comparisons({ plan, startUtc }: { plan: ArrivalPlan; startUtc: s
     </section>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const PlanResult = memo(PlanResultView);
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const Comparisons = memo(ComparisonsView);

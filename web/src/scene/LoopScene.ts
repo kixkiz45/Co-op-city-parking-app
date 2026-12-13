@@ -100,6 +100,8 @@ export class LoopScene {
   /** Camera move in progress: position and look-at target both ease from -> to. */
   private intro: { from: THREE.Vector3; to: THREE.Vector3; aimFrom: THREE.Vector3; aimTo: THREE.Vector3; t: number } | null = null;
   private lastSelected: SegmentId | null | undefined = undefined;
+  /** Inputs that change at most once a simulated second; when none moved, update() only moves cars. */
+  private lastCurb: unknown[] = [];
   private raf = 0;
   /** Adaptive quality: 0 full, 1 pixel ratio 1, 2 no shadows and pixel ratio 0.75, 3 also ~20 fps. */
   private quality = 0;
@@ -749,14 +751,28 @@ export class LoopScene {
   // --- per-frame projection -------------------------------------------------------------------
   update(u: SceneUpdate, version: number) {
     if (u.timeOfDay !== undefined) this.setTime(u.timeOfDay);
-    for (const [b, d] of this.destMarkers) {
-      d.group.visible = u.destination === b;
-      d.label.visible = u.destination !== b;
-    }
     this.highlight = u.highlight;
     // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
     if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
     this.lastSelected = u.selected;
+    const curb = [u.curbColors, u.openSlots, u.callouts, u.meters, u.selected, u.highlight, u.destination];
+    if (curb.some((v, i) => v !== this.lastCurb[i])) {
+      this.lastCurb = curb;
+      this.updateCurbs(u);
+    }
+    // "Last observed" promises counts only, never cars, so through traffic hides there too.
+    this.showTraffic = u.poses !== null;
+    this.updateCars(u);
+    this.updateGhost(u);
+    this.version = version;
+    this.host.dataset.snapshotVersion = String(version);
+  }
+
+  private updateCurbs(u: SceneUpdate) {
+    for (const [b, d] of this.destMarkers) {
+      d.group.visible = u.destination === b;
+      d.label.visible = u.destination !== b;
+    }
     for (const [seg, { lane, edge }] of this.curbs) {
       const color = new THREE.Color(u.curbColors[seg]);
       const strong = u.selected === seg || u.highlight === seg;
@@ -787,14 +803,8 @@ export class LoopScene {
       mat.color.set(m.color);
       mat.emissive.set(m.color);
     }
-    // "Last observed" promises counts only, never cars, so through traffic hides there too.
-    this.showTraffic = u.poses !== null;
     this.updateOpenSpaces(u);
     this.updateCallouts(u);
-    this.updateCars(u);
-    this.updateGhost(u);
-    this.version = version;
-    this.host.dataset.snapshotVersion = String(version);
   }
 
   private updateAmbient(t: number) {

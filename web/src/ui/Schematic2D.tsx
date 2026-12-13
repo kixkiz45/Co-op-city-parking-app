@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import { SEGMENT_IDS } from "../contract/types";
 import type { LoopGeometry, Vec2 } from "../domain/geometry";
@@ -41,7 +42,7 @@ function sideStyle(mode: Mode, plan: ArrivalPlan, snap: Snapshot, seg: SegmentId
 }
 
 /** 2D schematic: a complete equivalent of the 3D view for every decision (VIS-07). */
-export function Schematic2D({ geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
+function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
   const g = geo.g;
   const best = plan.best?.segment;
   const corners = g.roads.map((r) => r.start);
@@ -158,3 +159,6 @@ export function Schematic2D({ geo, site, mode, plan, snapshot, selected, onSelec
     </figure>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const Schematic2D = memo(Schematic2DView);

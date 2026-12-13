@@ -160,7 +160,26 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fixture, motion, settings.building, settings.entry, targetT, watching],
   );
-  const ghost = mode === "arrival_forecast" && plan.best && targetT > minute ? ghostRoute(geo, settings.entry, plan.best.segment, settings.building) : null;
+  const ghostSeg = mode === "arrival_forecast" && plan.best && targetT > minute ? plan.best.segment : null;
+  const ghost = useMemo(() => (ghostSeg ? ghostRoute(geo, settings.entry, ghostSeg, settings.building) : null), [geo, ghostSeg, settings.entry, settings.building]);
+  // Per-second and per-minute inputs for the scene, so a frame that only moves cars does not rebuild them.
+  const curb = useMemo(
+    () => ({
+      curbColors: curbColors(mode, plan, snapshot),
+      openSlots: mode === "simulation" ? openSlots(snapshot) : null,
+      callouts: curbCallouts(mode, plan, snapshot, streetShort),
+      meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
+    }),
+    [mode, plan, snapshot, fixture.capacities],
+  );
+  const showOnMap = useCallback(
+    (seg: SegmentId) => {
+      setSelected(seg);
+      document.querySelector(".col-map")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    },
+    [reducedMotion],
+  );
+  const stopWatching = useCallback(() => setWatching(false), []);
   const startWatching = () => {
     if (!exampleCar) return;
     setWatchFrom(exampleCar.enterT);
@@ -215,10 +234,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             hud={hud}
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
-              curbColors: curbColors(mode, plan, snapshot),
-              openSlots: mode === "simulation" ? openSlots(snapshot) : null,
-              callouts: curbCallouts(mode, plan, snapshot, streetShort),
-              meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
+              ...curb,
               selected,
               highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,
               followId: watching && mode === "simulation" ? exampleCar?.vehicleId ?? null : null,
@@ -239,10 +255,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <PlanResult
           plan={plan}
           startUtc={start}
-          onShow={(seg) => {
-            setSelected(seg);
-            document.querySelector(".col-map")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-          }}
+          onShow={showOnMap}
         />
         <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
         <Comparisons plan={plan} startUtc={start} />
@@ -254,7 +267,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           building={settings.building}
           watching={watching}
           onWatch={startWatching}
-          onStop={() => setWatching(false)}
+          onStop={stopWatching}
         />
         <AlertsPanel ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
       </div>
