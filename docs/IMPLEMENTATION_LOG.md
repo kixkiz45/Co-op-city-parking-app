@@ -21,3 +21,11 @@ Short, dated notes on what was found and decided. Newest last.
 - SIM-05 uses a busier weekday so the story is visible: at 17:05 the nearest open side for Building 2 is on Road C, but Road B usually opens by 18:05 as daytime parkers leave.
 - SIM-06 sweep (`docs/reports/sim06-sensitivity.md`): with more drivers following a naive "most gaps" recommendation, mean search time rises (64 s → 83 s at 100% adoption, synthetic). The simple rotation policy did not help; FR-06 near-tie alternates in the UI remain the mitigation to test next.
 - Decision: "Watch my arrival" will select an existing simulated car (see ADR 0001) rather than inject one.
+
+## 2026-12-13 · Step 3: resident decision
+
+- `web/src/domain/`: TypeScript replay (checkpointed snapshots, cursor-independent seek, reconnect that replays only newer events and refuses gaps), observation ingest (idempotency, older-never-supersedes, impossible counts rejected, blocked = unknown, 15 min stale), B0/B1 forecast port, and `planArrival` (ranking = likelihood − 0.1 per 100 m walk − 0.02 per extra road, near-tie alternate, now-vs-arrival reason, fallback with later time / beyond-walk side / listed facility that is explicitly unverified).
+- Python golden cases (`fixtures/golden/forecast-cases.json`) pass in TypeScript to 1e-9, and TypeScript recomputes every Python event digest.
+- UI: plan form (building, now/15/30/60 or custom time in New York time, walking limit, approach), result card with mode label, comparisons table, eight-side list with all three evidence modes side by side, 2D schematic with glyph + colour + dash pattern per state, and a scenario clock with play/pause/speed/scrub that is labelled as not live.
+- Fallback is also shown when every side within walking range was full or unknown at last count, even if a forecast is medium (SIM-03 at 20:00 showed the baseline still hoping for Road B).
+- Phone layout puts the plan above the map; the side table scrolls horizontally.
