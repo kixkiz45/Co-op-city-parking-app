@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { SEGMENT_IDS } from "../src/contract/types";
 import { planArrival } from "../src/domain/plan";
 import { Replay } from "../src/domain/replay";
-import { COLOR, curbCallouts, openSlots } from "../src/ui/colors";
+import { COLOR, curbCallouts, openSlots, sceneHud } from "../src/ui/colors";
 import { baseline, geometry, scenario } from "./load";
 
 const fx = scenario("sim05-now-vs-arrival");
@@ -34,5 +34,11 @@ describe("open curb spaces in the 3D view", () => {
   test("the forecast callout shows the chance, never a count", () => {
     const callouts = curbCallouts("arrival_forecast", plan, snap, (r) => r);
     for (const c of Object.values(callouts)) for (const s of c.sides) expect(s.value).toMatch(/^(\d+%|No estimate)$/);
+  });
+
+  test("the live counter over the map is the total of open spaces", () => {
+    const total = Object.values(openSlots(snap)).reduce((n, l) => n + l.length, 0);
+    expect(sceneHud("simulation", plan, snap, "6:05 PM").value).toBe(String(total));
+    expect(sceneHud("arrival_forecast", plan, snap, "6:05 PM").label).toContain("6:05 PM");
   });
 });
