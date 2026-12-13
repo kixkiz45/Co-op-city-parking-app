@@ -17,8 +17,8 @@
     },
     "SegmentId": { "type": "string", "pattern": "^[A-D]-(in|out)$" },
     "RoadId": { "enum": ["A", "B", "C", "D"] },
-    "BuildingId": { "enum": ["B1", "B2", "B3", "B4"] },
-    "EntryId": { "enum": ["E1", "E2"] },
+    "BuildingId": { "type": "string", "pattern": "^B[0-9]{1,2}$" },
+    "EntryId": { "enum": ["E1", "E2", "E3"] },
     "SyntheticVehicleId": {
       "description": "Ephemeral synthetic id. Demo only, never reused for live observations.",
       "type": "string",

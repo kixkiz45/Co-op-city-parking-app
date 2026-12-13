@@ -12,12 +12,16 @@ export const DRIVE_SPEED: Record<string, number> = {
 };
 /** Getting from a tapped spot to the nearest road (pulling out of a lot or driveway), m/s. */
 const OFF_ROAD_SPEED = 3;
+/** Roads tried as the start when the nearest one leads nowhere. */
+const START_CANDIDATES = 4;
 
 interface Edge {
   a: number;
   b: number;
   speed: number;
   oneway: boolean;
+  /** Index of the OSM road this edge belongs to. */
+  road: number;
 }
 
 export interface RoadGraph {
@@ -40,11 +44,11 @@ export function buildRoadGraph(site: Pick<SiteFixture, "roads">): RoadGraph {
     return i;
   };
   const edges: Edge[] = [];
-  for (const r of site.roads) {
+  site.roads.forEach((r, road) => {
     const speed = DRIVE_SPEED[r.kind];
-    if (!speed) continue;
-    for (let k = 1; k < r.line.length; k++) edges.push({ a: id(r.line[k - 1]!), b: id(r.line[k]!), speed, oneway: r.oneway });
-  }
+    if (!speed) return;
+    for (let k = 1; k < r.line.length; k++) edges.push({ a: id(r.line[k - 1]!), b: id(r.line[k]!), speed, oneway: r.oneway, road });
+  });
   const out: RoadGraph["out"] = nodes.map(() => []);
   for (const e of edges) {
     const s = dist(nodes[e.a]!, nodes[e.b]!) / e.speed;
@@ -66,8 +70,12 @@ interface Snap {
 
 /** Closest point on any drivable road. */
 export function snap(g: RoadGraph, p: Vec2): Snap {
-  let best: Snap | undefined;
-  for (const edge of g.edges) {
+  return nearestSnaps(g, p, 1)[0]!;
+}
+
+/** The nearest point on each of the `k` nearest roads to `p`, nearest first. */
+function nearestSnaps(g: RoadGraph, p: Vec2, k: number): Snap[] {
+  const all: Snap[] = g.edges.map((edge) => {
     const a = g.nodes[edge.a]!;
     const b = g.nodes[edge.b]!;
     const dx = b[0] - a[0];
@@ -75,10 +83,10 @@ export function snap(g: RoadGraph, p: Vec2): Snap {
     const len2 = dx * dx + dy * dy || 1;
     const f = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
     const at: Vec2 = [a[0] + dx * f, a[1] + dy * f];
-    const off = dist(p, at);
-    if (!best || off < best.off) best = { edge, f, at, off };
-  }
-  return best!;
+    return { edge, f, at, off: dist(p, at) };
+  });
+  const seen = new Set<number>();
+  return all.sort((x, y) => x.off - y.off).filter((x) => !seen.has(x.edge.road) && !!seen.add(x.edge.road)).slice(0, k);
 }
 
 export interface Reach {
@@ -93,10 +101,26 @@ export interface Reach {
  * target sit part-way along their nearest road, and a one-way road is only driven forwards.
  */
 export function driveTimes(g: RoadGraph, from: Vec2, targets: readonly Vec2[]): Reach[] {
+  // The nearest road can be a dead end for a car (a one-way ramp, a cut-off service road). Try the
+  // next nearest few and keep the start that reaches the most targets, nearest first on a tie.
+  let best: Reach[] = [];
+  let bestCount = -1;
+  for (const start of nearestSnaps(g, from, START_CANDIDATES)) {
+    const r = fromStart(g, start, targets);
+    const count = r.filter((x) => x.s !== null).length;
+    if (count > bestCount) {
+      best = r;
+      bestCount = count;
+    }
+    if (count === targets.length) break;
+  }
+  return best;
+}
+
+function fromStart(g: RoadGraph, start: Snap, targets: readonly Vec2[]): Reach[] {
   const n = g.nodes.length;
   const cost = new Float64Array(n).fill(Infinity);
   const prev = new Int32Array(n).fill(-1);
-  const start = snap(g, from);
   const edgeS = (e: Edge) => dist(g.nodes[e.a]!, g.nodes[e.b]!) / e.speed;
   const pullOut = start.off / OFF_ROAD_SPEED;
   const heap: [number, number][] = [];

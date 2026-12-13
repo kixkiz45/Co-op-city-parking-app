@@ -254,10 +254,12 @@ async function main() {
 
     await journey("Keyboard only: pick building, move clock, select a side", ["VIS-07", "NFR-03"], {}, async (page) => {
       await open(page);
-      const b3 = page.getByRole("radio", { name: "East tower" });
-      await b3.focus();
-      await page.keyboard.press("Space");
-      expectTrue(await b3.isChecked(), "building radio not keyboard-operable");
+      const building = page.getByTestId("building");
+      await building.focus();
+      const was = await building.inputValue();
+      await page.keyboard.press("ArrowDown");
+      const picked = await building.inputValue();
+      expectTrue(picked !== was, `building select not keyboard-operable (still ${picked})`);
       const before = await page.getByTestId("scenario-clock").innerText();
       await page.locator("body").click({ position: { x: 2, y: 2 } });
       await page.keyboard.press("]");
