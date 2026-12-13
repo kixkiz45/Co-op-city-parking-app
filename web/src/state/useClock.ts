@@ -7,10 +7,11 @@ export type Speed = (typeof SPEEDS)[number];
  * Scenario display clock. Advances with requestAnimationFrame while playing; it is never wall-clock
  * time and never changes occupancy (views read snapshots at this time).
  */
-export function useClock(duration: number, initial: number) {
+export function useClock(duration: number, initial: number, autoPlay = false) {
   const [t, setTState] = useState(initial);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<Speed>(60);
+  const [playing, setPlaying] = useState(autoPlay);
+  // A living view plays at 10x so cars visibly drive; manual playback defaults to 60x.
+  const [speed, setSpeed] = useState<Speed>(autoPlay ? 10 : 60);
   const last = useRef<number | null>(null);
 
   const setT = useCallback((v: number) => setTState(Math.max(0, Math.min(duration, v))), [duration]);

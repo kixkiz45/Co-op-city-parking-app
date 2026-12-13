@@ -75,8 +75,12 @@ async function journey(name, ids, opts, fn) {
       if (real.length) throw new Error(`console/page errors: ${real.slice(0, 2).join(" | ")}`);
     } catch (e) {
       ok = false;
-      detail = String(e.message ?? e).split("\n")[0];
-      await page.screenshot({ path: resolve(web, "test-results", `${name.replace(/\W+/g, "-")}-${vpName}.png`) }).catch(() => {});
+      const lines = String(e.message ?? e).split("\n");
+      detail = lines[0];
+      // The Playwright call log says what the locator was waiting for; keep it for CI triage.
+      if (lines.length > 1) console.log(lines.slice(1, 12).map((l) => `      ${l}`).join("\n"));
+      mkdirSync(resolve(web, "test-results"), { recursive: true });
+      await page.screenshot({ timeout: 10000, path: resolve(web, "test-results", `${name.replace(/\W+/g, "-")}-${vpName}.png`) }).catch((err) => console.log(`      screenshot failed: ${String(err).split("\n")[0]}`));
     }
     results.push({ name, ids, viewport: `${vpName} ${viewport.width}x${viewport.height}`, flags: Object.keys(opts).filter((k) => opts[k] === true), ok, ms: Date.now() - started, detail });
     console.log(`${ok ? "PASS" : "FAIL"}  ${name} [${vpName}] ${detail}`);
@@ -87,9 +91,11 @@ async function journey(name, ids, opts, fn) {
 const expectTrue = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
-const open = async (page, query = "") => {
+// Journeys pin the clock (?autoplay=0) so each check reads a known scenario time.
+const open = async (page, query = "", { live = false } = {}) => {
   const t0 = Date.now();
-  await page.goto(BASE + query);
+  const q = live ? query : `${query}${query ? "&" : "?"}autoplay=0`;
+  await page.goto(BASE + q);
   await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
   return Date.now() - t0;
 };
@@ -130,6 +136,19 @@ async function main() {
       }
       expectTrue(seen[0] === seen[3], `revisit gave ${seen[0]} then ${seen[3]}`);
       return `versions ${seen.join(" → ")}`;
+    });
+
+    await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
+      await open(page, "", { live: true });
+      const before = await page.getByTestId("scenario-clock").innerText();
+      // 10x speed: about 70 scenario seconds, so the minute display must change.
+      await page.waitForTimeout(7000);
+      const after = await page.getByTestId("scenario-clock").innerText();
+      expectTrue(before !== after, "clock did not advance on its own");
+      const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
+      expectTrue(cars > 20, `only ${cars} cars drawn`);
+      await page.getByRole("button", { name: /Pause/ }).click();
+      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars`;
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
@@ -175,7 +194,8 @@ async function main() {
     await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
       await open(page);
       await page.getByRole("button", { name: /Watch my arrival/ }).click();
-      await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 20000 });
+      // The example car needs about 150 scenario seconds (15 s at 10x) to park; leave headroom for slow CI.
+      await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 45000 });
       return (await page.getByTestId("watch-status").innerText()).slice(0, 60);
     });
 

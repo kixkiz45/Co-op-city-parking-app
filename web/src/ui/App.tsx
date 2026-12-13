@@ -109,8 +109,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [no3dReason, setNo3dReason] = useState<string | null>(null);
   const onUnavailable = useCallback((reason: string) => setNo3dReason(reason), []);
   const duration = fixture.clock.duration_s;
-  const clock = useClock(duration, fixture.demo.now_t);
-  const [mode, setMode] = useState<Mode>("arrival_forecast");
+  // The scene comes alive on load (cars driving) unless the reader prefers reduced motion or the URL says ?autoplay=0.
+  const [autoPlay] = useState(() => new URLSearchParams(location.search).get("autoplay") !== "0" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const clock = useClock(duration, fixture.demo.now_t, autoPlay);
+  const [mode, setMode] = useState<Mode>("simulation");
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
   const [alertSub, setAlertSub] = useState<AlertSubscription | null>(null);
@@ -205,13 +207,15 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             onUnavailable={onUnavailable}
             caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
             update={{
-              poses: mode === "simulation" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
+              poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               curbColors: curbColors(mode, plan, snapshot),
               meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
               selected,
               highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,
               followId: watching && mode === "simulation" ? exampleCar?.vehicleId ?? null : null,
               ghost,
+              timeOfDay: clock.t,
+              destination: settings.building,
             }}
           />
         ) : null}
