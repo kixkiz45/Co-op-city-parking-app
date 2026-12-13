@@ -14,7 +14,7 @@ from .engine import simulate
 from .forecast import forecast, ingest, status
 from .geometry import Loop
 from .observe import generate_observations
-from .paths import FIXTURE_DIR, REPO_ROOT
+from .paths import CONFIG_DIR, FIXTURE_DIR, REPO_ROOT
 from .replay import replay
 
 SYNTHETIC_LABEL = "SYNTHETIC EXAMPLE - simulated cars and counts, not real parking data"
@@ -132,6 +132,9 @@ def build_all(out_dir: Path = FIXTURE_DIR, with_reports: bool = True) -> dict:
     loop = Loop.load()
     raw = load_raw()
     write_json(out_dir / "geometry.json", loop.fixture(CONTRACT_VERSION))
+    # Scenery for the 3D view, derived from OpenStreetMap by tools/osm/build_site.py.
+    site = json.loads((CONFIG_DIR / "site.json").read_text())
+    write_json(out_dir / "site.json", {**site, "contract_version": CONTRACT_VERSION})
     baseline = baseline_fixture(loop, CONTRACT_VERSION)
     write_json(out_dir / "baseline.json", baseline)
     fixtures = {}

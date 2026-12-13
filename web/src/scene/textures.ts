@@ -120,23 +120,28 @@ export function pavingTexture(): THREE.CanvasTexture {
   return toTexture(c);
 }
 
-/** Rounded pill label drawn to a sprite. */
+/** Rounded pill label drawn to a sprite; the sprite is as wide as its text. */
 export function labelSprite(text: string, fg: string, bg: string, height = 6): THREE.Sprite {
-  const [c, ctx] = canvas(512, 128);
-  ctx.font = "700 64px 'Figtree Variable', system-ui, sans-serif";
-  const w = Math.min(496, ctx.measureText(text).width + 64);
+  const font = "700 64px 'Figtree Variable', system-ui, sans-serif";
+  const probe = document.createElement("canvas").getContext("2d")!;
+  probe.font = font;
+  const w = Math.ceil(probe.measureText(text).width + 72);
+  const [c, ctx] = canvas(w, 128);
+  ctx.font = font;
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.roundRect((512 - w) / 2, 14, w, 100, 50);
+  ctx.roundRect(2, 14, w - 4, 100, 50);
   ctx.fill();
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 256, 68);
+  ctx.fillText(text, w / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  sprite.scale.set(height * 4, height, 1);
+  // Screen-sized: labels stay readable at any zoom (height 6 is about 2.5% of the view's height).
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  const k = 0.0042;
+  sprite.scale.set((height * k * w) / 128, height * k, 1);
   sprite.renderOrder = 10;
   return sprite;
 }

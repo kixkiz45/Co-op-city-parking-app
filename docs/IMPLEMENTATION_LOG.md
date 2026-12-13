@@ -49,3 +49,10 @@ Short, dated notes on what was found and decided. Newest last.
 - `web/e2e/run.mjs`: 9 browser journeys × phone/desktop (17 runs) in real Chrome via `playwright-core` (no browser download), including no-WebGL, reduced motion and keyboard only. Each run also asserts no external requests, no Geolocation calls and no console errors. Added to CI.
 - `docs/TEST_REPORT.md` maps SRS ids to evidence and marks pilot-only items; `docs/DEMO_SCRIPT.md` is the two-minute walkthrough; the README has exact run/test commands.
 - Not verified: real-phone GPU frame rate, screen readers, 200% zoom, high contrast.
+
+## 2026-12-13 · Site 1: the real Einstein Loop block
+
+- Replaced the schematic square with the Einstein Loop block from OpenStreetMap (`tools/osm/build_site.py`, cached extract in `data/osm/`). Roads A–D are now Hutchinson River Parkway East and Einstein Loop North, East and South; destinations are the Section 5 shops, the P.S. 160 campus and two towers.
+- Curb capacity follows each street's length (148 spaces). Walk distance is straight-line × 1.2, plus 12 m when you have to cross the street.
+- The 3D scene and the 2D map draw every nearby building, road, path and crossing from `site.json`.
+- SIM-04 and SIM-05 now demo the North tower; the SIM-03 browser check asserts one "dropped below" alert, in-app only and no duplicates, because the uneven street lengths now also produce side-change alerts.

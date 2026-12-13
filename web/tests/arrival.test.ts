@@ -36,7 +36,9 @@ describe("arrival preview ghost", () => {
     expect(r.points[0]).toEqual(geo.pointAt("A", 0));
     const last = r.points[r.points.length - 1]!;
     expect(last).toEqual(r.at);
-    const line = geo.segment("B-in").local_line;
-    expect(Math.abs(r.at[0] - line[0][0])).toBeLessThan(1e-9);
+    // The preview car sits on the recommended curb line.
+    const [[x1, y1], [x2, y2]] = geo.segment("B-in").local_line;
+    const cross = (x2 - x1) * (r.at[1] - y1) - (y2 - y1) * (r.at[0] - x1);
+    expect(Math.abs(cross) / Math.hypot(x2 - x1, y2 - y1)).toBeLessThan(1e-6);
   });
 });

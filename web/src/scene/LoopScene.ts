@@ -5,15 +5,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { BuildingId, SegmentId } from "../contract/types";
+import type { BuildingId, SegmentId, SiteFixture } from "../contract/types";
 import { SEGMENT_IDS } from "../contract/types";
 import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
-import { PAINT, carGeometries, facadeBox, hashId, treeGeometries } from "./models";
+import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { facadeTextures, glowTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
+import { FACADE_TILE_H, FACADE_TILE_W, facadeTextures, glowTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
 
-const TOWER_SCALE = 0.85;
 const MAX_CARS = 700;
 const SEEKING = 0xff7a1a;
 const FOLLOW = 0xffd23f;
@@ -35,6 +34,12 @@ export interface SceneUpdate {
 
 /** Local (x east, y north) -> three.js (x, y up, z south). */
 const v3 = (p: Vec2, h = 0) => new THREE.Vector3(p[0], h, -p[1]);
+
+/** Texture repeat in metres: one tile per 1/k metres of world. */
+function rep<T extends THREE.Texture>(t: T, k: number): T {
+  t.repeat.set(k, k);
+  return t;
+}
 
 function flat(w: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY = 0): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
@@ -83,7 +88,12 @@ export class LoopScene {
   onPick: (s: SegmentId) => void = () => {};
   version = -1;
 
-  constructor(private readonly host: HTMLElement, private readonly geo: LoopGeometry, private readonly reducedMotion: boolean) {
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly geo: LoopGeometry,
+    private readonly site: SiteFixture,
+    private readonly reducedMotion: boolean,
+  ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -100,11 +110,11 @@ export class LoopScene {
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -200;
-    sc.right = sc.top = 200;
+    sc.left = sc.bottom = -280;
+    sc.right = sc.top = 280;
     sc.near = 10;
     sc.far = 900;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(4096, 4096);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
 
@@ -197,75 +207,73 @@ export class LoopScene {
     this.raf = requestAnimationFrame(loop);
   }
 
-  // --- static world -------------------------------------------------------------------------
+  // --- static world (real streets and footprints from the site file) -------------------------
   private buildGround() {
-    const g = this.geo.g;
     const grass = noiseTexture(11, "#6f8f4e", 0.09, 256, 2);
-    grass.repeat.set(40, 40);
+    grass.repeat.set(60, 60);
     this.scene.add(flat(3000, 3000, new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), new THREE.Vector3(0, 0, 0)));
-    const inner = g.loop_half_size_m - g.road_width_m / 2 - 4;
-    const lawnTex = noiseTexture(12, "#7da35a", 0.08, 256, 2);
-    lawnTex.repeat.set(8, 8);
-    this.scene.add(flat(2 * inner, 2 * inner, new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 1 }), new THREE.Vector3(0, 0.04, 0)));
-    const paving = (rx: number, ry: number) => {
-      const t = pavingTexture();
-      t.repeat.set(rx, ry);
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 });
+    const mats: Record<string, THREE.Material> = {
+      parking: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(31, "#5a5e63", 0.08, 128, 1), 0.1), roughness: 0.95 }),
+      playground: new THREE.MeshStandardMaterial({ color: 0xb4553f, roughness: 0.95 }),
+      pitch: new THREE.MeshStandardMaterial({ color: 0x3f8a4a, roughness: 0.95 }),
+      park: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(12, "#7da35a", 0.08, 256, 2), 0.06), roughness: 1 }),
+      grass: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(13, "#83a95f", 0.08, 256, 2), 0.06), roughness: 1 }),
+      scrub: new THREE.MeshStandardMaterial({ color: 0x55703d, roughness: 1 }),
+      water: new THREE.MeshStandardMaterial({ color: 0x3d6f8f, roughness: 0.15, metalness: 0.3 }),
+      sand: new THREE.MeshStandardMaterial({ color: 0xd6c79a, roughness: 1 }),
     };
-    // Walks between the towers and a paved plaza around each base.
-    this.scene.add(flat(2 * inner, 6, paving(30, 1), new THREE.Vector3(0, 0.07, 0)));
-    this.scene.add(flat(6, 2 * inner, paving(1, 30), new THREE.Vector3(0, 0.07, 0)));
-    for (const b of g.buildings) {
-      this.scene.add(flat(b.size[0] + 14, b.size[1] + 14, paving(5, 5), v3(b.center, 0.09)));
-      const vertical = Math.abs(b.entrance[1] - b.center[1]) > Math.abs(b.entrance[0] - b.center[0]);
-      const len = g.loop_half_size_m - 10 - (vertical ? Math.abs(b.entrance[1]) : Math.abs(b.entrance[0]));
-      const mid: Vec2 = vertical
-        ? [b.entrance[0], b.entrance[1] + (Math.sign(b.entrance[1]) * len) / 2]
-        : [b.entrance[0] + (Math.sign(b.entrance[0]) * len) / 2, b.entrance[1]];
-      this.scene.add(flat(vertical ? 4 : len, vertical ? len : 4, paving(1, 6), v3(mid, 0.08)));
+    const order = ["park", "grass", "scrub", "sand", "water", "parking", "pitch", "playground"];
+    for (const a of [...this.site.areas].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind))) {
+      const m = new THREE.Mesh(flatPolygon(a.ring, 0.03 + order.indexOf(a.kind) * 0.004), mats[a.kind] ?? mats.grass!);
+      m.receiveShadow = true;
+      this.scene.add(m);
     }
   }
 
   private buildRoads() {
     const g = this.geo.g;
-    const asphaltTex = noiseTexture(21, "#34383d", 0.1, 256, 1);
-    asphaltTex.repeat.set(30, 2);
-    const asphalt = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.92 });
-    const walkTex = pavingTexture();
-    walkTex.repeat.set(40, 1);
-    const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.95 });
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.9 });
+    const asphalt = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(21, "#34383d", 0.1, 256, 1), 0.25), roughness: 0.92 });
+    const highway = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(22, "#2c3035", 0.1, 256, 1), 0.25), roughness: 0.9 });
     const paint = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.6 });
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.6 });
+    const footMat = new THREE.MeshStandardMaterial({ map: rep(pavingTexture(), 0.35), roughness: 0.95 });
+    const cycleMat = new THREE.MeshStandardMaterial({ color: 0x9e8f7a, roughness: 0.95 });
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.receiveShadow = true;
+      this.scene.add(m);
+      return m;
+    };
+    // Every mapped street, at its mapped shape. Highways a touch lower so local streets sit on top at ramps.
+    for (const r of this.site.roads) {
+      const hw = r.kind === "motorway" || r.kind === "trunk";
+      add(ribbon(r.line, r.width_m, hw ? 0.1 : 0.12), hw ? highway : asphalt);
+      if (hw || r.kind === "tertiary" || r.kind === "secondary") add(ribbon(r.line, 0.18, 0.135), hw ? paint : yellow);
+    }
+    for (const p of this.site.paths) add(ribbon(p.line, p.kind === "cycleway" ? 2.6 : 2, 0.07), p.kind === "cycleway" ? cycleMat : footMat);
+
+    // The simulated loop: full-width asphalt along each modelled road, sidewalks, curbs and markings.
+    const walkMat = new THREE.MeshStandardMaterial({ map: rep(pavingTexture(), 0.3), roughness: 0.95 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.9 });
     const half = g.road_width_m / 2;
-    const add = (m: THREE.Mesh, at: THREE.Vector3, rotY: number, receive = true) => {
+    const box = (w: number, h: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY: number, receive = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       m.position.copy(at);
       m.rotation.y = rotY;
       m.receiveShadow = receive;
       this.scene.add(m);
-      return m;
     };
     for (const r of g.roads) {
       const len = this.geo.roadLength(r.road_id);
       const heading = this.geo.heading(r.road_id);
       const at = (s: number, off = 0, h = 0) => v3(this.geo.pointAt(r.road_id, s, off), h);
-      add(new THREE.Mesh(new THREE.BoxGeometry(len + g.road_width_m, 0.2, g.road_width_m), asphalt), at(len / 2, 0, 0.1), heading);
+      box(len + g.road_width_m, 0.24, g.road_width_m, asphalt, at(len / 2, 0, 0.12), heading);
       for (const side of [1, -1]) {
-        // Sidewalk with a raised curb; the inner one stops short of the corners, the outer wraps them.
-        const walkLen = len + (side > 0 ? -g.road_width_m - 2 : g.road_width_m + 10);
-        add(new THREE.Mesh(new THREE.BoxGeometry(walkLen, 0.32, 5), walkMat), at(len / 2, side * (half + 2.5), 0.16), heading);
-        add(new THREE.Mesh(new THREE.BoxGeometry(len + (side > 0 ? -g.road_width_m : g.road_width_m), 0.36, 0.3), curbMat), at(len / 2, side * half, 0.18), heading);
-        add(new THREE.Mesh(new THREE.BoxGeometry(len - 30, 0.02, 0.14), paint), at(len / 2, side * (half - 2.4), 0.215), heading, false);
+        box(len - g.road_width_m - 4, 0.34, 4, walkMat, at(len / 2, side * (half + 2), 0.17), heading);
+        box(len - g.road_width_m - 2, 0.38, 0.3, curbMat, at(len / 2, side * half, 0.19), heading);
+        box(len - 30, 0.02, 0.14, paint, at(len / 2, side * (half - 2.4), 0.25), heading, false);
       }
-      // Painted arrows: the loop is one-way.
-      const arrow = new THREE.ShapeGeometry(
-        new THREE.Shape([[-2.2, -0.25], [0.6, -0.25], [0.6, -0.8], [2.2, 0], [0.6, 0.8], [0.6, 0.25], [-2.2, 0.25]].map(([x, y]) => new THREE.Vector2(x, y))),
-      );
-      for (let s = 30; s < len - 20; s += 45) {
-        const m = new THREE.Mesh(arrow, paint);
-        m.rotation.set(-Math.PI / 2, 0, heading, "YXZ");
-        m.position.copy(at(s, 0, 0.22));
-        this.scene.add(m);
-      }
+      box(len - 30, 0.02, 0.16, yellow, at(len / 2, 0, 0.25), heading, false);
     }
     // Stall ticks along every curb segment.
     const tickGeo = new THREE.BoxGeometry(0.12, 0.02, 2.2);
@@ -273,28 +281,33 @@ export class LoopScene {
       const s = this.geo.segment(seg);
       for (let k = 0; k <= s.capacity; k++) {
         const ss = s.from_s + (k * (s.to_s - s.from_s)) / s.capacity;
-        add(new THREE.Mesh(tickGeo, paint), v3(this.geo.pointAt(s.road_id, ss, this.geo.sideOffset(seg)), 0.215), this.geo.heading(s.road_id), false);
+        const m = new THREE.Mesh(tickGeo, paint);
+        m.position.copy(v3(this.geo.pointAt(s.road_id, ss, this.geo.sideOffset(seg)), 0.25));
+        m.rotation.y = this.geo.heading(s.road_id);
+        this.scene.add(m);
       }
     }
-    // Entry and exit approaches at the two corners, with zebra crossings.
-    const stub = (from: Vec2, dir: Vec2, label: string) => {
-      const len = 90;
-      const rot = Math.atan2(dir[1], dir[0]);
-      add(new THREE.Mesh(new THREE.BoxGeometry(len, 0.2, g.road_width_m), asphalt), v3([from[0] + (dir[0] * len) / 2, from[1] + (dir[1] * len) / 2], 0.1), rot);
-      for (let i = -5; i <= 5; i++) {
-        const c: Vec2 = [from[0] + dir[0] * 14 - dir[1] * i * 1.1, from[1] + dir[1] * 14 + dir[0] * i * 1.1];
-        add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.02, 0.7), paint), v3(c, 0.215), rot, false);
+    // Zebra crossings where the map has them near the loop.
+    for (const c of this.site.crossings) {
+      if (Math.hypot(c.at[0], c.at[1]) > 220) continue;
+      const near = this.site.roads.filter((r) => distToLine(c.at[0], c.at[1], r.line) < 3)[0];
+      if (!near) continue;
+      let k = 0;
+      let bestD = Infinity;
+      near.line.forEach((p, i) => {
+        const d = Math.hypot(p[0] - c.at[0], p[1] - c.at[1]);
+        if (d < bestD) [bestD, k] = [d, i];
+      });
+      const a = near.line[Math.max(0, k - 1)]!;
+      const b = near.line[Math.min(near.line.length - 1, k + 1)]!;
+      const rot = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      for (let i = -4; i <= 4; i++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 3.2), paint);
+        m.position.copy(v3([c.at[0] + Math.cos(rot) * i * 1.1, c.at[1] + Math.sin(rot) * i * 1.1], 0.26));
+        m.rotation.y = rot;
+        this.scene.add(m);
       }
-      const sp = labelSprite(label, "#0d1a16", "rgba(255,255,255,0.94)", 4.2);
-      sp.position.copy(v3([from[0] + dir[0] * 40, from[1] + dir[1] * 40], 7));
-      this.scene.add(sp);
-    };
-    const H = g.loop_half_size_m + half;
-    const L = g.loop_half_size_m;
-    stub([-H, L], [-1, 0], "E1 entry");
-    stub([-L, H], [0, 1], "Exit");
-    stub([H, -L], [1, 0], "E2 entry");
-    stub([L, -H], [0, -1], "Exit");
+    }
   }
 
   private buildCurbs() {
@@ -307,11 +320,11 @@ export class LoopScene {
         new THREE.BoxGeometry(len, 0.05, 2.3),
         new THREE.MeshStandardMaterial({ color: 0x888888, transparent: true, opacity: 0.5, emissive: 0x000000, roughness: 0.7, depthWrite: false }),
       );
-      lane.position.copy(v3(this.geo.midpoint(seg), 0.24));
+      lane.position.copy(v3(this.geo.midpoint(seg), 0.27));
       lane.rotation.y = heading;
       lane.userData.segment = seg;
       const edge = new THREE.Mesh(new THREE.BoxGeometry(len, 0.5, 0.45), new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.5, emissive: 0x000000 }));
-      edge.position.copy(v3(this.geo.midpoint(seg, 1.15), 0.3));
+      edge.position.copy(v3(this.geo.midpoint(seg, 1.15), 0.32));
       edge.rotation.y = heading;
       edge.userData.segment = seg;
       edge.receiveShadow = true;
@@ -331,91 +344,81 @@ export class LoopScene {
   }
 
   private buildBuildings() {
-    const brick = ["#8b4a3b", "#7f4636", "#94543f", "#86483a"];
-    const concrete = new THREE.MeshStandardMaterial({ color: 0xd7d2c8, roughness: 0.9 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x6d6f72, roughness: 0.95 });
+    const concrete = new THREE.MeshStandardMaterial({ color: 0xd7d2c8, roughness: 0.9 });
     const tankMat = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9 });
-    const lobbyMat = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.6, emissive: 0xffe0a8, emissiveIntensity: 0 });
-    this.nightGlow.push(lobbyMat);
-    const solid = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
+    const facade = (seed: number, brick: string) => {
+      const { map, emissive } = facadeTextures(seed, brick);
+      for (const t of [map, emissive]) t.repeat.set(1 / FACADE_TILE_W, 1 / FACADE_TILE_H);
+      const m = new THREE.MeshStandardMaterial({ map, emissiveMap: emissive, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82 });
+      this.facades.push(m);
+      return m;
+    };
+    const skins = {
+      tower: [facade(101, "#8b4a3b"), facade(102, "#7f4636"), facade(103, "#94543f")],
+      school: [facade(104, "#a9734f")],
+      low: [facade(105, "#9a7f68"), facade(106, "#8e6f5a")],
+    };
+    const solid = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true;
       this.scene.add(m);
       return m;
     };
-    this.geo.g.buildings.forEach((b, i) => {
-      const { map, emissive } = facadeTextures(100 + i, brick[i % brick.length]);
-      const side = new THREE.MeshStandardMaterial({ map, emissiveMap: emissive, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82 });
-      this.facades.push(side);
-      const mats = [side, side, roofMat, roofMat, side, side];
-      const H = b.height_m * TOWER_SCALE;
-      const [w, d] = b.size;
-      const c = v3(b.center);
-      // A cross-shaped tower: two crossing wings and a taller core, each with a parapet and a pale base.
-      for (const [pw, ph, pd] of [[w * 0.94, H, d * 0.34], [w * 0.34, H * 0.93, d * 0.94], [w * 0.42, H + 4, d * 0.42]] as const) {
-        solid(facadeBox(pw, ph, pd), mats, c.x, ph / 2, c.z);
-        solid(new THREE.BoxGeometry(pw + 0.8, 1.2, pd + 0.8), concrete, c.x, ph + 0.4, c.z);
-        solid(new THREE.BoxGeometry(pw + 0.3, 4.2, pd + 0.3), concrete, c.x, 2.1, c.z);
-      }
-      // Rooftop bulkhead and a timber water tank on legs.
-      solid(new THREE.BoxGeometry(7, 4, 6), concrete, c.x - 3, H + 6, c.z + 2);
-      solid(new THREE.CylinderGeometry(2.6, 2.6, 5, 16), tankMat, c.x + 4, H + 10, c.z - 3);
-      solid(new THREE.ConeGeometry(2.9, 1.8, 16), tankMat, c.x + 4, H + 13.4, c.z - 3);
+    this.site.buildings.forEach((b, i) => {
+      const pool = skins[b.kind];
+      const skin = pool[i % pool.length]!;
+      solid(extrudeFootprint(b.footprint, b.height_m), [roofMat, skin]);
+      if (b.kind !== "tower") return;
+      // Rooftop: a pale parapet band, a bulkhead and a timber water tank on legs.
+      const cx = b.footprint.reduce((s, p) => s + p[0], 0) / b.footprint.length;
+      const cy = b.footprint.reduce((s, p) => s + p[1], 0) / b.footprint.length;
+      const H = b.height_m;
+      solid(extrudeFootprint(b.footprint, 1.2), concrete, 0, H, 0);
+      solid(new THREE.BoxGeometry(7, 4, 6), concrete, cx - 3, H + 2, -cy + 2);
+      solid(new THREE.CylinderGeometry(2.6, 2.6, 5, 16), tankMat, cx + 4, H + 6.5, -cy - 3);
+      solid(new THREE.ConeGeometry(2.9, 1.8, 16), tankMat, cx + 4, H + 9.9, -cy - 3);
       for (const [lx, lz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]] as const) {
-        solid(new THREE.CylinderGeometry(0.15, 0.15, 3.5, 6), roofMat, c.x + 4 + lx, H + 5.6, c.z - 3 + lz);
+        solid(new THREE.CylinderGeometry(0.15, 0.15, 4, 6), roofMat, cx + 4 + lx, H + 2, -cy - 3 + lz);
       }
-      // Lobby glass and canopy at the entrance.
+    });
+    // Destinations: label above the roof, and a door ring plus yellow tag when chosen.
+    for (const b of this.geo.g.buildings) {
+      const sb = this.site.buildings.find((x) => x.building_id === b.building_id);
+      const H = sb?.height_m ?? b.height_m;
+      const c = v3(b.center);
       const e = v3(b.entrance);
-      const facesNS = Math.abs(b.entrance[1] - b.center[1]) > Math.abs(b.entrance[0] - b.center[0]);
-      solid(
-        new THREE.BoxGeometry(facesNS ? 12 : 1.2, 3.4, facesNS ? 1.2 : 12),
-        lobbyMat,
-        e.x - (facesNS ? 0 : Math.sign(e.x - c.x) * 1.5),
-        1.8,
-        e.z - (facesNS ? Math.sign(e.z - c.z) * 1.5 : 0),
-      );
-      solid(new THREE.BoxGeometry(facesNS ? 10 : 6, 0.5, facesNS ? 6 : 10), concrete, e.x, 4.4, e.z);
+      const canopy = solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
+      canopy.castShadow = true;
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
-      label.position.set(c.x, H + 22, c.z);
+      label.position.set(c.x, H + 16, c.z);
       this.scene.add(label);
-      // Destination marker: a pulsing ring at the door and a yellow name tag above the roof.
       const group = new THREE.Group();
       const ring = new THREE.Mesh(new THREE.RingGeometry(4, 5.4, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: FOLLOW, transparent: true, depthWrite: false }));
-      ring.position.set(e.x, 0.3, e.z);
+      ring.position.set(e.x, 0.35, e.z);
       const beacon = labelSprite(`${b.name} · your destination`, "#241c00", "rgba(255,210,63,0.97)", 8);
-      beacon.position.set(c.x, H + 22, c.z);
+      beacon.position.set(c.x, H + 16, c.z);
       group.add(ring, beacon);
       group.visible = false;
       this.destMarkers.set(b.building_id, { group, ring, label });
       this.scene.add(group);
-    });
+    }
   }
 
   private buildTrees() {
     const rand = seededRandom(42);
-    const g = this.geo.g;
     const spots: Vec2[] = [];
-    const inside = g.loop_half_size_m - 22;
+    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 }))];
+    const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
     const blocked = (x: number, y: number) =>
-      g.buildings.some((b) => Math.abs(x - b.center[0]) < b.size[0] / 2 + 10 && Math.abs(y - b.center[1]) < b.size[1] / 2 + 10) || Math.abs(x) < 8 || Math.abs(y) < 8;
-    for (let guard = 0; spots.length < 70 && guard < 4000; guard++) {
-      const x = (rand() * 2 - 1) * inside;
-      const y = (rand() * 2 - 1) * inside;
+      this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
+      this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
+      [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
+    for (let guard = 0; spots.length < 420 && guard < 9000; guard++) {
+      const x = (rand() * 2 - 1) * 330;
+      const y = (rand() * 2 - 1) * 330;
       if (!blocked(x, y)) spots.push([x, y]);
-    }
-    // Street trees along the outer sidewalks, then a looser ring of park trees beyond.
-    const H = g.loop_half_size_m + g.road_width_m / 2 + 14;
-    for (let s = -H + 12; s < H; s += 18) {
-      for (const p of [[s, H], [s, -H], [H, s], [-H, s]] as Vec2[]) if (Math.abs(Math.abs(p[0]) - Math.abs(p[1])) > 20) spots.push(p);
-    }
-    const L = g.loop_half_size_m;
-    for (let i = 0; i < 160; i++) {
-      const a = rand() * Math.PI * 2;
-      const r = H + 30 + rand() * 220;
-      const p: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
-      const nearStub = (Math.abs(p[1] - L) < 16 && p[0] < 0) || (Math.abs(p[0] + L) < 16 && p[1] > 0) || (Math.abs(p[1] + L) < 16 && p[0] > 0) || (Math.abs(p[0] - L) < 16 && p[1] < 0);
-      if (!nearStub) spots.push(p);
     }
     const tg = treeGeometries();
     const n = spots.length;
@@ -435,7 +438,7 @@ export class LoopScene {
       q.setFromEuler(new THREE.Euler(0, rand() * Math.PI * 2, 0));
       m.compose(v3(p), q, new THREE.Vector3(s, s, s));
       trunks.setMatrixAt(i, m);
-      if (rand() < 0.22) {
+      if (rand() < 0.18) {
         conifers.setMatrixAt(nc, m);
         conifers.setColorAt(nc++, col.setHex(rand() < 0.5 ? 0x2f5a35 : 0x3a6a3c));
       } else {
@@ -453,9 +456,16 @@ export class LoopScene {
 
   private buildLamps() {
     const g = this.geo.g;
-    const H = g.loop_half_size_m + g.road_width_m / 2 + 1.2;
     const spots: [Vec2, number][] = [];
-    for (let s = -H + 20; s < H - 10; s += 36) spots.push([[s, H], -Math.PI / 2], [[s, -H], Math.PI / 2], [[H, s], Math.PI], [[-H, s], 0]);
+    for (const r of g.roads) {
+      const len = this.geo.roadLength(r.road_id);
+      const heading = this.geo.heading(r.road_id);
+      for (let s = 16; s < len - 10; s += 32) {
+        // Poles on the sidewalk, arms reaching over the road.
+        spots.push([this.geo.pointAt(r.road_id, s, g.road_width_m / 2 + 1.2), heading + Math.PI / 2]);
+        spots.push([this.geo.pointAt(r.road_id, s + 16, -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
+      }
+    }
     const pole = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.12, 0.18, 8, 6).translate(0, 4, 0),
       new THREE.MeshStandardMaterial({ color: 0x3b4148, metalness: 0.5, roughness: 0.5 }),
@@ -483,8 +493,23 @@ export class LoopScene {
 
   private buildLabels() {
     for (const r of this.geo.g.roads) {
-      const sp = labelSprite(`Road ${r.road_id}`, "#ffffff", "rgba(13,26,22,0.88)", 7);
-      sp.position.copy(v3(this.geo.pointAt(r.road_id, this.geo.roadLength(r.road_id) / 2, -26), 5));
+      const sp = labelSprite(r.name, "#ffffff", "rgba(13,26,22,0.88)", 6);
+      sp.position.copy(v3(this.geo.pointAt(r.road_id, this.geo.roadLength(r.road_id) / 2, -20), 6));
+      this.scene.add(sp);
+    }
+    // A few landmarks from the map, so the block reads at a glance.
+    const landmark = (text: string, at: Vec2, h: number) => {
+      const sp = labelSprite(text, "#0d1a16", "rgba(255,255,255,0.85)", 7);
+      sp.position.copy(v3(at, h));
+      this.scene.add(sp);
+    };
+    const parkway = this.site.roads.filter((r) => r.kind === "motorway" && r.name === "Hutchinson River Parkway");
+    const longest = parkway.sort((a, b) => b.line.length - a.line.length)[0];
+    if (longest) landmark("Hutchinson River Pkwy", longest.line[Math.floor(longest.line.length / 2)]!, 10);
+    landmark("Bay Plaza (JCPenney side)", [-300, 170], 14);
+    for (const e of this.geo.g.entries) {
+      const sp = labelSprite(e.entry_id, "#0d1a16", "rgba(255,210,63,0.95)", 5);
+      sp.position.copy(v3(e.corner, 9));
       this.scene.add(sp);
     }
   }
@@ -536,18 +561,19 @@ export class LoopScene {
   }
 
   resetCamera(animate = false) {
-    const to = new THREE.Vector3(150, 115, 185);
-    this.controls.target.set(0, 12, 0);
-    this.intro = animate ? { from: new THREE.Vector3(380, 360, 460), to, t: 0 } : null;
+    const to = new THREE.Vector3(-150, 230, 210);
+    this.controls.target.set(0, 0, 0);
+    this.intro = animate ? { from: new THREE.Vector3(-320, 520, 520), to, t: 0 } : null;
     this.camera.position.copy(animate ? this.intro!.from : to);
     this.controls.update();
   }
 
   streetView() {
-    // Driver-height view entering at the north-west corner, looking along Road A.
+    // Driver-height view entering at the west corner (E1), looking along the first road.
     this.intro = null;
-    this.camera.position.copy(v3(this.geo.pointAt("A", -40, 0), 4));
-    this.controls.target.copy(v3(this.geo.pointAt("A", 80, 0), 4));
+    const first = this.geo.g.entries[0]!.first_road;
+    this.camera.position.copy(v3(this.geo.pointAt(first, -25, 0), 4));
+    this.controls.target.copy(v3(this.geo.pointAt(first, 80, 0), 4));
     this.controls.update();
   }
 

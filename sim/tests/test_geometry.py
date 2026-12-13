@@ -50,8 +50,9 @@ def test_slots_stay_inside_their_stretch(loop):
         assert s_values == sorted(s_values)
 
 
-def test_wgs84_round_trip_and_synthetic_anchor(loop):
-    assert loop.raw["frame"]["wgs84_anchor"]["lat"] == 0.0, "demo must not imply a real location"
+def test_wgs84_round_trip_on_the_real_anchor(loop):
+    a = loop.raw["frame"]["wgs84_anchor"]
+    assert 40.86 < a["lat"] < 40.87 and -73.83 < a["lon"] < -73.82, "anchor should sit on the Einstein Loop"
     for sid in loop.segments:
         for x, y in loop.curb_line(sid):
             lon, lat = loop.to_wgs84(x, y)
@@ -59,21 +60,33 @@ def test_wgs84_round_trip_and_synthetic_anchor(loop):
             assert abs(bx - x) < 0.05 and abs(by - y) < 0.05
 
 
-def test_walk_table_prefers_the_facing_road(loop):
+def near_side(loop, b, road):
+    return next(s.segment_id for s in loop.segments_on(road) if not loop.crosses_road(b, s.segment_id))
+
+
+def test_walk_table_prefers_the_near_curb_of_the_facing_road(loop):
     for b in loop.buildings.values():
         walks = loop.walk_m[b["building_id"]]
-        facing_inner = f'{b["faces_road"]}-in'
-        assert walks[facing_inner] == min(walks.values())
+        assert walks[near_side(loop, b["building_id"], b["faces_road"])] == min(walks.values())
 
 
-def test_outer_side_costs_a_road_crossing(loop):
+def test_far_curb_costs_a_road_crossing(loop):
     for b in loop.buildings:
         for road in "ABCD":
-            assert loop.walk_m[b][f"{road}-out"] > loop.walk_m[b][f"{road}-in"]
+            near = near_side(loop, b, road)
+            far = next(s.segment_id for s in loop.segments_on(road) if s.segment_id != near)
+            assert loop.walk_m[b][far] > loop.walk_m[b][near]
+
+
+def test_shops_sit_inside_the_loop_and_the_others_outside(loop):
+    assert not loop.crosses_road("B1", "B-in")
+    for b, road in (("B2", "D"), ("B3", "C"), ("B4", "B")):
+        assert not loop.crosses_road(b, f"{road}-out"), b
 
 
 def test_detour_follows_one_way_order(loop):
     assert loop.detour_s("E1", "A-in") == 0
-    assert loop.detour_s("E1", "D-out") == 120
-    assert loop.detour_s("E2", "C-out") == 0
-    assert loop.detour_s("E2", "B-in") == 120
+    r = loop.roads
+    assert loop.detour_s("E1", "D-out") == r["A"].travel_s + r["B"].travel_s + r["C"].travel_s
+    assert loop.detour_s("E2", "B-out") == 0
+    assert loop.detour_s("E2", "A-in") == r["B"].travel_s + r["C"].travel_s + r["D"].travel_s

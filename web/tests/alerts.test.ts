@@ -49,7 +49,7 @@ describe("mock alerts", () => {
   });
 
   test("a flapping recommendation is delivered once per side, then suppressed as duplicate", () => {
-    const log = alertLog(flappingContext(64800), sub({ createdT: 60600, targetT: 61200, windowEndT: 64800, building: "B2" }), 64800);
+    const log = alertLog(flappingContext(64800), sub({ createdT: 60600, targetT: 61200, windowEndT: 64800, building: "B4" }), 64800);
     const sideChanges = log.filter((e) => e.kind === "side_changed");
     expect(sideChanges.length).toBeGreaterThan(3);
     expect(sideChanges.filter((e) => e.outcome === "delivered").length).toBeLessThanOrEqual(2);
@@ -58,7 +58,7 @@ describe("mock alerts", () => {
 
   test("changes seen only through stale evidence are suppressed, not sent (fail closed)", () => {
     // The feed stops at 61200; afterwards every change rests on old or pattern-only evidence.
-    const log = alertLog(flappingContext(61200), sub({ createdT: 60600, targetT: 61800, windowEndT: 66000, building: "B2" }), 66000);
+    const log = alertLog(flappingContext(61200), sub({ createdT: 60600, targetT: 61800, windowEndT: 66000, building: "B4" }), 66000);
     const late = log.filter((e) => e.t > 61200 + 15 * 60);
     expect(late.length).toBeGreaterThan(0);
     expect(late.every((e) => e.outcome === "suppressed_stale")).toBe(true);

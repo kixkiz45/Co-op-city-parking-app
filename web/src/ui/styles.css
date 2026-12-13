@@ -166,10 +166,10 @@ details.schematic-wrap > summary { cursor: pointer; font-weight: 700; margin: 4p
 .schematic svg { width: 100%; height: auto; max-height: 70vh; display: block; }
 .road-loop { fill: #3b4249; }
 .block { fill: #cfe5c6; }
-.building rect { fill: #b9645a; stroke: #6f3029; }
-.building.dest rect { fill: var(--signal); stroke: #8a6a00; stroke-width: 2; }
+.building rect, .building polygon { fill: #a2584f; stroke: #6f3029; stroke-width: 0.8; }
+.building.dest rect, .building.dest polygon { fill: var(--signal); stroke: #8a6a00; stroke-width: 1.5; }
 .building text { font-size: 14px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgb(0 0 0 / 35%); stroke-width: 2px; }
-.building.dest text { fill: #2b2100; stroke: none; }
+.building.dest text { fill: #2b2100; stroke: rgb(255 255 255 / 70%); }
 .entrance { fill: #10202c; }
 .road-label text { font-size: 8px; fill: #fff; font-weight: 700; }
 .entry-label { font-size: 9px; font-weight: 800; fill: #10202c; }
@@ -289,3 +289,9 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
   .sides td { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
   .sides td::before { content: attr(data-l); flex: 0 0 9.5em; color: var(--ink-2); font-weight: 600; font-size: 0.78rem; }
 }
+.road-loop { fill: none; stroke: #3b4249; stroke-linejoin: round; }
+.site-road { fill: none; stroke: #c9ccc8; stroke-linecap: round; stroke-linejoin: round; }
+.site-building { fill: #e3d6cf; stroke: #b9a79c; stroke-width: 0.6; }
+.building text { font-size: 9px; }
+.road-label text { font-size: 6px; }
+.schematic svg { max-height: 78vh; }

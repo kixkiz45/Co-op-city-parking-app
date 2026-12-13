@@ -1,4 +1,4 @@
-"""Schematic loop geometry: local metric frame, slots, walk table and WGS84 GeoJSON.
+"""Loop geometry (Einstein Loop, from OpenStreetMap): local metric frame, slots, walk table and WGS84 GeoJSON.
 
 GIS stays separate from observations, forecasts and routing (SRS guardrail): this module only
 describes where things are, never how full they are.
@@ -119,15 +119,25 @@ class Loop:
         return self.roads[seg.road_id].point_at(self.slot_s(segment_id, slot), self.side_offset(seg))
 
     # --- walking --------------------------------------------------------------------------
+    def crosses_road(self, building_id: str, segment_id: str) -> bool:
+        """True when the curb is on the far side of its road from the building's door."""
+        seg = self.segments[segment_id]
+        road = self.roads[seg.road_id]
+        ex, ey = self.buildings[building_id]["entrance"]
+        nx, ny = road.inner_normal()
+        door_side = (ex - road.start[0]) * nx + (ey - road.start[1]) * ny
+        return (door_side > 0) != (self.side_offset(seg) > 0)
+
     def slot_walk_m(self, building_id: str, segment_id: str, slot: int) -> float:
+        """Straight-line walk with a 20% allowance for paths, plus a crossing when needed."""
         ex, ey = self.buildings[building_id]["entrance"]
         px, py = self.slot_point(segment_id, slot)
-        crossing = ROAD_CROSSING_M if self.segments[segment_id].side == "outer" else 0
-        return abs(px - ex) + abs(py - ey) + crossing
+        crossing = ROAD_CROSSING_M if self.crosses_road(building_id, segment_id) else 0
+        return 1.2 * math.hypot(px - ex, py - ey) + crossing
 
     @cached_property
     def walk_m(self) -> dict[str, dict[str, int]]:
-        """Schematic walk from each building entrance to the nearest slot of each stretch (rounded metres)."""
+        """Walk from each building entrance to the nearest slot of each stretch (rounded metres)."""
         return {
             b: {
                 sid: round(min(self.slot_walk_m(b, sid, k) for k in range(seg.capacity)))
@@ -165,7 +175,8 @@ class Loop:
                         "side": seg.side,
                         "capacity": seg.capacity,
                         "geometry_version": self.geometry_version,
-                        "schematic": True,
+                        "schematic": False,
+                        "source": "OpenStreetMap-derived road line; curb offset assumed",
                     },
                     "geometry": {"type": "LineString", "coordinates": [list(self.to_wgs84(*p)) for p in self.curb_line(sid)]},
                 }

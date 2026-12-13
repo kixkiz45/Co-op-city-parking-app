@@ -135,6 +135,21 @@ export interface GeometryFixture {
   geojson: { type: "FeatureCollection"; features: unknown[] };
 }
 
+/** Scenery derived from OpenStreetMap (tools/osm/build_site.py). Never used for decisions. */
+export interface SiteFixture {
+  kind: "site";
+  contract_version: string;
+  source: string;
+  attribution: string;
+  anchor: { lat: number; lon: number };
+  buildings: { kind: "tower" | "school" | "low"; height_m: number; footprint: [number, number][]; building_id?: BuildingId; name?: string }[];
+  roads: { kind: string; name: string | null; width_m: number; oneway: boolean; line: [number, number][] }[];
+  paths: { kind: string; line: [number, number][] }[];
+  areas: { kind: string; ring: [number, number][]; name?: string }[];
+  bus_stops: { name: string | null; at: [number, number] }[];
+  crossings: { at: [number, number]; signal: boolean }[];
+}
+
 export interface BaselineFixture {
   kind: "baseline";
   contract_version: string;

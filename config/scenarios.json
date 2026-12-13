@@ -138,7 +138,7 @@
       "scenario_id": "sim01-normal-weekday",
       "sim_ref": "SIM-01",
       "name": "Normal weekday",
-      "description": "Morning departures, daytime workers on Road B, evening resident arrivals and a stable overnight loop.",
+      "description": "Morning departures, daytime workers on Einstein Loop North (Road B), evening resident arrivals and a stable overnight loop.",
       "seed": 20261110,
       "overrides": {},
       "demo": {
@@ -236,7 +236,7 @@
       "scenario_id": "sim04-observer-blocked",
       "sim_ref": "SIM-04",
       "name": "Observer blocked or late",
-      "description": "Road B observations are blocked 16:00-19:00 and Road C counts arrive 25 minutes late. The app shows unknown/stale and abstains instead of guessing.",
+      "description": "Einstein Loop North (Road B) observations are blocked 16:00-19:00 and Einstein Loop East (Road C) counts arrive 25 minutes late. The app shows unknown/stale and abstains instead of guessing.",
       "seed": 20261113,
       "overrides": {
         "observation": {
@@ -270,16 +270,16 @@
       "demo": {
         "now_t": 63600,
         "eta_min": 15,
-        "building_id": "B2",
+        "building_id": "B4",
         "walk_tolerance_m": 250,
-        "talking_point": "Disconnect a source: Road B says unknown and the app stops sending drivers there."
+        "talking_point": "Disconnect a source: Einstein Loop North says unknown and the app stops sending drivers there."
       }
     },
     {
       "scenario_id": "sim05-now-vs-arrival",
       "sim_ref": "SIM-05",
       "name": "Best now is not best at arrival",
-      "description": "A busier weekday: most of the loop is tight by 17:30, but daytime workers leave Road B between 17:40 and 18:05. Best side now is not best at arrival.",
+      "description": "A busier weekday: most of the loop is tight by 17:30, but daytime workers leave Einstein Loop North (Road B) between 17:40 and 18:05. Best side now is not best at arrival.",
       "seed": 20261114,
       "overrides": {
         "initial_occupancy": 0.95,
@@ -302,9 +302,9 @@
       "demo": {
         "now_t": 61500,
         "eta_min": 60,
-        "building_id": "B2",
+        "building_id": "B4",
         "walk_tolerance_m": 200,
-        "talking_point": "Leaving work at 17:05, home in an hour: the nearest open side now is on Road C, but Road B usually opens by 18:05 as daytime parkers leave."
+        "talking_point": "Leaving work at 17:05, home in an hour: the nearest open side now is on Einstein Loop East, but Einstein Loop North usually opens by 18:05 as daytime parkers leave."
       }
     },
     {

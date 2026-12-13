@@ -35,13 +35,20 @@ describe.each(["sim01-normal-weekday", "sim03-loop-full", "sim07-irregular-repla
   });
 
   test("moving cars stay on the loop (within the road band)", () => {
-    const half = geometry.loop_half_size_m;
+    // Distance from a point to the nearest of the four road centre lines.
+    const toRoad = (x: number, y: number) =>
+      Math.min(
+        ...geometry.roads.map(({ start: [x1, y1], end: [x2, y2] }) => {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+          return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+        }),
+      );
     for (let t = 15 * 3600; t < 20 * 3600; t += 97) {
       for (const p of motion.poses(replay.at(t), t, true)) {
         if (p.state === "parked") continue;
-        const edge = Math.max(Math.abs(p.x), Math.abs(p.y));
-        expect(edge).toBeGreaterThan(half - 8);
-        expect(edge).toBeLessThan(half + 8);
+        expect(toRoad(p.x, p.y)).toBeLessThan(geometry.road_width_m / 2 + 2);
       }
     }
   });

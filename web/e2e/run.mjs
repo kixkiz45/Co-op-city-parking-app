@@ -165,7 +165,7 @@ async function main() {
 
     await journey("Keyboard only: pick building, move clock, select a side", ["VIS-07", "NFR-03"], {}, async (page) => {
       await open(page);
-      const b3 = page.getByRole("radio", { name: "Building 3" });
+      const b3 = page.getByRole("radio", { name: "East tower" });
       await b3.focus();
       await page.keyboard.press("Space");
       expectTrue(await b3.isChecked(), "building radio not keyboard-operable");
@@ -206,9 +206,12 @@ async function main() {
       await page.getByRole("button", { name: /Alert me/ }).click();
       await page.getByLabel("Scenario time").fill("72600");
       await page.getByTestId("alert-inbox").getByText(/dropped below/).waitFor({ timeout: 5000 });
-      const n = await page.getByTestId("alert-inbox").locator("li").count();
-      expectTrue(n === 1, `expected one delivered alert, got ${n}`);
-      return "1 alert, in-app only";
+      const items = await page.getByTestId("alert-inbox").locator("li").allInnerTexts();
+      const drops = items.filter((t) => /dropped below/.test(t)).length;
+      expectTrue(drops === 1, `expected one "dropped below" alert, got ${drops}`);
+      expectTrue(items.every((t) => /in-app mock/.test(t)), "an alert left the in-app channel");
+      expectTrue(new Set(items).size === items.length, "duplicate alert delivered");
+      return `${items.length} alerts (1 drop), all in-app, no duplicates`;
     });
 
     await journey("SIM-04 blocked observer shows unknown and abstains", ["FR-05(demo)", "AT-03", "SIM-04", "NFR-06"], {}, async (page) => {

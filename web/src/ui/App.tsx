@@ -200,6 +200,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         {use3d && !no3dReason ? (
           <Scene3D
             geo={geo}
+            site={data.site}
             mode={mode}
             version={snapshot.version}
             reducedMotion={reducedMotion}
@@ -221,7 +222,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         ) : null}
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic</summary>
-          <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} />
+          <Schematic2D geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} />
         </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
