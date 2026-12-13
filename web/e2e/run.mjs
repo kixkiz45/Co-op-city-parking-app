@@ -87,9 +87,11 @@ async function journey(name, ids, opts, fn) {
 const expectTrue = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
-const open = async (page, query = "") => {
+// Journeys pin the clock (?autoplay=0) so each check reads a known scenario time.
+const open = async (page, query = "", { live = false } = {}) => {
   const t0 = Date.now();
-  await page.goto(BASE + query);
+  const q = live ? query : `${query}${query ? "&" : "?"}autoplay=0`;
+  await page.goto(BASE + q);
   await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
   return Date.now() - t0;
 };
@@ -130,6 +132,19 @@ async function main() {
       }
       expectTrue(seen[0] === seen[3], `revisit gave ${seen[0]} then ${seen[3]}`);
       return `versions ${seen.join(" → ")}`;
+    });
+
+    await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
+      await open(page, "", { live: true });
+      const before = await page.getByTestId("scenario-clock").innerText();
+      // 10x speed: about 70 scenario seconds, so the minute display must change.
+      await page.waitForTimeout(7000);
+      const after = await page.getByTestId("scenario-clock").innerText();
+      expectTrue(before !== after, "clock did not advance on its own");
+      const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
+      expectTrue(cars > 20, `only ${cars} cars drawn`);
+      await page.getByRole("button", { name: /Pause/ }).click();
+      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars`;
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
