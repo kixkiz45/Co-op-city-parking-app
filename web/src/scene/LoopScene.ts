@@ -73,6 +73,11 @@ export class LoopScene {
   private readonly timer = new THREE.Clock();
   private intro: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private raf = 0;
+  /** Adaptive quality: 0 full, 1 pixel ratio 1, 2 no shadows and pixel ratio 0.75, 3 also ~20 fps. */
+  private quality = 0;
+  private slowFrames = 0;
+  private lastFrame = 0;
+  private skip = 0;
   private disposed = false;
   private down: { x: number; y: number } | null = null;
   onPick: (s: SegmentId) => void = () => {};
@@ -180,12 +185,14 @@ export class LoopScene {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.resize();
-    const loop = () => {
+    const loop = (now: number) => {
       if (this.disposed) return;
-      this.tick();
       this.raf = requestAnimationFrame(loop);
+      this.adapt(now);
+      if (this.quality >= 3 && this.skip++ % 3 !== 0) return;
+      this.tick();
     };
-    loop();
+    this.raf = requestAnimationFrame(loop);
   }
 
   // --- static world -------------------------------------------------------------------------
@@ -550,6 +557,25 @@ export class LoopScene {
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
     this.camera.fov = w / h < 0.9 ? 55 : 38;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Steps rendering cost down when frames are slow (weak phones, software GL), never back up. */
+  private adapt(now: number) {
+    const dt = this.lastFrame ? now - this.lastFrame : 0;
+    this.lastFrame = now;
+    if (this.quality >= 3 || dt === 0 || document.hidden) return;
+    this.slowFrames = dt > 45 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
+    if (this.slowFrames < 12) return;
+    this.slowFrames = 0;
+    this.quality++;
+    if (this.quality === 1) this.renderer.setPixelRatio(1);
+    if (this.quality === 2) {
+      this.renderer.setPixelRatio(0.75);
+      this.renderer.shadowMap.enabled = false;
+      this.sun.castShadow = false;
+    }
+    this.resize();
+    this.host.dataset.quality = String(this.quality);
   }
 
   private tick() {

@@ -1,5 +1,5 @@
 {
- "ran_at": "2026-12-13T07:22:43.960Z",
+ "ran_at": "2026-12-13T08:08:07.226Z",
  "chrome": "/usr/bin/google-chrome",
  "results": [
   {
@@ -16,8 +16,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 621,
-   "detail": "best=B-in, first useful result 533 ms"
+   "ms": 2757,
+   "detail": "best=B-in, first useful result 2052 ms"
   },
   {
    "name": "SIM-05 recommendation differs from now, with reason and fallback",
@@ -33,8 +33,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 746,
-   "detail": "best=B-in, first useful result 537 ms"
+   "ms": 3435,
+   "detail": "best=B-in, first useful result 1995 ms"
   },
   {
    "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
@@ -47,7 +47,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 1802,
+   "ms": 5415,
    "detail": "versions 1486 → 221 → 841 → 1486"
   },
   {
@@ -61,8 +61,32 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 2211,
+   "ms": 7344,
    "detail": "versions 1486 → 221 → 841 → 1486"
+  },
+  {
+   "name": "The scene opens alive: cars drive without pressing Play",
+   "ids": [
+    "VIS-01",
+    "VIS-03"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 9769,
+   "detail": "5:05 PM EST → 5:06 PM EST, 126 cars"
+  },
+  {
+   "name": "The scene opens alive: cars drive without pressing Play",
+   "ids": [
+    "VIS-01",
+    "VIS-03"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 9517,
+   "detail": "5:05 PM EST → 5:06 PM EST, 127 cars"
   },
   {
    "name": "Play, pause and speed move the scenario clock only",
@@ -72,7 +96,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 2227,
+   "ms": 4886,
    "detail": "5:05 PM EST → 5:06 PM EST"
   },
   {
@@ -83,8 +107,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 2597,
-   "detail": "5:05 PM EST → 5:06 PM EST"
+   "ms": 7004,
+   "detail": "5:05 PM EST → 5:08 PM EST"
   },
   {
    "name": "Keyboard only: pick building, move clock, select a side",
@@ -95,7 +119,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 868,
+   "ms": 4011,
    "detail": "ok"
   },
   {
@@ -107,7 +131,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 1239,
+   "ms": 6162,
    "detail": "ok"
   },
   {
@@ -122,7 +146,7 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 175,
+   "ms": 178,
    "detail": "best=B-in"
   },
   {
@@ -137,7 +161,7 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 167,
+   "ms": 172,
    "detail": "best=B-in"
   },
   {
@@ -153,7 +177,7 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 7689,
+   "ms": 10098,
    "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
   },
   {
@@ -169,7 +193,7 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 7957,
+   "ms": 11224,
    "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
   },
   {
@@ -183,7 +207,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 233,
+   "ms": 264,
    "detail": "1 alert, in-app only"
   },
   {
@@ -197,7 +221,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 234,
+   "ms": 248,
    "detail": "1 alert, in-app only"
   },
   {
@@ -211,7 +235,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 596,
+   "ms": 2363,
    "detail": "best=D-out"
   },
   {
@@ -225,7 +249,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 683,
+   "ms": 2814,
    "detail": "best=D-out"
   },
   {
@@ -237,7 +261,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 4361,
+   "ms": 21946,
    "detail": "7 scenarios"
   }
  ]
