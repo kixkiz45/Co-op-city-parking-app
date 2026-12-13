@@ -88,7 +88,9 @@ export class LoopScene {
   private readonly cabins: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
   private readonly ghostCar: THREE.Group;
-  private readonly ghostLine: THREE.Line;
+  private readonly ghostPath = new THREE.Group();
+  private readonly ghostLabel: THREE.Sprite;
+  private ghostKey = "";
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
   private raf = 0;
@@ -140,11 +142,13 @@ export class LoopScene {
     edges.position.y = 0.9;
     edges.computeLineDistances();
     this.ghostCar.add(gb, edges);
+    this.ghostCar.scale.setScalar(1.6);
     this.ghostCar.visible = false;
     this.scene.add(this.ghostCar);
-    this.ghostLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x7a3db8, dashSize: 4, gapSize: 3 }));
-    this.ghostLine.visible = false;
-    this.scene.add(this.ghostLine);
+    this.scene.add(this.ghostPath);
+    this.ghostLabel = labelSprite("Preview", "#ffffff", "rgba(122,61,184,0.92)", 22);
+    this.ghostLabel.visible = false;
+    this.scene.add(this.ghostLabel);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !reducedMotion;
@@ -357,9 +361,10 @@ export class LoopScene {
     for (const [seg, mesh] of this.curbs) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       mat.color.set(u.curbColors[seg]);
-      const sel = u.selected === seg || u.highlight === seg;
-      mat.emissive.set(sel ? 0x7a5a00 : 0x000000);
-      mesh.scale.set(1, sel ? 2.2 : 1, sel ? 1.4 : 1);
+      const sel = u.selected === seg;
+      const best = u.highlight === seg;
+      mat.emissive.set(sel ? 0x7a5a00 : best ? 0x2a0f45 : 0x000000);
+      mesh.scale.set(1, sel || best ? 2.4 : 1, sel || best ? 1.5 : 1);
     }
     for (const [seg, meter] of this.meters) {
       const m = u.meters?.[seg];
@@ -404,13 +409,34 @@ export class LoopScene {
       this.ghostCar.visible = true;
       this.ghostCar.position.copy(v3(u.ghost.at, 0));
       this.ghostCar.rotation.y = u.ghost.heading;
-      this.ghostLine.visible = true;
-      this.ghostLine.geometry.dispose();
-      this.ghostLine.geometry = new THREE.BufferGeometry().setFromPoints(u.ghost.points.map((p) => v3(p, 0.6)));
-      this.ghostLine.computeLineDistances();
+      this.ghostLabel.visible = true;
+      this.ghostLabel.position.copy(v3(u.ghost.at, 9));
+      const key = JSON.stringify(u.ghost.points);
+      if (key !== this.ghostKey) {
+        this.ghostKey = key;
+        this.ghostPath.clear();
+        const mat = new THREE.MeshBasicMaterial({ color: 0x7a3db8, transparent: true, opacity: 0.55, depthWrite: false });
+        const pts = u.ghost.points;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i]!;
+          const b = pts[i + 1]!;
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          // Dashes along each leg: a suggested route, drawn differently from any real movement.
+          for (let d = 0; d < len - 1; d += 7) {
+            const seg = Math.min(4, len - d);
+            const f = (d + seg / 2) / len;
+            const dash = new THREE.Mesh(new THREE.BoxGeometry(seg, 0.15, 1.6), mat);
+            dash.position.copy(v3([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], 0.35));
+            dash.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]);
+            this.ghostPath.add(dash);
+          }
+        }
+      }
+      this.ghostPath.visible = true;
     } else {
       this.ghostCar.visible = false;
-      this.ghostLine.visible = false;
+      this.ghostLabel.visible = false;
+      this.ghostPath.visible = false;
     }
     this.version = version;
     this.host.dataset.snapshotVersion = String(version);
