@@ -1,0 +1,244 @@
+{
+ "ran_at": "2026-12-13T07:22:43.960Z",
+ "chrome": "/usr/bin/google-chrome",
+ "results": [
+  {
+   "name": "SIM-05 recommendation differs from now, with reason and fallback",
+   "ids": [
+    "FR-01",
+    "FR-02",
+    "FR-03",
+    "FR-04",
+    "FR-06",
+    "AT-02",
+    "SIM-05"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 621,
+   "detail": "best=B-in, first useful result 533 ms"
+  },
+  {
+   "name": "SIM-05 recommendation differs from now, with reason and fallback",
+   "ids": [
+    "FR-01",
+    "FR-02",
+    "FR-03",
+    "FR-04",
+    "FR-06",
+    "AT-02",
+    "SIM-05"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 746,
+   "detail": "best=B-in, first useful result 537 ms"
+  },
+  {
+   "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
+   "ids": [
+    "VIS-02",
+    "VIS-03",
+    "AT-01",
+    "SIM-07"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 1802,
+   "detail": "versions 1486 → 221 → 841 → 1486"
+  },
+  {
+   "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
+   "ids": [
+    "VIS-02",
+    "VIS-03",
+    "AT-01",
+    "SIM-07"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 2211,
+   "detail": "versions 1486 → 221 → 841 → 1486"
+  },
+  {
+   "name": "Play, pause and speed move the scenario clock only",
+   "ids": [
+    "VIS-03"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 2227,
+   "detail": "5:05 PM EST → 5:06 PM EST"
+  },
+  {
+   "name": "Play, pause and speed move the scenario clock only",
+   "ids": [
+    "VIS-03"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 2597,
+   "detail": "5:05 PM EST → 5:06 PM EST"
+  },
+  {
+   "name": "Keyboard only: pick building, move clock, select a side",
+   "ids": [
+    "VIS-07",
+    "NFR-03"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 868,
+   "detail": "ok"
+  },
+  {
+   "name": "Keyboard only: pick building, move clock, select a side",
+   "ids": [
+    "VIS-07",
+    "NFR-03"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 1239,
+   "detail": "ok"
+  },
+  {
+   "name": "3D disabled (no WebGL): every decision still available",
+   "ids": [
+    "VIS-07",
+    "AT-07",
+    "NFR-06"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [
+    "noWebGL"
+   ],
+   "ok": true,
+   "ms": 175,
+   "detail": "best=B-in"
+  },
+  {
+   "name": "3D disabled (no WebGL): every decision still available",
+   "ids": [
+    "VIS-07",
+    "AT-07",
+    "NFR-06"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [
+    "noWebGL"
+   ],
+   "ok": true,
+   "ms": 167,
+   "detail": "best=B-in"
+  },
+  {
+   "name": "Reduced motion: watch my arrival still resolves",
+   "ids": [
+    "VIS-04",
+    "VIS-07",
+    "AT-04",
+    "NFR-03"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [
+    "reducedMotion"
+   ],
+   "ok": true,
+   "ms": 7689,
+   "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
+  },
+  {
+   "name": "Reduced motion: watch my arrival still resolves",
+   "ids": [
+    "VIS-04",
+    "VIS-07",
+    "AT-04",
+    "NFR-03"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [
+    "reducedMotion"
+   ],
+   "ok": true,
+   "ms": 7957,
+   "detail": "Parked on Road B, outer side after 1 min of searching, 1 rer"
+  },
+  {
+   "name": "SIM-03 full loop: fallback, and one mock alert in-app only",
+   "ids": [
+    "FR-04",
+    "FR-07(demo)",
+    "AT-05(demo)",
+    "SIM-03"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 233,
+   "detail": "1 alert, in-app only"
+  },
+  {
+   "name": "SIM-03 full loop: fallback, and one mock alert in-app only",
+   "ids": [
+    "FR-04",
+    "FR-07(demo)",
+    "AT-05(demo)",
+    "SIM-03"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 234,
+   "detail": "1 alert, in-app only"
+  },
+  {
+   "name": "SIM-04 blocked observer shows unknown and abstains",
+   "ids": [
+    "FR-05(demo)",
+    "AT-03",
+    "SIM-04",
+    "NFR-06"
+   ],
+   "viewport": "phone 375x740",
+   "flags": [],
+   "ok": true,
+   "ms": 596,
+   "detail": "best=D-out"
+  },
+  {
+   "name": "SIM-04 blocked observer shows unknown and abstains",
+   "ids": [
+    "FR-05(demo)",
+    "AT-03",
+    "SIM-04",
+    "NFR-06"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 683,
+   "detail": "best=D-out"
+  },
+  {
+   "name": "Every scenario loads with a synthetic label",
+   "ids": [
+    "FR-01",
+    "NFR-01"
+   ],
+   "viewport": "desktop 1280x900",
+   "flags": [],
+   "ok": true,
+   "ms": 4361,
+   "detail": "7 scenarios"
+  }
+ ]
+}

@@ -43,3 +43,9 @@ Short, dated notes on what was found and decided. Newest last.
 - 5a `domain/arrival.ts`: "Watch my arrival" selects the first simulated arrival at or after the chosen time for the same building (and entry when possible), switches to Simulation at 10×, highlights it in 3D/2D and reports its real outcome (parked after N reroutes, or gave up). In SIM-03 some example cars give up (tested).
 - Arrival forecast mode draws a dashed purple ghost route and translucent ghost car labelled "Preview" with the future time; Simulation cars are solid and Last observed shows meters only, so the three evidence modes never look alike.
 - 5b `domain/alerts.ts`: in-app mock alerts. Material changes only (best side crosses the chosen band, recommended side changes outside a near-tie). Each dedupe key is delivered once; changes seen through stale or pattern-only evidence are held back; nothing after the window or after cancelling. The log is a pure function of subscription + data + clock, so seeking gives the same history. There is no network code in the path (tested with a fetch spy).
+
+## 2026-12-13 · Step 6: verify and package
+
+- `web/e2e/run.mjs`: 9 browser journeys × phone/desktop (17 runs) in real Chrome via `playwright-core` (no browser download), including no-WebGL, reduced motion and keyboard only. Each run also asserts no external requests, no Geolocation calls and no console errors. Added to CI.
+- `docs/TEST_REPORT.md` maps SRS ids to evidence and marks pilot-only items; `docs/DEMO_SCRIPT.md` is the two-minute walkthrough; the README has exact run/test commands.
+- Not verified: real-phone GPU frame rate, screen readers, 200% zoom, high contrast.
