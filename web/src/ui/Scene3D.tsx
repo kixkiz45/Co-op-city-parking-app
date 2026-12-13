@@ -6,9 +6,9 @@ import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
 
 const LEGEND: Record<Mode, [string, string][]> = {
-  simulation: [["#2ee88a", "Open space"], [COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
-  last_observed: [[COLOR.free, "Open"], [COLOR.partial, "Partial view"], [COLOR.full, "Full"], [COLOR.stale, "Stale"], [COLOR.unknown, "Unknown"]],
-  arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
+  simulation: [["#2ee88a", "Open space"], [COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], [COLOR.closed, "Closed by sign"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
+  last_observed: [[COLOR.free, "Open"], [COLOR.partial, "Partial view"], [COLOR.full, "Full"], [COLOR.stale, "Stale"], [COLOR.closed, "Closed by sign"], [COLOR.unknown, "Unknown"]],
+  arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.closed, "Closed by sign"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
 };
 
 interface Props {

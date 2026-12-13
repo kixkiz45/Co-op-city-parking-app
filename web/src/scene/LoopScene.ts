@@ -913,7 +913,7 @@ export class LoopScene {
     for (const seg of SEGMENT_IDS) {
       const slots = u.openSlots?.[seg];
       if (!slots) continue;
-      q.setFromAxisAngle(up, this.geo.heading(this.geo.segment(seg).road_id) + Math.PI / 2);
+      q.setFromAxisAngle(up, this.geo.parkedHeading(seg) + Math.PI / 2);
       for (const slot of slots) {
         if (n >= MAX_OPEN) break;
         const p = this.geo.slotPoint(seg, slot);

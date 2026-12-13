@@ -3,6 +3,8 @@ import type { GeometryFixture, RoadId, SegmentId } from "../contract/types";
 
 export type Vec2 = [number, number];
 
+const ANGLED_REACH_M = 1.1;
+
 export class LoopGeometry {
   private readonly roads: Map<RoadId, GeometryFixture["roads"][number]>;
   private readonly segs: Map<SegmentId, GeometryFixture["segments"][number]>;
@@ -47,9 +49,21 @@ export class LoopGeometry {
     const s = this.segment(seg);
     return s.from_s + ((slot + 0.5) * (s.to_s - s.from_s)) / s.capacity;
   }
+  /** Posted "back-in angle parking only" (NYC DOT signs): cars sit at 45 degrees, nose to the street. */
+  parksAngled(seg: SegmentId): boolean {
+    return !!this.segment(seg).curb_rules?.rules.some((r) => r.kind === "angle_back_in");
+  }
   slotPoint(seg: SegmentId, slot: number): Vec2 {
     const s = this.segment(seg);
-    return this.pointAt(s.road_id, this.slotS(seg, slot), this.sideOffset(seg));
+    const off = this.sideOffset(seg);
+    // An angled car reaches further from the curb, so its centre sits about a metre further out.
+    const reach = this.parksAngled(seg) ? off - Math.sign(off) * ANGLED_REACH_M : off;
+    return this.pointAt(s.road_id, this.slotS(seg, slot), reach);
+  }
+  /** Which way a parked car faces: along the road, or (backed in) 45 degrees toward the street. */
+  parkedHeading(seg: SegmentId): number {
+    const h = this.heading(this.segment(seg).road_id);
+    return this.parksAngled(seg) ? h + Math.sign(this.sideOffset(seg)) * (Math.PI / 4) : h;
   }
   midpoint(seg: SegmentId, extraOffset = 0): Vec2 {
     const s = this.segment(seg);

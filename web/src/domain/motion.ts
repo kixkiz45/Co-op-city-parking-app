@@ -59,7 +59,7 @@ export class MotionIndex {
     if (v.state === "exited") return null;
     if (v.state === "parked" && v.segment !== undefined && v.slot !== undefined) {
       const [x, y] = this.geo.slotPoint(v.segment, v.slot);
-      return { ...base, x, y, heading: this.geo.heading(this.geo.segment(v.segment).road_id) };
+      return { ...base, x, y, heading: this.geo.parkedHeading(v.segment) };
     }
     const nxt = this.next(v);
     if (v.state === "departing" && v.segment !== undefined && v.slot !== undefined) {

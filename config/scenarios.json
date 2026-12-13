@@ -108,6 +108,56 @@
           350
         ],
         "max_roads": 6
+      },
+      "school_staff": {
+        "count": 16,
+        "arrival_window": [
+          "06:50",
+          "08:10"
+        ],
+        "targets": [
+          "D-out"
+        ],
+        "depart_window": [
+          "15:10",
+          "17:30"
+        ],
+        "max_roads": 8,
+        "note": "P.S. 160 staff using the school-day zone on the school side of Loop South (posted: no standing school days 7 AM-6 PM)."
+      },
+      "shopper_metered": {
+        "note": "Short metered stops on the shops and school sides: errands, school pickup, the plaza. Posted 2-hour meters cap the stay.",
+        "rates": [
+          [
+            "08:30",
+            "11:00",
+            6
+          ],
+          [
+            "11:00",
+            "14:30",
+            10
+          ],
+          [
+            "14:30",
+            "19:00",
+            14
+          ]
+        ],
+        "dwell_min": [
+          20,
+          110
+        ],
+        "max_roads": 4,
+        "walk_tolerance_m": [
+          150,
+          350
+        ],
+        "target_mix": {
+          "D-in": 0.55,
+          "C-in": 0.25,
+          "B-in": 0.2
+        }
       }
     },
     "app_adoption": 0.0,
@@ -195,7 +245,7 @@
       "scenario_id": "sim03-loop-full",
       "sim_ref": "SIM-03",
       "name": "All sides full",
-      "description": "Heavy evening demand fills every side. Cars circulate, some give up, counts never go negative, and space returns as cars depart.",
+      "description": "Heavy evening demand fills every side. Cars circulate, some give up, counts never go negative, and space returns as cars depart. Evening demand is 2.8x normal so the loop still fills with the posted back-in angle stalls; the school side opens at 6 PM and is gone within the hour.",
       "seed": 20261112,
       "overrides": {
         "initial_occupancy": 0.95,
@@ -212,8 +262,8 @@
           ]
         },
         "profile_scale": {
-          "resident_evening": 1.9,
-          "visitor_short": 2.0
+          "resident_evening": 2.8,
+          "visitor_short": 2.8
         },
         "extra_departures": {
           "window": [
@@ -365,6 +415,24 @@
         "building_id": "B4",
         "walk_tolerance_m": 250,
         "talking_point": "Scrub back and forth: the scene and list always show the same snapshot version."
+      }
+    },
+    {
+      "scenario_id": "sim08-street-cleaning",
+      "sim_ref": "SIM-08",
+      "name": "Street-cleaning Wednesday",
+      "description": "A Wednesday: the shops side of every loop street is swept 9:30-11 AM (posted NYC DOT signs), so those cars move out first and the other side fills up.",
+      "seed": 20261118,
+      "overrides": {
+        "start_utc": "2026-11-18T05:00:00Z",
+        "start_local_note": "Wednesday 2026-11-18 00:00 America/New_York (EST, UTC-5)"
+      },
+      "demo": {
+        "now_t": 33300,
+        "eta_min": 15,
+        "building_id": "B1",
+        "walk_tolerance_m": 250,
+        "talking_point": "At 9:15 the swept side has emptied and the other side is packed; at 11 it refills."
       }
     }
   ]

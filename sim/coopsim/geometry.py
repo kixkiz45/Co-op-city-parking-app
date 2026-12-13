@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
 from .paths import CONFIG_DIR
+
+#: Curb length per back-in angled stall: a 2.6 m stall at 45 degrees takes about 3.6 m along the curb.
+ANGLE_STALL_M = 3.6
 
 METRES_PER_DEG_LAT = 111_320.0
 ROAD_CROSSING_M = 12  # crossing the road to reach an outer-side stretch
@@ -82,8 +85,24 @@ class Loop:
         loop = cls(json.loads((path or CONFIG_DIR / "loop.json").read_text()))
         rules = CONFIG_DIR / "curb_rules.json"
         if path is None and rules.exists():
-            loop.curb_rules = json.loads(rules.read_text())
+            loop.apply_curb_rules(json.loads(rules.read_text()))
         return loop
+
+    def apply_curb_rules(self, doc: dict):
+        """Posted signs change the curb itself: back-in angle parking fits more cars per metre."""
+        self.curb_rules = doc
+        for sid, seg in list(self.segments.items()):
+            if self.parks_angled(sid):
+                self.segments[sid] = replace(seg, capacity=int(seg.length_m // ANGLE_STALL_M))
+
+    def parks_angled(self, sid: str) -> bool:
+        seg = self.curb_rules.get("segments", {}).get(sid, {})
+        return any(r["kind"] == "angle_back_in" for r in seg.get("rules", []))
+
+    def capacity_source(self, sid: str) -> str:
+        if self.parks_angled(sid):
+            return f"posted back-in angle parking (NYC DOT signs): about {ANGLE_STALL_M} m of curb per stall; stalls not yet surveyed"
+        return self.raw["capacity_source"]
 
     #: Posted NYC DOT rules per curb side (tools/nyc/curb_rules.py); empty when not loaded.
     curb_rules: dict = {}
@@ -214,7 +233,7 @@ class Loop:
                     "road_id": seg.road_id,
                     "side": seg.side,
                     "capacity": seg.capacity,
-                    "capacity_source": self.raw["capacity_source"],
+                    "capacity_source": self.capacity_source(sid),
                     "length_m": seg.length_m,
                     "from_s": seg.from_s,
                     "to_s": seg.to_s,

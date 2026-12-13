@@ -45,7 +45,7 @@
         "entry_id": { "$ref": "#/$defs/EntryId" },
         "exit_id": { "enum": ["X1", "X2"] },
         "building_id": { "$ref": "#/$defs/BuildingId" },
-        "profile": { "enum": ["resident_evening", "resident_errand", "worker_daytime", "visitor_short", "overnight"] },
+        "profile": { "enum": ["resident_evening", "resident_errand", "worker_daytime", "visitor_short", "overnight", "school_staff", "shopper_metered"] },
         "walk_tolerance_m": { "type": "integer", "minimum": 0 },
         "follows_app": { "type": "boolean" },
         "lap": { "type": "integer", "minimum": 0 },
@@ -119,7 +119,7 @@
           "required": ["scenario_id", "sim_ref", "name", "description", "seed", "engine_version", "config_digest"],
           "properties": {
             "scenario_id": { "type": "string" },
-            "sim_ref": { "type": "string", "pattern": "^SIM-0[1-7]$" },
+            "sim_ref": { "type": "string", "pattern": "^SIM-0[1-9]$" },
             "name": { "type": "string" },
             "description": { "type": "string" },
             "seed": { "type": "integer" },

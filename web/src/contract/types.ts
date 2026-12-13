@@ -29,7 +29,7 @@ export interface SimEvent {
   entry_id?: EntryId;
   exit_id?: "X1" | "X2";
   building_id?: BuildingId;
-  profile?: "resident_evening" | "resident_errand" | "worker_daytime" | "visitor_short" | "overnight";
+  profile?: "resident_evening" | "resident_errand" | "worker_daytime" | "visitor_short" | "overnight" | "school_staff" | "shopper_metered";
   walk_tolerance_m?: number;
   follows_app?: boolean;
   lap?: number;

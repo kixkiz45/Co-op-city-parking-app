@@ -80,8 +80,9 @@ export function alertLog(ctx: PlanContext, sub: AlertSubscription, asOf: number,
       const stale = !cur.best || cur.best.forecast.basis === "baseline_only" || age === null || age === undefined || age > STALE_S;
       if (sub.revokedT !== null && t >= sub.revokedT) outcome = "revoked";
       else if (t > sub.windowEndT) outcome = "expired";
-      else if (seen.has(change.dedupeKey)) outcome = "suppressed_duplicate";
+      // Stale evidence is the stronger reason to hold an alert, so it is reported before a repeat.
       else if (stale) outcome = "suppressed_stale";
+      else if (seen.has(change.dedupeKey)) outcome = "suppressed_duplicate";
       if (outcome === "delivered") seen.add(change.dedupeKey);
       log.push({ ...base, outcome });
     }
