@@ -17,6 +17,8 @@ import { Schematic2D } from "./Schematic2D";
 import { SideList } from "./SideList";
 import { Scene3D } from "./Scene3D";
 import { WatchArrival } from "./WatchArrival";
+import { AlertsPanel } from "./AlertsPanel";
+import type { AlertSubscription } from "../domain/alerts";
 import { curbColors, observedMeters } from "./colors";
 
 function usePrefersReducedMotion(): boolean {
@@ -93,6 +95,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [mode, setMode] = useState<Mode>("arrival_forecast");
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
+  const [alertSub, setAlertSub] = useState<AlertSubscription | null>(null);
+  const planCtx = useMemo(() => ({ fixture, geometry: data.geometry, baseline: data.baseline }), [fixture, data]);
   const [settings, setSettings] = useState<PlanSettings>({
     building: fixture.demo.building_id,
     etaMin: fixture.demo.eta_min,
@@ -163,6 +167,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             </button>
           ))}
         </div>
+        {mode === "last_observed" ? (
+          <p className="notice small" data-testid="live-off">
+            Synthetic feed demo: aggregate counts per side only, never individual cars. Live tracking, phone location and external alerts are off.
+          </p>
+        ) : null}
         <div className="view-toggle">
           <label className="inline">
             <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
@@ -211,6 +220,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           onWatch={startWatching}
           onStop={() => setWatching(false)}
         />
+        <AlertsPanel ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
       </div>
       <div className="col-wide">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} />

@@ -37,3 +37,9 @@ Short, dated notes on what was found and decided. Newest last.
 - Simulation mode shows cars; Last observed shows only aggregate meters per side (no fake individual cars, VIS-05 style); Arrival forecast colours curbs by band and highlights the recommended side.
 - The 3D view can be switched off (checkbox or `?no3d=1`) and falls back automatically when WebGL is missing; the 2D schematic and list keep every decision.
 - Checked in headless Chrome (SwiftShader WebGL): scene host reports the same snapshot version as the list.
+
+## 2026-12-13 · Step 5: evidence modes, arrival preview, alerts
+
+- 5a `domain/arrival.ts`: "Watch my arrival" selects the first simulated arrival at or after the chosen time for the same building (and entry when possible), switches to Simulation at 10×, highlights it in 3D/2D and reports its real outcome (parked after N reroutes, or gave up). In SIM-03 some example cars give up (tested).
+- Arrival forecast mode draws a dashed purple ghost route and translucent ghost car labelled "Preview" with the future time; Simulation cars are solid and Last observed shows meters only, so the three evidence modes never look alike.
+- 5b `domain/alerts.ts`: in-app mock alerts. Material changes only (best side crosses the chosen band, recommended side changes outside a near-tie). Each dedupe key is delivered once; changes seen through stale or pattern-only evidence are held back; nothing after the window or after cancelling. The log is a pure function of subscription + data + clock, so seeking gives the same history. There is no network code in the path (tested with a fetch spy).
