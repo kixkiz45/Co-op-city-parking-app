@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
 import { loadScenario, loadStatic, type StaticData } from "../data/fixtures";
 import { LoopGeometry } from "../domain/geometry";
 import { MODE_LABEL } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
+import { MotionIndex } from "../domain/motion";
 import { Replay } from "../domain/replay";
 import { useClock } from "../state/useClock";
 import { PlanForm, type PlanSettings } from "./PlanForm";
@@ -12,6 +13,20 @@ import { Comparisons, PlanResult } from "./PlanResult";
 import { Playback } from "./Playback";
 import { Schematic2D } from "./Schematic2D";
 import { SideList } from "./SideList";
+import { Scene3D } from "./Scene3D";
+import { curbColors, observedMeters } from "./colors";
+
+function usePrefersReducedMotion(): boolean {
+  const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const [reduced, setReduced] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const on = () => setReduced(query.matches);
+    query.addEventListener("change", on);
+    return () => query.removeEventListener("change", on);
+  }, [query]);
+  return reduced;
+}
 
 export function App() {
   const [data, setData] = useState<StaticData | null>(null);
@@ -65,6 +80,11 @@ export function App() {
 function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture }) {
   const geo = useMemo(() => new LoopGeometry(data.geometry), [data.geometry]);
   const replay = useMemo(() => new Replay(fixture), [fixture]);
+  const motion = useMemo(() => new MotionIndex(fixture.events, geo), [fixture, geo]);
+  const reducedMotion = usePrefersReducedMotion();
+  const [use3d, setUse3d] = useState(() => new URLSearchParams(location.search).get("no3d") !== "1");
+  const [no3dReason, setNo3dReason] = useState<string | null>(null);
+  const onUnavailable = useCallback((reason: string) => setNo3dReason(reason), []);
   const duration = fixture.clock.duration_s;
   const clock = useClock(duration, fixture.demo.now_t);
   const [mode, setMode] = useState<Mode>("arrival_forecast");
@@ -121,7 +141,37 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             </button>
           ))}
         </div>
-        <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} />
+        <div className="view-toggle">
+          <label className="inline">
+            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
+          </label>
+          {no3dReason ? <span className="notice" role="status">3D unavailable ({no3dReason}). Every decision is in the schematic and list below.</span> : null}
+          {!use3d && !no3dReason ? <span className="muted small">3D turned off. Schematic and list carry every decision.</span> : null}
+        </div>
+        {use3d && !no3dReason ? (
+          <Scene3D
+            geo={geo}
+            mode={mode}
+            version={snapshot.version}
+            reducedMotion={reducedMotion}
+            onSelect={setSelected}
+            onUnavailable={onUnavailable}
+            caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : "likelihood per side at your arrival"}
+            update={{
+              poses: mode === "simulation" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
+              curbColors: curbColors(mode, plan, snapshot),
+              meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
+              selected,
+              highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,
+              followId: null,
+              ghost: null,
+            }}
+          />
+        ) : null}
+        <details className="schematic-wrap" open={!use3d || !!no3dReason}>
+          <summary>2D schematic</summary>
+          <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} />
+        </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
