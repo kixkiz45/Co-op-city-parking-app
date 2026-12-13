@@ -93,19 +93,28 @@ export function trafficLevel(secondsOfDay: number): number {
   return Math.min(1, 0.18 + 0.55 * peak(8, 1.6) + 0.6 * peak(17.5, 2) + 0.35 * peak(13, 3.5));
 }
 
-/** Vehicles on all lanes at wall-clock time `t` seconds, thinned by `level` (0..1). */
+/** A stable 0..1 value per car, so thinning picks the same cars every frame. */
+function unit(lane: number, car: number): number {
+  const x = Math.sin(lane * 127.1 + car * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Vehicles on all lanes at wall-clock time `t` seconds. Each lane has fixed slots `lane.gap` apart
+ * that drive at the lane's speed; `level` (0..1) and the `max` budget only decide which slots hold a
+ * car. So a change in traffic adds or removes cars but never moves one (no jumps).
+ */
 export function trafficAt(lanes: readonly Lane[], t: number, level: number, max: number): Mover[] {
   const out: Mover[] = [];
-  const lvl = Math.max(0.15, level);
-  // Spread a too-large total evenly over every lane instead of filling the first lanes only.
-  const want = lanes.reduce((n, l) => n + (l.len * lvl) / l.gap, 0);
-  const stretch = Math.max(1, want / max);
+  const slots = lanes.reduce((n, l) => n + l.len / l.gap, 0);
+  const keep = Math.min(Math.max(0.15, level), max / Math.max(1, slots));
   lanes.forEach((lane, li) => {
-    const gap = (lane.gap / lvl) * stretch;
-    const head = (t * lane.speed + lane.phase) % gap;
-    for (let s = head, k = 0; s < lane.len && out.length < max; s += gap, k++) {
-      const p = along(lane, s);
-      out.push({ ...p, key: li * 97 + Math.floor((t * lane.speed + lane.phase) / gap) - k });
+    const travelled = t * lane.speed + lane.phase;
+    const first = Math.floor(travelled / lane.gap);
+    for (let s = travelled - first * lane.gap, k = 0; s < lane.len && out.length < max; s += lane.gap, k++) {
+      const car = first - k;
+      if (unit(li, car) >= keep) continue;
+      out.push({ ...along(lane, s), key: li * 7919 + (((car % 7919) + 7919) % 7919) });
     }
   });
   return out;

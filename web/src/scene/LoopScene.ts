@@ -102,6 +102,9 @@ export class LoopScene {
   private lastSelected: SegmentId | null | undefined = undefined;
   /** Inputs that change at most once a simulated second; when none moved, update() only moves cars. */
   private lastCurb: unknown[] = [];
+  /** Drawn pose per car, eased toward the simulated pose so corners and park-ins turn instead of snapping. */
+  private drawn = new Map<string, { x: number; y: number; h: number }>();
+  private lastCarsAt = 0;
   private raf = 0;
   /** Adaptive quality: 0 full, 1 pixel ratio 1, 2 no shadows and pixel ratio 0.75, 3 also ~20 fps. */
   private quality = 0;
@@ -906,8 +909,21 @@ export class LoopScene {
     let n = 0;
     let rings = 0;
     this.followRing.visible = false;
-    for (const p of u.poses ?? []) {
+    const now = performance.now();
+    const dt = Math.min(0.25, Math.max(0, (now - this.lastCarsAt) / 1000));
+    this.lastCarsAt = now;
+    const ease = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 10);
+    const turn = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 6);
+    const seen = new Map<string, { x: number; y: number; h: number }>();
+    for (const raw of u.poses ?? []) {
       if (n >= MAX_CARS) break;
+      const prev = this.drawn.get(raw.id);
+      // A scrub or a jump of the clock moves a car far: place it, do not slide it across the map.
+      const far = !prev || Math.hypot(raw.x - prev.x, raw.y - prev.y) > 12;
+      const dh = prev ? Math.atan2(Math.sin(raw.heading - prev.h), Math.cos(raw.heading - prev.h)) : 0;
+      const d = far ? { x: raw.x, y: raw.y, h: raw.heading } : { x: prev.x + (raw.x - prev.x) * ease, y: prev.y + (raw.y - prev.y) * ease, h: prev.h + dh * turn };
+      seen.set(raw.id, d);
+      const p = { ...raw, x: d.x, y: d.y, heading: d.h };
       const h = hashId(p.id);
       // About one car in four is a taller, longer SUV.
       const suv = h % 4 === 0;
@@ -928,6 +944,7 @@ export class LoopScene {
       }
       n++;
     }
+    this.drawn = seen;
     for (const part of parts) {
       part.count = n;
       part.instanceMatrix.needsUpdate = true;

@@ -140,17 +140,18 @@ async function main() {
 
     await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
       await open(page, "", { live: true });
-      const before = await page.getByTestId("scenario-clock").innerText();
-      // 10x speed: about 70 scenario seconds, so the minute display must change.
-      await page.waitForTimeout(7000);
-      const after = await page.getByTestId("scenario-clock").innerText();
-      expectTrue(before !== after, "clock did not advance on its own");
+      const clockT = async () => Number(await page.getByTestId("scenario-clock").getAttribute("data-t"));
+      const before = await clockT();
+      // Real time: the clock runs at street speed, so a few seconds must pass on their own.
+      await page.waitForTimeout(5000);
+      const after = await clockT();
+      expectTrue(after - before >= 2 && after - before <= 15, `clock moved ${after - before} s in 5 s; expected real time`);
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
       expectTrue(cars > 20, `only ${cars} cars drawn`);
       await page.getByRole("button", { name: /Pause/ }).click();
       const lit = Number(await page.getByTestId("scene-3d").getAttribute("data-open-spaces"));
       expectTrue(lit > 0, "no open curb spaces lit up");
-      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars, ${lit} open spaces lit`;
+      return `+${after - before} s in 5 s (real time), ${cars} cars, ${lit} open spaces lit`;
     });
 
     await journey("Show on map brings the recommended street side into view", ["VIS-01", "FR-02"], {}, async (page) => {
@@ -208,7 +209,7 @@ async function main() {
     await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
       await open(page);
       await page.getByRole("button", { name: /Watch my arrival/ }).click();
-      // The example car needs about 150 scenario seconds (15 s at 10x) to park; leave headroom for slow CI.
+      // Reduced motion watches at 10x: about 150 scenario seconds (15 s) to park; leave headroom for slow CI.
       await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 45000 });
       return (await page.getByTestId("watch-status").innerText()).slice(0, 60);
     });

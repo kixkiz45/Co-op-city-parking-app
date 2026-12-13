@@ -27,7 +27,7 @@ export function Playback({ clock, duration, startUtc, snapshotVersion, onRestart
             ))}
           </select>
         </label>
-        <output className="clock" aria-live="off" data-testid="scenario-clock">
+        <output className="clock" aria-live="off" data-testid="scenario-clock" data-t={t}>
           <strong>{clockTime(startUtc, t)}</strong> {zoneAbbrev(startUtc, t)} · {clockDay(startUtc, t)}
           <span className="muted"> · scenario clock, not live</span>
         </output>
