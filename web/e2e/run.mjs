@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/**
+ * End-to-end checks in a real Chrome (playwright-core, no browser download).
+ *   npm run build && npm run e2e            (uses CHROME_PATH or /usr/bin/google-chrome)
+ * Starts `vite preview` on 127.0.0.1:4173, runs each journey at phone and desktop sizes, and writes
+ * ../docs/reports/e2e-results.{json,md}. Exits non-zero if any check fails.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const web = resolve(here, "..");
+const reports = resolve(web, "../docs/reports");
+const BASE = "http://127.0.0.1:4173/";
+const chromePath = process.env.CHROME_PATH ?? ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find(existsSync);
+if (!chromePath) {
+  console.error("No Chrome found. Set CHROME_PATH to a Chrome/Chromium binary.");
+  process.exit(2);
+}
+
+const VIEWPORTS = { phone: { width: 375, height: 740 }, desktop: { width: 1280, height: 900 } };
+const results = [];
+
+async function startPreview() {
+  const proc = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort", "--host", "127.0.0.1"], { cwd: web, stdio: "pipe" });
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(BASE);
+      if (r.ok) return proc;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  proc.kill();
+  throw new Error("vite preview did not start (did you run npm run build?)");
+}
+
+async function journey(name, ids, opts, fn) {
+  for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+    if (opts.viewports && !opts.viewports.includes(vpName)) continue;
+    const args = ["--no-sandbox", ...(opts.noWebGL ? ["--disable-3d-apis", "--disable-webgl"] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])];
+    const browser = await chromium.launch({ executablePath: chromePath, args });
+    const context = await browser.newContext({ viewport, reducedMotion: opts.reducedMotion ? "reduce" : "no-preference", permissions: [] });
+    const page = await context.newPage();
+    const external = [];
+    const errors = [];
+    page.on("request", (r) => {
+      if (!r.url().startsWith(BASE) && !r.url().startsWith("data:")) external.push(r.url());
+    });
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    await page.addInitScript(() => {
+      window.__geoCalls = 0;
+      const wrap = () => () => {
+        window.__geoCalls += 1;
+      };
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition = wrap();
+        navigator.geolocation.watchPosition = wrap();
+      }
+    });
+    const started = Date.now();
+    let ok = true;
+    let detail = "";
+    try {
+      detail = (await fn(page, vpName)) ?? "";
+      const geo = await page.evaluate(() => window.__geoCalls);
+      if (geo) throw new Error(`location requested ${geo} times`);
+      if (external.length) throw new Error(`external requests: ${external.slice(0, 3).join(", ")}`);
+      const real = errors.filter((e) => !/GPU stall|GL Driver/.test(e));
+      if (real.length) throw new Error(`console/page errors: ${real.slice(0, 2).join(" | ")}`);
+    } catch (e) {
+      ok = false;
+      detail = String(e.message ?? e).split("\n")[0];
+      await page.screenshot({ path: resolve(web, "test-results", `${name.replace(/\W+/g, "-")}-${vpName}.png`) }).catch(() => {});
+    }
+    results.push({ name, ids, viewport: `${vpName} ${viewport.width}x${viewport.height}`, flags: Object.keys(opts).filter((k) => opts[k] === true), ok, ms: Date.now() - started, detail });
+    console.log(`${ok ? "PASS" : "FAIL"}  ${name} [${vpName}] ${detail}`);
+    await browser.close();
+  }
+}
+
+const expectTrue = (cond, msg) => {
+  if (!cond) throw new Error(msg);
+};
+const open = async (page, query = "") => {
+  const t0 = Date.now();
+  await page.goto(BASE + query);
+  await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
+  return Date.now() - t0;
+};
+const versions = (page) =>
+  page.evaluate(() => ({
+    list: document.querySelector("[data-testid=side-list]")?.getAttribute("data-snapshot-version"),
+    schematic: document.querySelector("[data-testid=schematic-2d]")?.getAttribute("data-snapshot-version"),
+    scene: document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-snapshot-version") ?? null,
+  }));
+
+async function main() {
+  mkdirSync(resolve(web, "test-results"), { recursive: true });
+  const preview = await startPreview();
+  try {
+    await journey("SIM-05 recommendation differs from now, with reason and fallback", ["FR-01", "FR-02", "FR-03", "FR-04", "FR-06", "AT-02", "SIM-05"], {}, async (page) => {
+      const ms = await open(page);
+      const best = await page.getByTestId("best-side").getAttribute("data-segment");
+      expectTrue(best?.startsWith("B-"), `best side ${best}`);
+      await page.getByTestId("now-vs-arrival").waitFor();
+      expectTrue((await page.getByText("A recommendation, not a reservation").count()) === 1, "reservation disclaimer missing");
+      expectTrue((await page.getByTestId("fallback").innerText()).includes("NOT verified"), "fallback facility caveat missing");
+      expectTrue((await page.getByTestId("comparisons").locator("tbody tr").count()) === 4, "now/15/30/60 rows");
+      expectTrue((await page.locator(".mode-label").count()) >= 6, "mode labels");
+      expectTrue(await page.getByText("Synthetic demo · not real parking data").isVisible(), "synthetic badge");
+      return `best=${best}, first useful result ${ms} ms`;
+    });
+
+    await journey("Seek and replay keep 3D, 2D and list on the same snapshot", ["VIS-02", "VIS-03", "AT-01", "SIM-07"], {}, async (page) => {
+      await open(page, "?scenario=sim07-irregular-replay");
+      await page.locator("details.schematic-wrap > summary").click();
+      const seen = [];
+      for (const t of ["68400", "3600", "52200", "68400"]) {
+        await page.getByLabel("Scenario time").fill(t);
+        await page.waitForTimeout(250);
+        const v = await versions(page);
+        expectTrue(v.list === v.schematic && (v.scene === null || v.scene === v.list), `versions differ at ${t}: ${JSON.stringify(v)}`);
+        seen.push(v.list);
+      }
+      expectTrue(seen[0] === seen[3], `revisit gave ${seen[0]} then ${seen[3]}`);
+      return `versions ${seen.join(" → ")}`;
+    });
+
+    await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
+      await open(page);
+      const before = await page.getByTestId("scenario-clock").innerText();
+      await page.getByRole("button", { name: /Play/ }).click();
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: /Pause/ }).click();
+      const after = await page.getByTestId("scenario-clock").innerText();
+      expectTrue(before !== after, "clock did not advance");
+      expectTrue(after.includes("scenario clock, not live"), "clock not labelled");
+      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}`;
+    });
+
+    await journey("Keyboard only: pick building, move clock, select a side", ["VIS-07", "NFR-03"], {}, async (page) => {
+      await open(page);
+      const b3 = page.getByRole("radio", { name: "Building 3" });
+      await b3.focus();
+      await page.keyboard.press("Space");
+      expectTrue(await b3.isChecked(), "building radio not keyboard-operable");
+      const before = await page.getByTestId("scenario-clock").innerText();
+      await page.locator("body").click({ position: { x: 2, y: 2 } });
+      await page.keyboard.press("]");
+      const after = await page.getByTestId("scenario-clock").innerText();
+      expectTrue(before !== after, "] did not move the clock");
+      const sideBtn = page.getByTestId("side-list").getByRole("button").first();
+      await sideBtn.focus();
+      await page.keyboard.press("Enter");
+      expectTrue((await sideBtn.getAttribute("aria-pressed")) === "true", "side not selectable by keyboard");
+      return "ok";
+    });
+
+    await journey("3D disabled (no WebGL): every decision still available", ["VIS-07", "AT-07", "NFR-06"], { noWebGL: true }, async (page) => {
+      await open(page);
+      await page.getByText(/3D unavailable/).waitFor({ timeout: 5000 });
+      await page.getByTestId("schematic-2d").waitFor();
+      expectTrue((await page.getByTestId("scene-3d").count()) === 0, "3D host still present");
+      const best = await page.getByTestId("best-side").getAttribute("data-segment");
+      expectTrue(!!best && best !== "none", "no recommendation without 3D");
+      return `best=${best}`;
+    });
+
+    await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
+      await open(page);
+      await page.getByRole("button", { name: /Watch my arrival/ }).click();
+      await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 20000 });
+      return (await page.getByTestId("watch-status").innerText()).slice(0, 60);
+    });
+
+    await journey("SIM-03 full loop: fallback, and one mock alert in-app only", ["FR-04", "FR-07(demo)", "AT-05(demo)", "SIM-03"], {}, async (page) => {
+      await open(page, "?scenario=sim03-loop-full&no3d=1");
+      expectTrue((await page.getByTestId("fallback").getAttribute("class")).includes("urgent"), "fallback not raised");
+      await page.getByLabel("Minutes from now").fill("60");
+      await page.getByRole("button", { name: /Alert me/ }).click();
+      await page.getByLabel("Scenario time").fill("72600");
+      await page.getByTestId("alert-inbox").getByText(/dropped below/).waitFor({ timeout: 5000 });
+      const n = await page.getByTestId("alert-inbox").locator("li").count();
+      expectTrue(n === 1, `expected one delivered alert, got ${n}`);
+      return "1 alert, in-app only";
+    });
+
+    await journey("SIM-04 blocked observer shows unknown and abstains", ["FR-05(demo)", "AT-03", "SIM-04", "NFR-06"], {}, async (page) => {
+      await open(page, "?scenario=sim04-observer-blocked");
+      const row = page.locator('tr[data-segment="B-in"]');
+      expectTrue((await row.innerText()).includes("Unknown"), "B-in not unknown");
+      expectTrue((await row.innerText()).includes("view blocked"), "no abstention shown");
+      const best = await page.getByTestId("best-side").getAttribute("data-segment");
+      expectTrue(!best?.startsWith("B-"), `blocked side recommended: ${best}`);
+      return `best=${best}`;
+    });
+
+    await journey("Every scenario loads with a synthetic label", ["FR-01", "NFR-01"], { viewports: ["desktop"] }, async (page) => {
+      await open(page);
+      const options = await page.locator(".scenario-pick select option").evaluateAll((os) => os.map((o) => o.value));
+      for (const file of options) {
+        await page.locator(".scenario-pick select").selectOption(file);
+        await page.getByTestId("plan-result").waitFor();
+        expectTrue((await page.locator(".mode-synthetic").count()) > 3, `${file}: missing synthetic labels`);
+      }
+      return `${options.length} scenarios`;
+    });
+  } finally {
+    preview.kill();
+  }
+
+  mkdirSync(reports, { recursive: true });
+  const stamp = new Date().toISOString();
+  writeFileSync(resolve(reports, "e2e-results.json"), JSON.stringify({ ran_at: stamp, chrome: chromePath, results }, null, 1) + "\n");
+  const md = [
+    "# Browser end-to-end results",
+    "",
+    `Ran ${stamp} with \`${chromePath}\` (headless, SwiftShader WebGL unless noted). Generated by \`npm run e2e\`.`,
+    "",
+    "| Journey | Requirement ids | Viewport | Flags | Result | Detail |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...results.map((r) => `| ${r.name} | ${r.ids.join(", ")} | ${r.viewport} | ${r.flags.join(", ") || "-"} | ${r.ok ? "PASS" : "**FAIL**"} | ${r.detail.replace(/\|/g, "/")} |`),
+    "",
+    "Every journey also asserts: no request leaves the local preview server, the page never calls the Geolocation API, and there are no console or page errors.",
+    "",
+  ].join("\n");
+  writeFileSync(resolve(reports, "e2e-results.md"), md);
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
