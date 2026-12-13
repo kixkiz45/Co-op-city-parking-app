@@ -303,6 +303,10 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
   .hero-inner { padding-bottom: 8px; }
   .mode-tabs { flex-wrap: nowrap; width: 100%; }
   .tab { flex: 1 1 0; padding: 0 4px; font-size: 0.86rem; line-height: 1.1; min-height: 44px; }
+  .stage { padding: 8px; border-radius: 18px; }
+  .stage-bar { padding-bottom: 4px; gap: 6px; }
+  .col-map.stage { gap: 8px; }
+  .scene3d figcaption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
 }
 
 .show-on-map { cursor: pointer; background: var(--brand); color: #fff; border-color: var(--brand); font: inherit; font-size: 0.84rem; font-weight: 700; min-height: 32px; }

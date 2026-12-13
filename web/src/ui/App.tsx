@@ -193,10 +193,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             Synthetic feed demo: aggregate counts per side only, never individual cars. Live tracking, phone location and external alerts are off.
           </p>
         ) : null}
-        <div className="view-toggle">
-          {no3dReason ? <span className="notice" role="status">3D unavailable ({no3dReason}). Every decision is in the schematic and list below.</span> : null}
-          {!use3d && !no3dReason ? <span className="muted small">3D turned off. Schematic and list carry every decision.</span> : null}
-        </div>
+        {no3dReason || !use3d ? (
+          <div className="view-toggle">
+            {no3dReason ? <span className="notice" role="status">3D unavailable ({no3dReason}). Every decision is in the 2D map and list below.</span> : null}
+            {!use3d && !no3dReason ? <span className="muted small">3D turned off. The 2D map and list carry every decision.</span> : null}
+          </div>
+        ) : null}
         {use3d && !no3dReason ? (
           <Scene3D
             geo={geo}
