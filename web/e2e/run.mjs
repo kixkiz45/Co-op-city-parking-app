@@ -164,6 +164,17 @@ async function main() {
       return `focused ${best}`;
     });
 
+    await journey("Posted NYC signs: the school side is closed on a school-day afternoon", ["FR-02", "data-real"], {}, async (page) => {
+      await open(page);
+      const cell = page.getByTestId("rules-D-out");
+      const text = await cell.innerText();
+      expectTrue(/No standing on school days 7 AM–6 PM/.test(text), `school rule missing: ${text}`);
+      expectTrue(/Street cleaning Thursday 9:30 AM–11 AM/.test(text), `sweeping missing: ${text}`);
+      const on = await cell.locator(".rule-on").count();
+      expectTrue(on === 1, "the school-day rule is not marked as in force at 5 PM on a weekday");
+      return text.replace(/\s+/g, " ").slice(0, 90);
+    });
+
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
       await open(page);
       const before = await page.getByTestId("scenario-clock").innerText();

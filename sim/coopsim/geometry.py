@@ -79,7 +79,20 @@ class Loop:
 
     @classmethod
     def load(cls, path: Path | None = None) -> "Loop":
-        return cls(json.loads((path or CONFIG_DIR / "loop.json").read_text()))
+        loop = cls(json.loads((path or CONFIG_DIR / "loop.json").read_text()))
+        rules = CONFIG_DIR / "curb_rules.json"
+        if path is None and rules.exists():
+            loop.curb_rules = json.loads(rules.read_text())
+        return loop
+
+    #: Posted NYC DOT rules per curb side (tools/nyc/curb_rules.py); empty when not loaded.
+    curb_rules: dict = {}
+
+    def rules_of(self, sid: str) -> dict | None:
+        seg = self.curb_rules.get("segments", {}).get(sid)
+        if seg is None:
+            return None
+        return {"source": self.curb_rules["source"], "verified": self.curb_rules["verified"], "signs": seg["signs"], "rules": seg["rules"]}
 
     # --- topology -------------------------------------------------------------------------
     def next_road(self, road_id: str) -> str:
@@ -208,6 +221,7 @@ class Loop:
                     "local_line": [list(p) for p in self.curb_line(sid)],
                     "geometry_version": self.geometry_version,
                     "verified_at": None,
+                    **({"curb_rules": r} if (r := self.rules_of(sid)) else {}),
                 }
                 for sid, seg in self.segments.items()
             ],

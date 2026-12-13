@@ -113,7 +113,17 @@ export interface GeometrySegment {
   local_line: [[number, number], [number, number]];
   geometry_version: string;
   verified_at: null;
+  /** Posted NYC DOT signs for this side, parsed into rules (tools/nyc/curb_rules.py). */
+  curb_rules?: { source: string; verified: string; signs: number; rules: CurbRule[] };
 }
+
+export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+export type CurbRule =
+  | { kind: "sweeping"; days: Weekday[]; start: string; end: string }
+  | { kind: "school_no_standing"; days: "school_days"; start: string; end: string }
+  | { kind: "metered"; max_hours: number; days: Weekday[]; start: string; end: string }
+  | { kind: "angle_back_in" }
+  | { kind: "bus_stop" };
 
 export interface GeometryFixture {
   kind: "geometry";

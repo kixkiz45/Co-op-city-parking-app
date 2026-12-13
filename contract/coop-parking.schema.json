@@ -168,6 +168,17 @@
         "stats": { "type": "object" }
       }
     },
+    "CurbRule": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["sweeping", "school_no_standing", "metered", "angle_back_in", "bus_stop"] },
+        "days": { "oneOf": [{ "type": "array", "items": { "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] } }, { "const": "school_days" }] },
+        "start": { "type": "string", "pattern": "^\\d\\d:\\d\\d$" },
+        "end": { "type": "string", "pattern": "^\\d\\d:\\d\\d$" },
+        "max_hours": { "type": "integer" }
+      }
+    },
     "GeometryFixture": {
       "type": "object",
       "required": ["kind", "contract_version", "geometry_version", "label", "segments", "roads", "buildings", "entries", "walk_m", "geojson"],
@@ -190,7 +201,18 @@
               "length_m": { "type": "number" },
               "local_line": { "type": "array", "minItems": 2, "maxItems": 2 },
               "geometry_version": { "type": "string" },
-              "verified_at": { "type": "null", "description": "null: schematic, never field-verified." }
+              "verified_at": { "type": "null", "description": "null: schematic, never field-verified." },
+              "curb_rules": {
+                "type": "object",
+                "description": "Posted NYC DOT parking signs for this side (NYC Open Data nfid-uabd), parsed into rules.",
+                "required": ["source", "verified", "signs", "rules"],
+                "properties": {
+                  "source": { "type": "string" },
+                  "verified": { "type": "string" },
+                  "signs": { "type": "integer" },
+                  "rules": { "type": "array", "items": { "$ref": "#/$defs/CurbRule" } }
+                }
+              }
             }
           }
         },
