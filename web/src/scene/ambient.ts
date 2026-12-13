@@ -23,6 +23,10 @@ export interface Mover {
   heading: number;
   /** Stable per-mover number for colour and size. */
   key: number;
+  /** Metres per second, for people (drives the walk or jog animation's pace). */
+  speed?: number;
+  /** A jogger rather than a walker. */
+  jog?: boolean;
 }
 
 const SPEED: Record<string, number> = { motorway: 22, trunk: 18, primary: 14, secondary: 12, tertiary: 11, unclassified: 9, residential: 8, service: 5 };
@@ -124,7 +128,7 @@ export interface Walk {
   pts: Vec2[];
   cum: number[];
   len: number;
-  people: { start: number; speed: number; side: number; key: number }[];
+  people: { start: number; speed: number; side: number; key: number; jog: boolean }[];
 }
 
 /** People on the footpaths within `radius`: about one per `spacing` metres, each walking back and forth. */
@@ -137,7 +141,9 @@ export function walks(site: SiteFixture, radius = 260, spacing = 45): Walk[] {
     const n = Math.max(1, Math.round(len / spacing));
     const people = Array.from({ length: n }, (_, k) => {
       const key = idx * 131 + k * 17;
-      return { start: ((key * 7.31) % 1) * 2 * len, speed: 1.1 + ((key % 7) / 7) * 0.5, side: (key % 2 ? 1 : -1) * 0.7, key };
+      // About one in eight is out for a run.
+      const jog = key % 8 === 3;
+      return { start: ((key * 7.31) % 1) * 2 * len, speed: jog ? 2.6 + ((key % 5) / 5) * 0.6 : 1.1 + ((key % 7) / 7) * 0.5, side: (key % 2 ? 1 : -1) * 0.7, key, jog };
     });
     out.push({ pts: p.line, cum, len, people });
   });
@@ -157,7 +163,7 @@ export function peopleAt(ws: readonly Walk[], t: number, level: number, max: num
       const s = back ? 2 * w.len - d : d;
       const at = along(w, s);
       const heading = back ? at.heading + Math.PI : at.heading;
-      out.push({ x: at.x - Math.sin(heading) * p.side, y: at.y + Math.cos(heading) * p.side, heading, key: p.key });
+      out.push({ x: at.x - Math.sin(heading) * p.side, y: at.y + Math.cos(heading) * p.side, heading, key: p.key, speed: p.speed, jog: p.jog });
     }
   }
   return out;

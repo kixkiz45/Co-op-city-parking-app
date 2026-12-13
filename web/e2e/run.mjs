@@ -53,7 +53,8 @@ async function journey(name, ids, opts, fn) {
     const external = [];
     const errors = [];
     page.on("request", (r) => {
-      if (!r.url().startsWith(BASE) && !r.url().startsWith("data:")) external.push(r.url());
+      // blob: URLs are images the page decodes from its own files (glTF textures), not network requests.
+      if (!r.url().startsWith(BASE) && !r.url().startsWith("data:") && !r.url().startsWith(`blob:${BASE}`)) external.push(r.url());
     });
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
@@ -206,6 +207,22 @@ async function main() {
       await page.getByTestId("where").getByRole("button", { name: "Use my location" }).click();
       await page.getByTestId("origin-label").getByText(/Your location/).waitFor({ timeout: 10000 });
       return (await page.getByTestId("origin-label").innerText()).replace(/\s*Clear$/, "");
+    });
+
+    await journey("Graphics setting: High brings Rocketbox people, Low goes back to simple figures", ["VIS-01", "NFR-perf"], { viewports: ["desktop"] }, async (page) => {
+      await open(page);
+      const scene = page.getByTestId("scene-3d");
+      await page.getByTestId("graphics").selectOption("high");
+      await page.waitForFunction(() => Number(document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-people-loaded")) >= 3, null, { timeout: 30000 });
+      const loaded = await scene.getAttribute("data-people-loaded");
+      expectTrue((await scene.getAttribute("data-quality")) === "0", "High did not raise quality");
+      await page.getByTestId("graphics").selectOption("low");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-detailed-people") === "0", null, { timeout: 5000 });
+      expectTrue((await scene.getAttribute("data-quality")) === "2", "Low did not lower quality");
+      await page.reload();
+      await page.getByTestId("plan-result").waitFor();
+      expectTrue((await page.getByTestId("graphics").inputValue()) === "low", "graphics choice not remembered");
+      return `${loaded} people loaded on High; none drawn on Low; choice remembered`;
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {

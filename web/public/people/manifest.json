@@ -1,0 +1,447 @@
+{
+ "source": "Microsoft Rocketbox (MIT) https://github.com/microsoft/Microsoft-Rocketbox",
+ "note": "Skin recoloured for 'brown' and 'deep' entries to widen the cast's range of skin tones.",
+ "clips": "clips.glb",
+ "people": [
+  {
+   "id": "male-adult-04",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-adult-04.glb",
+    "male-adult-04.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-12",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-adult-12.glb",
+    "male-adult-12.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-17",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-adult-17.glb",
+    "male-adult-17.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-18",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-adult-18.glb",
+    "male-adult-18.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-15",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-adult-15.glb",
+    "male-adult-15.lod1.glb"
+   ]
+  },
+  {
+   "id": "sports-male-03",
+   "sex": "m",
+   "age": "adult",
+   "role": "jogger",
+   "skin": "native",
+   "lods": [
+    "sports-male-03.glb",
+    "sports-male-03.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-child-02",
+   "sex": "m",
+   "age": "child",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "male-child-02.glb",
+    "male-child-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-party-02",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "female-party-02.glb",
+    "female-party-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-11",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "native",
+   "lods": [
+    "female-adult-11.glb",
+    "female-adult-11.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-02",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "female-adult-02.glb",
+    "female-adult-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-05",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "brown",
+   "lods": [
+    "female-adult-05.glb",
+    "female-adult-05.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-07",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "female-adult-07.glb",
+    "female-adult-07.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-12",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "brown",
+   "lods": [
+    "female-adult-12.glb",
+    "female-adult-12.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-14",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "female-adult-14.glb",
+    "female-adult-14.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-15",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "brown",
+   "lods": [
+    "female-adult-15.glb",
+    "female-adult-15.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-02",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "male-adult-02.glb",
+    "male-adult-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-06",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "brown",
+   "lods": [
+    "male-adult-06.glb",
+    "male-adult-06.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-07",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "male-adult-07.glb",
+    "male-adult-07.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-20",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "brown",
+   "lods": [
+    "male-adult-20.glb",
+    "male-adult-20.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-child-01",
+   "sex": "m",
+   "age": "child",
+   "role": "walker",
+   "skin": "deep",
+   "lods": [
+    "male-child-01.glb",
+    "male-child-01.lod1.glb"
+   ]
+  },
+  {
+   "id": "sports-female-02",
+   "sex": "f",
+   "age": "adult",
+   "role": "jogger",
+   "skin": "deep",
+   "lods": [
+    "sports-female-02.glb",
+    "sports-female-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "sports-male-04",
+   "sex": "m",
+   "age": "adult",
+   "role": "jogger",
+   "skin": "brown",
+   "lods": [
+    "sports-male-04.glb",
+    "sports-male-04.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-01",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-01.glb",
+    "female-adult-01.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-03",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-03.glb",
+    "female-adult-03.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-04",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-04.glb",
+    "female-adult-04.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-06",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-06.glb",
+    "female-adult-06.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-08",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-08.glb",
+    "female-adult-08.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-09",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-09.glb",
+    "female-adult-09.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-13",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-13.glb",
+    "female-adult-13.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-adult-17",
+   "sex": "f",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-adult-17.glb",
+    "female-adult-17.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-01",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-01.glb",
+    "male-adult-01.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-03",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-03.glb",
+    "male-adult-03.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-05",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-05.glb",
+    "male-adult-05.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-09",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-09.glb",
+    "male-adult-09.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-10",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-10.glb",
+    "male-adult-10.lod1.glb"
+   ]
+  },
+  {
+   "id": "male-adult-16",
+   "sex": "m",
+   "age": "adult",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "male-adult-16.glb",
+    "male-adult-16.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-child-01",
+   "sex": "f",
+   "age": "child",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-child-01.glb",
+    "female-child-01.lod1.glb"
+   ]
+  },
+  {
+   "id": "female-child-02",
+   "sex": "f",
+   "age": "child",
+   "role": "walker",
+   "skin": "none",
+   "lods": [
+    "female-child-02.glb",
+    "female-child-02.lod1.glb"
+   ]
+  },
+  {
+   "id": "sports-female-01",
+   "sex": "f",
+   "age": "adult",
+   "role": "jogger",
+   "skin": "none",
+   "lods": [
+    "sports-female-01.glb",
+    "sports-female-01.lod1.glb"
+   ]
+  },
+  {
+   "id": "sports-male-01",
+   "sex": "m",
+   "age": "adult",
+   "role": "jogger",
+   "skin": "none",
+   "lods": [
+    "sports-male-01.glb",
+    "sports-male-01.lod1.glb"
+   ]
+  }
+ ]
+}

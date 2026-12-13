@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
-import { LoopScene, webglAvailable, type SceneUpdate } from "../scene/LoopScene";
+import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
 
@@ -27,11 +27,23 @@ interface Props {
   onPickPoint?: ((p: [number, number]) => void) | null;
 }
 
+const GRAPHICS_KEY = "coop-graphics";
+const GRAPHICS: [GraphicsMode, string][] = [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
+function savedGraphics(): GraphicsMode {
+  try {
+    const v = localStorage.getItem(GRAPHICS_KEY);
+    return GRAPHICS.some(([g]) => g === v) ? (v as GraphicsMode) : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
 /** VIS-01: 3D projection of the same snapshot the list shows. */
 export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
+  const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
 
   useEffect(() => {
     if (!host.current) return;
@@ -40,7 +52,7 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
       return;
     }
     try {
-      scene.current = new LoopScene(host.current, geo, site, reducedMotion);
+      scene.current = new LoopScene(host.current, geo, site, reducedMotion, savedGraphics());
       setReady(true);
     } catch (e) {
       onUnavailable(`3D view failed to start: ${(e as Error).message}`);
@@ -86,7 +98,30 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
       <div className="scene-tools">
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
-        <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it. Map data © OpenStreetMap contributors.</span>
+        <label className="inline small graphics">
+          Graphics{" "}
+          <select
+            value={graphics}
+            data-testid="graphics"
+            onChange={(e) => {
+              const g = e.target.value as GraphicsMode;
+              setGraphics(g);
+              scene.current?.setGraphics(g);
+              try {
+                localStorage.setItem(GRAPHICS_KEY, g);
+              } catch {
+                /* private mode: the choice lasts this visit */
+              }
+            }}
+          >
+            {GRAPHICS.map(([g, label]) => (
+              <option key={g} value={g}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it. Map data © OpenStreetMap contributors. People: Microsoft Rocketbox (MIT).</span>
       </div>
     </figure>
   );
