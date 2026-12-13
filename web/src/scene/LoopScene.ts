@@ -100,6 +100,8 @@ export class LoopScene {
   private readonly ghostLabel: THREE.Sprite;
   private ghostKey = "";
   private lastTime = Number.NaN;
+  /** Scenario clock (seconds) from the latest update; the train runs on it. */
+  private sceneT = 0;
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
@@ -833,7 +835,10 @@ export class LoopScene {
 
   // --- per-frame projection -------------------------------------------------------------------
   update(u: SceneUpdate, version: number) {
-    if (u.timeOfDay !== undefined) this.setTime(u.timeOfDay);
+    if (u.timeOfDay !== undefined) {
+      this.sceneT = u.timeOfDay;
+      this.setTime(u.timeOfDay);
+    }
     this.highlight = u.highlight;
     // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
     if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
@@ -963,7 +968,7 @@ export class LoopScene {
     this.people.count = folk.length;
     this.people.instanceMatrix.needsUpdate = true;
     if (this.people.instanceColor) this.people.instanceColor.needsUpdate = true;
-    this.updateTrain(t);
+    this.updateTrain(this.sceneT);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
   }
