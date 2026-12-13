@@ -20,6 +20,7 @@ import { WatchArrival } from "./WatchArrival";
 import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
+import { LiveSummary } from "./LiveSummary";
 
 function usePrefersReducedMotion(): boolean {
   const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -171,9 +172,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   };
 
   const start = fixture.clock.start_utc;
+  const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT));
   return (
     <main className="layout">
       <div className="col-map stage">
+        <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.`} stepKey={`${mode}|${minute}|${settings.building}`} />
         <div className="stage-bar">
         <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
@@ -209,7 +212,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             onSelect={setSelected}
             onUnavailable={onUnavailable}
             caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
-            hud={sceneHud(mode, plan, snapshot, clockTime(start, targetT))}
+            hud={hud}
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               curbColors: curbColors(mode, plan, snapshot),
