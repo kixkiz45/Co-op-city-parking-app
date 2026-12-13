@@ -346,3 +346,8 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .you-route { fill: none; stroke: #3da5ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
 .you circle { fill: #3da5ff; stroke: #fff; stroke-width: 2; }
 .you text { font-size: 8px; font-weight: 800; fill: #0b5aa8; paint-order: stroke; stroke: #fff; stroke-width: 2px; }
+
+/* "Your car" check-in and move-your-car reminders */
+.parked .move-by { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #eef7f1; border-left: 4px solid var(--free); }
+.parked .move-by.urgent { background: #fdf0ef; border-left-color: var(--full); }
+.parked .alert-item { border-left-color: var(--partial); background: #fff6e8; }

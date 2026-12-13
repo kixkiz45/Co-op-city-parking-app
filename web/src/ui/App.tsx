@@ -23,6 +23,8 @@ import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from ".
 import { LiveSummary } from "./LiveSummary";
 import { closedLabel, closures, momentOf } from "../domain/curbRules";
 import { WhereAreYou } from "./WhereAreYou";
+import { ParkedCard } from "./ParkedCard";
+import { loadParked, saveParked, type ParkedCar } from "../domain/parked";
 import { SEGMENT_IDS } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
 import { landmarks as findLandmarks, type Origin } from "../domain/origin";
@@ -136,6 +138,15 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const places = useMemo(() => findLandmarks(data.site, data.geometry), [data.site, data.geometry]);
   const curbPoints = useMemo(() => SEGMENT_IDS.map((s) => geo.midpoint(s)), [geo]);
   const [origin, setOrigin] = useState<Origin | null>(null);
+  const scenarioId = fixture.scenario.scenario_id;
+  const [parked, setParkedState] = useState<ParkedCar | null>(() => loadParked(scenarioId));
+  const setParked = useCallback(
+    (car: ParkedCar | null) => {
+      setParkedState(car);
+      saveParked(scenarioId, car);
+    },
+    [scenarioId],
+  );
   const [picking, setPicking] = useState(false);
   const reach = useMemo(() => (origin ? driveTimes(graph, origin.at, curbPoints) : null), [graph, origin, curbPoints]);
   const driveS = useMemo(() => (reach ? Object.fromEntries(SEGMENT_IDS.map((s, i) => [s, reach[i]!.s])) : undefined), [reach]);
@@ -323,6 +334,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           onWatch={startWatching}
           onStop={stopWatching}
         />
+        <ParkedCard parked={parked} suggested={plan.best?.segment ?? null} rules={rules} asOf={minute} startUtc={start} onChange={setParked} />
         <AlertsPanel ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
       </div>
       <div className="col-wide">

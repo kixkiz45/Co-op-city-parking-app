@@ -208,6 +208,25 @@ async function main() {
       return (await page.getByTestId("origin-label").innerText()).replace(/\s*Clear$/, "");
     });
 
+    await journey("I parked here: street-cleaning reminder the night before, then I'm leaving", ["FR-07(demo)", "data-real"], {}, async (page) => {
+      await open(page, "?scenario=sim01-normal-weekday");
+      await page.getByLabel("Scenario time").fill("59400");
+      await page.getByTestId("parked-side").selectOption("D-in");
+      await page.getByRole("button", { name: "Yes, I parked here" }).click();
+      const moveBy = await page.getByTestId("move-by").innerText();
+      expectTrue(/2-hour meter runs out/.test(moveBy), `expected the meter limit first: "${moveBy}"`);
+      await page.getByLabel("Scenario time").fill("72600");
+      const inbox = await page.getByTestId("parked-reminders").innerText();
+      const later = await page.getByTestId("move-by").innerText();
+      expectTrue(/Move by Wed 9:30 AM/.test(later), `after the meter closes the sweep should matter: "${later}"`);
+      expectTrue(/Tomorrow: street cleaning 9:30 AM/.test(inbox), `no evening-before sweep reminder: "${inbox}"`);
+      await page.reload();
+      await page.getByTestId("move-by").waitFor({ timeout: 10000 });
+      await page.getByRole("button", { name: "I'm leaving now" }).click();
+      await page.getByText("Did you just park?").waitFor();
+      return inbox.replace(/\s+/g, " ").slice(0, 90);
+    });
+
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
       await open(page);
       const before = await page.getByTestId("scenario-clock").innerText();
