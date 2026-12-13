@@ -29,3 +29,11 @@ Short, dated notes on what was found and decided. Newest last.
 - UI: plan form (building, now/15/30/60 or custom time in New York time, walking limit, approach), result card with mode label, comparisons table, eight-side list with all three evidence modes side by side, 2D schematic with glyph + colour + dash pattern per state, and a scenario clock with play/pause/speed/scrub that is labelled as not live.
 - Fallback is also shown when every side within walking range was full or unknown at last count, even if a forecast is medium (SIM-03 at 20:00 showed the baseline still hoping for Road B).
 - Phone layout puts the plan above the map; the side table scrolls horizontally.
+
+## 2026-12-13 · Step 4: 3D loop
+
+- 4a `domain/motion.ts`: car poses are a pure projection of events at display time; parked cars sit exactly on their snapshot slot (tested), so the scene cannot disagree with the list.
+- 4b `scene/LoopScene.ts`: Three.js, original low-poly primitives only (no models, textures, basemap or keys). Four buildings with procedural window texture, trees, one-way road with chevrons, eight coloured curb stretches, instanced cars (≤700), road/building/entry labels. Orbit/zoom, reset, street-level camera, tap a curb to select it.
+- Simulation mode shows cars; Last observed shows only aggregate meters per side (no fake individual cars, VIS-05 style); Arrival forecast colours curbs by band and highlights the recommended side.
+- The 3D view can be switched off (checkbox or `?no3d=1`) and falls back automatically when WebGL is missing; the 2D schematic and list keep every decision.
+- Checked in headless Chrome (SwiftShader WebGL): scene host reports the same snapshot version as the list.
