@@ -159,3 +159,91 @@ export function glowTexture(): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** Painted open-space pad: a glowing stall outline with a "P", drawn white so instances can tint it. */
+export function openPadTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(128, 320);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 104, 296, 22);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.28)";
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "800 96px 'Figtree Variable', system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("P", 64, 164);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Vertical fade for light beams over open spaces (bright at the base). */
+export function beamTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(4, 128);
+  const g = ctx.createLinearGradient(0, 128, 0, 0);
+  g.addColorStop(0, "rgba(255,255,255,0.95)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.35)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * Draws a street callout (street name, then one row per curb side with a colour dot and its value,
+ * with a pointer underneath) into `target`, reusing the canvas. Returns [width, height] in pixels.
+ */
+export function drawCallout(target: HTMLCanvasElement, street: string, rows: { side: string; value: string; color: string }[]): [number, number] {
+  const title = "800 44px 'Figtree Variable', system-ui, sans-serif";
+  const label = "700 40px 'Figtree Variable', system-ui, sans-serif";
+  const big = "800 52px 'Space Grotesk Variable', 'Figtree Variable', system-ui, sans-serif";
+  const ctx = target.getContext("2d")!;
+  ctx.font = title;
+  let w = ctx.measureText(street).width;
+  for (const r of rows) {
+    ctx.font = label;
+    const a = ctx.measureText(r.side).width;
+    ctx.font = big;
+    w = Math.max(w, 44 + a + 28 + ctx.measureText(r.value).width);
+  }
+  w = Math.ceil(w + 56);
+  const rowH = 62;
+  const boxH = 72 + rows.length * rowH + 12;
+  const h = boxH + 36;
+  target.width = w;
+  target.height = h;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(10,22,18,0.9)";
+  ctx.beginPath();
+  ctx.roundRect(4, 4, w - 8, boxH, 26);
+  ctx.moveTo(w / 2 - 18, boxH + 2);
+  ctx.lineTo(w / 2, h - 2);
+  ctx.lineTo(w / 2 + 18, boxH + 2);
+  ctx.fill();
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = title;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(street, 28, 44);
+  rows.forEach((r, i) => {
+    const y = 72 + i * rowH + rowH / 2;
+    ctx.fillStyle = r.color;
+    ctx.beginPath();
+    ctx.arc(42, y, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = label;
+    ctx.fillStyle = "#b9cec5";
+    ctx.fillText(r.side, 66, y);
+    ctx.textAlign = "right";
+    ctx.font = big;
+    ctx.fillStyle = r.color;
+    ctx.fillText(r.value, w - 28, y + 2);
+    ctx.textAlign = "left";
+  });
+  return [w, h];
+}

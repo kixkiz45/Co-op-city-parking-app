@@ -148,7 +148,9 @@ async function main() {
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
       expectTrue(cars > 20, `only ${cars} cars drawn`);
       await page.getByRole("button", { name: /Pause/ }).click();
-      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars`;
+      const lit = Number(await page.getByTestId("scene-3d").getAttribute("data-open-spaces"));
+      expectTrue(lit > 0, "no open curb spaces lit up");
+      return `${before.split(" ·")[0]} → ${after.split(" ·")[0]}, ${cars} cars, ${lit} open spaces lit`;
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
 import { loadScenario, loadStatic, type StaticData } from "../data/fixtures";
 import { LoopGeometry } from "../domain/geometry";
-import { MODE_LABEL } from "../domain/labels";
+import { MODE_LABEL, streetShort } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
 import { clockTime } from "../domain/time";
@@ -19,7 +19,7 @@ import { Scene3D } from "./Scene3D";
 import { WatchArrival } from "./WatchArrival";
 import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
-import { curbColors, observedMeters } from "./colors";
+import { curbCallouts, curbColors, observedMeters, openSlots } from "./colors";
 
 function usePrefersReducedMotion(): boolean {
   const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -85,7 +85,7 @@ export function App() {
         </div>
         {fixture ? (
           <div className="story">
-            <strong>{fixture.scenario.sim_ref}: {fixture.scenario.name}.</strong> {fixture.scenario.description}
+            <p className="story-text"><strong>{fixture.scenario.sim_ref}: {fixture.scenario.name}.</strong> {fixture.scenario.description}</p>
             <div className="meta">Seed {fixture.scenario.seed} · {fixture.scenario.engine_version} · digest {fixture.event_digest.slice(7, 19)}…</div>
           </div>
         ) : null}
@@ -210,6 +210,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               curbColors: curbColors(mode, plan, snapshot),
+              openSlots: mode === "simulation" ? openSlots(snapshot) : null,
+              callouts: curbCallouts(mode, plan, snapshot, streetShort),
               meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
               selected,
               highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,

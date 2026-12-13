@@ -32,3 +32,8 @@ export const MODE_LABEL = {
   last_observed: "Last observed",
   arrival_forecast: "Arrival forecast",
 } as const;
+
+/** Compact street name for map callouts, e.g. "Einstein Loop North" -> "Loop North". */
+export function streetShort(road: string): string {
+  return roadName(road).replace(/^Einstein Loop /, "Loop ").replace(/^Hutchinson River Parkway/, "Hutch River Pkwy");
+}
