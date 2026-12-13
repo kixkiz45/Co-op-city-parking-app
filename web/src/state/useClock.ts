@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export const SPEEDS = [1, 10, 60, 300] as const;
+export const SPEEDS = [1, 5, 10, 60, 300] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /**
@@ -10,8 +10,8 @@ export type Speed = (typeof SPEEDS)[number];
 export function useClock(duration: number, initial: number, autoPlay = false) {
   const [t, setTState] = useState(initial);
   const [playing, setPlaying] = useState(autoPlay);
-  // A living view plays at 10x so cars visibly drive; manual playback defaults to 60x.
-  const [speed, setSpeed] = useState<Speed>(autoPlay ? 10 : 60);
+  // A living view plays in real time so cars drive at street speed; manual playback defaults to a 60x time-lapse.
+  const [speed, setSpeed] = useState<Speed>(autoPlay ? 1 : 60);
   const last = useRef<number | null>(null);
 
   const setT = useCallback((v: number) => setTState(Math.max(0, Math.min(duration, v))), [duration]);

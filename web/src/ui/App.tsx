@@ -186,7 +186,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     setWatching(true);
     setMode("simulation");
     clock.setT(exampleCar.enterT - 20);
-    clock.setSpeed(10);
+    // Slow enough that the car drives believably, fast enough to park within half a minute.
+    clock.setSpeed(reducedMotion ? 10 : 5);
     clock.setPlaying(true);
   };
 

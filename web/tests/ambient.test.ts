@@ -30,6 +30,25 @@ describe("through traffic and people (scenery only)", () => {
     expect(cars.length).toBeGreaterThan(60);
   });
 
+  test("no car jumps: between two frames every car moves at most its lane speed", () => {
+    const dt = 1 / 30;
+    for (const [la, lb] of [[0.8, 0.8], [0.6, 0.62], [0.3, 0.9]]) {
+      const a = new Map(trafficAt(lanes, 200, la!, 260).map((c) => [c.key, c]));
+      for (const c of trafficAt(lanes, 200 + dt, lb!, 260)) {
+        const prev = a.get(c.key);
+        if (!prev) continue; // a car may join as traffic picks up, but never teleport
+        expect(Math.hypot(c.x - prev.x, c.y - prev.y)).toBeLessThan(25 * dt + 1e-6);
+      }
+    }
+  });
+
+  test("busier traffic adds cars without moving the ones already there", () => {
+    const quiet = trafficAt(lanes, 300, 0.3, 1000);
+    const busy = new Map(trafficAt(lanes, 300, 0.9, 1000).map((c) => [c.key, c]));
+    expect(busy.size).toBeGreaterThan(quiet.length);
+    for (const c of quiet) expect(busy.get(c.key)).toEqual(c);
+  });
+
   test("rush hour is busier than 3 AM", () => {
     expect(trafficLevel(17.5 * 3600)).toBeGreaterThan(trafficLevel(3 * 3600) * 3);
   });
