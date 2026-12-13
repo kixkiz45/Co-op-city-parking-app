@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/coop-city-parking/contract/1.0.0",
+  "title": "Co-op City Parking shared contract (demo phase D)",
+  "description": "Shared by the Python fixture generator (sim/) and the browser app (web/). Version bumps follow CONTRACT.md.",
+  "type": "object",
+  "oneOf": [{ "$ref": "#/$defs/ScenarioFixture" }, { "$ref": "#/$defs/GeometryFixture" }, { "$ref": "#/$defs/BaselineFixture" }],
+  "$defs": {
+    "ContractVersion": { "const": "1.0.0" },
+    "Namespace": {
+      "description": "Data isolation namespace. Synthetic and external historical records can never enter local_observed.",
+      "enum": ["synthetic", "external_historical", "local_observed"]
+    },
+    "Mode": {
+      "description": "Evidence mode shown on every view (FR-01).",
+      "enum": ["simulation", "last_observed", "arrival_forecast"]
+    },
+    "SegmentId": { "type": "string", "pattern": "^[A-D]-(in|out)$" },
+    "RoadId": { "enum": ["A", "B", "C", "D"] },
+    "BuildingId": { "enum": ["B1", "B2", "B3", "B4"] },
+    "EntryId": { "enum": ["E1", "E2"] },
+    "SyntheticVehicleId": {
+      "description": "Ephemeral synthetic id. Demo only, never reused for live observations.",
+      "type": "string",
+      "pattern": "^syn-[0-9]{4,}$"
+    },
+    "UtcInstant": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "EventType": {
+      "enum": ["enter", "seek", "park", "reroute", "depart", "exit", "capacity_change", "disruption_start", "disruption_end"]
+    },
+    "SimEvent": {
+      "description": "One truth event. Integer-only fields so the canonical digest is identical in Python and TypeScript.",
+      "type": "object",
+      "required": ["seq", "t", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "t": { "type": "integer", "minimum": 0, "description": "Seconds since scenario clock start (display clock, not wall clock)." },
+        "type": { "$ref": "#/$defs/EventType" },
+        "vehicle_id": { "$ref": "#/$defs/SyntheticVehicleId" },
+        "segment_id": { "$ref": "#/$defs/SegmentId" },
+        "road_id": { "$ref": "#/$defs/RoadId" },
+        "to_road_id": { "$ref": "#/$defs/RoadId" },
+        "slot": { "type": "integer", "minimum": 0 },
+        "entry_id": { "$ref": "#/$defs/EntryId" },
+        "exit_id": { "enum": ["X1", "X2"] },
+        "building_id": { "$ref": "#/$defs/BuildingId" },
+        "profile": { "enum": ["resident_evening", "resident_errand", "worker_daytime", "visitor_short", "overnight"] },
+        "walk_tolerance_m": { "type": "integer", "minimum": 0 },
+        "follows_app": { "type": "boolean" },
+        "lap": { "type": "integer", "minimum": 0 },
+        "reason": { "type": "string" },
+        "capacity": { "type": "integer", "minimum": 0 },
+        "requested_capacity": { "type": "integer", "minimum": 0 },
+        "disruption_id": { "type": "string" }
+      }
+    },
+    "Observation": {
+      "description": "One imperfect observation in the synthetic feed. null counts mean unknown, never zero.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id", "idempotency_key", "segment_id", "geometry_version", "observed_t", "received_t",
+        "observed_at", "received_at", "source_type", "count_method", "occupied_count", "usable_gap_count",
+        "quality", "coverage_fraction", "mode", "namespace", "reason"
+      ],
+      "properties": {
+        "observation_id": { "type": "string" },
+        "idempotency_key": { "type": "string" },
+        "segment_id": { "$ref": "#/$defs/SegmentId" },
+        "geometry_version": { "type": "string" },
+        "observed_t": { "type": "integer" },
+        "received_t": { "type": "integer" },
+        "observed_at": { "$ref": "#/$defs/UtcInstant" },
+        "received_at": { "$ref": "#/$defs/UtcInstant" },
+        "source_type": { "enum": ["synthetic_observer"] },
+        "count_method": { "enum": ["manual_round"] },
+        "occupied_count": { "type": ["integer", "null"] },
+        "usable_gap_count": { "type": ["integer", "null"] },
+        "quality": { "enum": ["good", "degraded", "blocked"] },
+        "coverage_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mode": { "const": "last_observed" },
+        "namespace": { "$ref": "#/$defs/Namespace" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "Disruption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["disruption_id", "kind", "label", "start_t", "end_t", "review_status", "provenance"],
+      "properties": {
+        "disruption_id": { "type": "string" },
+        "kind": { "enum": ["garage_interruption", "curb_capacity_reduction"] },
+        "label": { "type": "string" },
+        "segment_id": { "$ref": "#/$defs/SegmentId" },
+        "start_t": { "type": "integer" },
+        "end_t": { "type": "integer" },
+        "capacity_override": { "type": ["integer", "null"] },
+        "review_status": { "enum": ["synthetic_example"] },
+        "provenance": { "const": "synthetic scenario injection (not a real closure announcement)" }
+      }
+    },
+    "ScenarioFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind", "contract_version", "namespace", "mode", "synthetic_label", "scenario", "clock", "geometry_version",
+        "capacities", "events", "event_digest", "observations", "observation_faults", "disruptions", "demo", "stats"
+      ],
+      "properties": {
+        "kind": { "const": "scenario" },
+        "contract_version": { "$ref": "#/$defs/ContractVersion" },
+        "namespace": { "const": "synthetic" },
+        "mode": { "const": "simulation" },
+        "synthetic_label": { "type": "string" },
+        "scenario": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scenario_id", "sim_ref", "name", "description", "seed", "engine_version", "config_digest"],
+          "properties": {
+            "scenario_id": { "type": "string" },
+            "sim_ref": { "type": "string", "pattern": "^SIM-0[1-7]$" },
+            "name": { "type": "string" },
+            "description": { "type": "string" },
+            "seed": { "type": "integer" },
+            "engine_version": { "type": "string" },
+            "config_digest": { "type": "string" }
+          }
+        },
+        "clock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start_utc", "tz", "duration_s", "day_type"],
+          "properties": {
+            "start_utc": { "$ref": "#/$defs/UtcInstant" },
+            "tz": { "const": "America/New_York" },
+            "duration_s": { "type": "integer", "minimum": 1 },
+            "day_type": { "enum": ["weekday", "weekend"] }
+          }
+        },
+        "geometry_version": { "type": "string" },
+        "capacities": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/SegmentId" },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "events": { "type": "array", "items": { "$ref": "#/$defs/SimEvent" } },
+        "event_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "observations": { "type": "array", "items": { "$ref": "#/$defs/Observation" } },
+        "observation_faults": {
+          "description": "Test-report metadata only. The app's ingest path must never read this.",
+          "type": "object",
+          "additionalProperties": { "enum": ["delayed", "duplicate", "corrupt", "reordered", "blocked", "partial"] }
+        },
+        "disruptions": { "type": "array", "items": { "$ref": "#/$defs/Disruption" } },
+        "demo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["now_t", "eta_min", "building_id", "walk_tolerance_m", "talking_point"],
+          "properties": {
+            "now_t": { "type": "integer" },
+            "eta_min": { "type": "integer" },
+            "building_id": { "$ref": "#/$defs/BuildingId" },
+            "walk_tolerance_m": { "type": "integer" },
+            "talking_point": { "type": "string" }
+          }
+        },
+        "stats": { "type": "object" }
+      }
+    },
+    "GeometryFixture": {
+      "type": "object",
+      "required": ["kind", "contract_version", "geometry_version", "label", "segments", "roads", "buildings", "entries", "walk_m", "geojson"],
+      "properties": {
+        "kind": { "const": "geometry" },
+        "contract_version": { "$ref": "#/$defs/ContractVersion" },
+        "geometry_version": { "type": "string" },
+        "label": { "type": "string" },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["segment_id", "road_id", "side", "capacity", "capacity_source", "length_m", "local_line", "geometry_version", "verified_at"],
+            "properties": {
+              "segment_id": { "$ref": "#/$defs/SegmentId" },
+              "road_id": { "$ref": "#/$defs/RoadId" },
+              "side": { "enum": ["inner", "outer"] },
+              "capacity": { "type": ["integer", "null"] },
+              "capacity_source": { "type": "string" },
+              "length_m": { "type": "number" },
+              "local_line": { "type": "array", "minItems": 2, "maxItems": 2 },
+              "geometry_version": { "type": "string" },
+              "verified_at": { "type": "null", "description": "null: schematic, never field-verified." }
+            }
+          }
+        },
+        "walk_m": { "type": "object" },
+        "geojson": { "type": "object", "required": ["type", "features"] }
+      }
+    },
+    "BaselineFixture": {
+      "type": "object",
+      "required": ["kind", "contract_version", "namespace", "model_version", "bin_minutes", "min_support", "training", "table"],
+      "properties": {
+        "kind": { "const": "baseline" },
+        "contract_version": { "$ref": "#/$defs/ContractVersion" },
+        "namespace": { "const": "synthetic" },
+        "model_version": { "type": "string" },
+        "bin_minutes": { "type": "integer" },
+        "min_support": { "type": "integer" },
+        "training": { "type": "object" },
+        "table": { "type": "object" }
+      }
+    }
+  }
+}

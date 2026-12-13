@@ -1,0 +1,55 @@
+{
+  "geometry_version": "schematic-loop-v1",
+  "label": "Schematic only: Roads A-D and Buildings 1-4. Not a survey, not a real address, no claim of geographic accuracy.",
+  "frame": {
+    "description": "Local metric frame: origin at loop centre, +x east, +y north, metres.",
+    "wgs84_anchor": {
+      "lat": 0.0,
+      "lon": 0.0,
+      "note": "Deliberately synthetic anchor (0,0). It exists only to exercise the WGS84 GeoJSON transform; it is not a location."
+    }
+  },
+  "road_width_m": 12,
+  "curb_offset_m": 5,
+  "loop_half_size_m": 110,
+  "circulation": "one-way clockwise: A (west->east), B (north->south), C (east->west), D (south->north)",
+  "roads": [
+    { "road_id": "A", "name": "Road A", "start": [-110, 110], "end": [110, 110], "travel_s": 40 },
+    { "road_id": "B", "name": "Road B", "start": [110, 110], "end": [110, -110], "travel_s": 40 },
+    { "road_id": "C", "name": "Road C", "start": [110, -110], "end": [-110, -110], "travel_s": 40 },
+    { "road_id": "D", "name": "Road D", "start": [-110, -110], "end": [-110, 110], "travel_s": 40 }
+  ],
+  "segments": [
+    { "segment_id": "A-in",  "road_id": "A", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 16, "length_m": 112, "note": "two building driveways excluded" },
+    { "segment_id": "A-out", "road_id": "A", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 20, "length_m": 132 },
+    { "segment_id": "B-in",  "road_id": "B", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 14, "length_m": 98, "note": "loading zone excluded" },
+    { "segment_id": "B-out", "road_id": "B", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 18, "length_m": 126 },
+    { "segment_id": "C-in",  "road_id": "C", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 16, "length_m": 112 },
+    { "segment_id": "C-out", "road_id": "C", "side": "outer", "from_s": 30, "to_s": 190, "capacity": 12, "length_m": 84, "note": "hydrant and bus stop excluded" },
+    { "segment_id": "D-in",  "road_id": "D", "side": "inner", "from_s": 24, "to_s": 196, "capacity": 15, "length_m": 105 },
+    { "segment_id": "D-out", "road_id": "D", "side": "outer", "from_s": 20, "to_s": 200, "capacity": 19, "length_m": 133 }
+  ],
+  "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+  "buildings": [
+    { "building_id": "B1", "name": "Building 1", "center": [-50, 50], "size": [50, 50], "height_m": 72, "entrance": [-50, 75], "faces_road": "A" },
+    { "building_id": "B2", "name": "Building 2", "center": [50, 50], "size": [50, 50], "height_m": 60, "entrance": [75, 50], "faces_road": "B" },
+    { "building_id": "B3", "name": "Building 3", "center": [50, -50], "size": [50, 50], "height_m": 78, "entrance": [50, -75], "faces_road": "C" },
+    { "building_id": "B4", "name": "Building 4", "center": [-50, -50], "size": [50, 50], "height_m": 66, "entrance": [-75, -50], "faces_road": "D" }
+  ],
+  "entries": [
+    { "entry_id": "E1", "name": "North-west entry", "corner": [-110, 110], "first_road": "A" },
+    { "entry_id": "E2", "name": "South-east entry", "corner": [110, -110], "first_road": "C" }
+  ],
+  "exits": [
+    { "exit_id": "X1", "corner": [-110, 110], "after_road": "D" },
+    { "exit_id": "X2", "corner": [110, -110], "after_road": "B" }
+  ],
+  "fallback_facilities": [
+    {
+      "facility_id": "G-example",
+      "name": "Example Garage G",
+      "status": "listed facility (example) - availability NOT verified, no reservation, no visitor eligibility assumed",
+      "approx_walk_m": 450
+    }
+  ]
+}
