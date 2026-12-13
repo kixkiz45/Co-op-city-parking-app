@@ -194,7 +194,8 @@ async function main() {
     await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
       await open(page);
       await page.getByRole("button", { name: /Watch my arrival/ }).click();
-      await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 20000 });
+      // The example car needs about 150 scenario seconds (15 s at 10x) to park; leave headroom for slow CI.
+      await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 45000 });
       return (await page.getByTestId("watch-status").innerText()).slice(0, 60);
     });
 
