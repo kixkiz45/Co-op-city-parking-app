@@ -1,0 +1,631 @@
+{
+ "kind": "geometry",
+ "contract_version": "1.0.0",
+ "geometry_version": "schematic-loop-v1",
+ "label": "Schematic only: Roads A-D and Buildings 1-4. Not a survey, not a real address, no claim of geographic accuracy.",
+ "frame": {
+  "description": "Local metric frame: origin at loop centre, +x east, +y north, metres.",
+  "wgs84_anchor": {
+   "lat": 0.0,
+   "lon": 0.0,
+   "note": "Deliberately synthetic anchor (0,0). It exists only to exercise the WGS84 GeoJSON transform; it is not a location."
+  }
+ },
+ "road_width_m": 12,
+ "curb_offset_m": 5,
+ "loop_half_size_m": 110,
+ "circulation": "one-way clockwise: A (west->east), B (north->south), C (east->west), D (south->north)",
+ "roads": [
+  {
+   "road_id": "A",
+   "name": "Road A",
+   "start": [
+    -110,
+    110
+   ],
+   "end": [
+    110,
+    110
+   ],
+   "travel_s": 40
+  },
+  {
+   "road_id": "B",
+   "name": "Road B",
+   "start": [
+    110,
+    110
+   ],
+   "end": [
+    110,
+    -110
+   ],
+   "travel_s": 40
+  },
+  {
+   "road_id": "C",
+   "name": "Road C",
+   "start": [
+    110,
+    -110
+   ],
+   "end": [
+    -110,
+    -110
+   ],
+   "travel_s": 40
+  },
+  {
+   "road_id": "D",
+   "name": "Road D",
+   "start": [
+    -110,
+    -110
+   ],
+   "end": [
+    -110,
+    110
+   ],
+   "travel_s": 40
+  }
+ ],
+ "segments": [
+  {
+   "segment_id": "A-in",
+   "road_id": "A",
+   "side": "inner",
+   "capacity": 16,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 112,
+   "from_s": 24,
+   "to_s": 196,
+   "local_line": [
+    [
+     -86.0,
+     105.0
+    ],
+    [
+     86.0,
+     105.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "A-out",
+   "road_id": "A",
+   "side": "outer",
+   "capacity": 20,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 132,
+   "from_s": 20,
+   "to_s": 200,
+   "local_line": [
+    [
+     -90.0,
+     115.0
+    ],
+    [
+     90.0,
+     115.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "B-in",
+   "road_id": "B",
+   "side": "inner",
+   "capacity": 14,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 98,
+   "from_s": 24,
+   "to_s": 196,
+   "local_line": [
+    [
+     105.0,
+     86.0
+    ],
+    [
+     105.0,
+     -86.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "B-out",
+   "road_id": "B",
+   "side": "outer",
+   "capacity": 18,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 126,
+   "from_s": 20,
+   "to_s": 200,
+   "local_line": [
+    [
+     115.0,
+     90.0
+    ],
+    [
+     115.0,
+     -90.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "C-in",
+   "road_id": "C",
+   "side": "inner",
+   "capacity": 16,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 112,
+   "from_s": 24,
+   "to_s": 196,
+   "local_line": [
+    [
+     86.0,
+     -105.0
+    ],
+    [
+     -86.0,
+     -105.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "C-out",
+   "road_id": "C",
+   "side": "outer",
+   "capacity": 12,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 84,
+   "from_s": 30,
+   "to_s": 190,
+   "local_line": [
+    [
+     80.0,
+     -115.0
+    ],
+    [
+     -80.0,
+     -115.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "D-in",
+   "road_id": "D",
+   "side": "inner",
+   "capacity": 15,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 105,
+   "from_s": 24,
+   "to_s": 196,
+   "local_line": [
+    [
+     -105.0,
+     -86.0
+    ],
+    [
+     -105.0,
+     86.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  },
+  {
+   "segment_id": "D-out",
+   "road_id": "D",
+   "side": "outer",
+   "capacity": 19,
+   "capacity_source": "schematic assumption (about 7 m per car on usable curb length); TBD until a field survey",
+   "length_m": 133,
+   "from_s": 20,
+   "to_s": 200,
+   "local_line": [
+    [
+     -115.0,
+     -90.0
+    ],
+    [
+     -115.0,
+     90.0
+    ]
+   ],
+   "geometry_version": "schematic-loop-v1",
+   "verified_at": null
+  }
+ ],
+ "buildings": [
+  {
+   "building_id": "B1",
+   "name": "Building 1",
+   "center": [
+    -50,
+    50
+   ],
+   "size": [
+    50,
+    50
+   ],
+   "height_m": 72,
+   "entrance": [
+    -50,
+    75
+   ],
+   "faces_road": "A"
+  },
+  {
+   "building_id": "B2",
+   "name": "Building 2",
+   "center": [
+    50,
+    50
+   ],
+   "size": [
+    50,
+    50
+   ],
+   "height_m": 60,
+   "entrance": [
+    75,
+    50
+   ],
+   "faces_road": "B"
+  },
+  {
+   "building_id": "B3",
+   "name": "Building 3",
+   "center": [
+    50,
+    -50
+   ],
+   "size": [
+    50,
+    50
+   ],
+   "height_m": 78,
+   "entrance": [
+    50,
+    -75
+   ],
+   "faces_road": "C"
+  },
+  {
+   "building_id": "B4",
+   "name": "Building 4",
+   "center": [
+    -50,
+    -50
+   ],
+   "size": [
+    50,
+    50
+   ],
+   "height_m": 66,
+   "entrance": [
+    -75,
+    -50
+   ],
+   "faces_road": "D"
+  }
+ ],
+ "entries": [
+  {
+   "entry_id": "E1",
+   "name": "North-west entry",
+   "corner": [
+    -110,
+    110
+   ],
+   "first_road": "A"
+  },
+  {
+   "entry_id": "E2",
+   "name": "South-east entry",
+   "corner": [
+    110,
+    -110
+   ],
+   "first_road": "C"
+  }
+ ],
+ "exits": [
+  {
+   "exit_id": "X1",
+   "corner": [
+    -110,
+    110
+   ],
+   "after_road": "D"
+  },
+  {
+   "exit_id": "X2",
+   "corner": [
+    110,
+    -110
+   ],
+   "after_road": "B"
+  }
+ ],
+ "fallback_facilities": [
+  {
+   "facility_id": "G-example",
+   "name": "Example Garage G",
+   "status": "listed facility (example) - availability NOT verified, no reservation, no visitor eligibility assumed",
+   "approx_walk_m": 450
+  }
+ ],
+ "walk_m": {
+  "B1": {
+   "A-in": 32,
+   "A-out": 52,
+   "B-in": 160,
+   "B-out": 177,
+   "C-in": 182,
+   "C-out": 205,
+   "D-in": 60,
+   "D-out": 78
+  },
+  "B2": {
+   "A-in": 60,
+   "A-out": 78,
+   "B-in": 35,
+   "B-out": 57,
+   "C-in": 160,
+   "C-out": 179,
+   "D-in": 184,
+   "D-out": 205
+  },
+  "B3": {
+   "A-in": 182,
+   "A-out": 202,
+   "B-in": 60,
+   "B-out": 77,
+   "C-in": 32,
+   "C-out": 55,
+   "D-in": 160,
+   "D-out": 178
+  },
+  "B4": {
+   "A-in": 160,
+   "A-out": 178,
+   "B-in": 185,
+   "B-out": 207,
+   "C-in": 60,
+   "C-out": 79,
+   "D-in": 34,
+   "D-out": 55
+  }
+ },
+ "detour_s": {
+  "E1": {
+   "A-in": 0,
+   "A-out": 0,
+   "B-in": 40,
+   "B-out": 40,
+   "C-in": 80,
+   "C-out": 80,
+   "D-in": 120,
+   "D-out": 120
+  },
+  "E2": {
+   "A-in": 80,
+   "A-out": 80,
+   "B-in": 120,
+   "B-out": 120,
+   "C-in": 0,
+   "C-out": 0,
+   "D-in": 40,
+   "D-out": 40
+  }
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "A-in",
+     "road_id": "A",
+     "side": "inner",
+     "capacity": 16,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       -0.0007725,
+       0.0009432
+      ],
+      [
+       0.0007725,
+       0.0009432
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "A-out",
+     "road_id": "A",
+     "side": "outer",
+     "capacity": 20,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       -0.0008085,
+       0.0010331
+      ],
+      [
+       0.0008085,
+       0.0010331
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "B-in",
+     "road_id": "B",
+     "side": "inner",
+     "capacity": 14,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.0009432,
+       0.0007725
+      ],
+      [
+       0.0009432,
+       -0.0007725
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "B-out",
+     "road_id": "B",
+     "side": "outer",
+     "capacity": 18,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.0010331,
+       0.0008085
+      ],
+      [
+       0.0010331,
+       -0.0008085
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "C-in",
+     "road_id": "C",
+     "side": "inner",
+     "capacity": 16,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.0007725,
+       -0.0009432
+      ],
+      [
+       -0.0007725,
+       -0.0009432
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "C-out",
+     "road_id": "C",
+     "side": "outer",
+     "capacity": 12,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.0007186,
+       -0.0010331
+      ],
+      [
+       -0.0007186,
+       -0.0010331
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "D-in",
+     "road_id": "D",
+     "side": "inner",
+     "capacity": 15,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       -0.0009432,
+       -0.0007725
+      ],
+      [
+       -0.0009432,
+       0.0007725
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "segment_id": "D-out",
+     "road_id": "D",
+     "side": "outer",
+     "capacity": 19,
+     "geometry_version": "schematic-loop-v1",
+     "schematic": true
+    },
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       -0.0010331,
+       -0.0008085
+      ],
+      [
+       -0.0010331,
+       0.0008085
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

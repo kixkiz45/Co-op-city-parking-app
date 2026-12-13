@@ -1,0 +1,178 @@
+{
+ "scenario": "sim06-herding",
+ "label": "SYNTHETIC sensitivity sweep; illustrates herding, not real impact.",
+ "results": [
+  {
+   "policy": "none",
+   "adoption": 0.0,
+   "seeds": 5,
+   "mean_search_s": 63.98,
+   "mean_search_s_range": [
+    59.6,
+    72.6
+   ],
+   "gave_up_rate": 0.065,
+   "gave_up_rate_range": [
+    0.0235,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.7207,
+   "first_lap_park_rate_range": [
+    0.6176,
+    0.7925
+   ],
+   "top_target_share": null,
+   "top_target_share_range": null
+  },
+  {
+   "policy": "naive",
+   "adoption": 0.3,
+   "seeds": 5,
+   "mean_search_s": 62.2,
+   "mean_search_s_range": [
+    56.1,
+    67.2
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.7554,
+   "first_lap_park_rate_range": [
+    0.7041,
+    0.8353
+   ],
+   "top_target_share": 0.3692,
+   "top_target_share_range": [
+    0.278,
+    0.5
+   ]
+  },
+  {
+   "policy": "naive",
+   "adoption": 0.6,
+   "seeds": 5,
+   "mean_search_s": 70.48,
+   "mean_search_s_range": [
+    63.5,
+    77.3
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.7408,
+   "first_lap_park_rate_range": [
+    0.6842,
+    0.8353
+   ],
+   "top_target_share": 0.2214,
+   "top_target_share_range": [
+    0.197,
+    0.25
+   ]
+  },
+  {
+   "policy": "naive",
+   "adoption": 1.0,
+   "seeds": 5,
+   "mean_search_s": 83.18,
+   "mean_search_s_range": [
+    67.6,
+    95.9
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.6802,
+   "first_lap_park_rate_range": [
+    0.5579,
+    0.8824
+   ],
+   "top_target_share": 0.168,
+   "top_target_share_range": [
+    0.153,
+    0.206
+   ]
+  },
+  {
+   "policy": "spread",
+   "adoption": 0.3,
+   "seeds": 5,
+   "mean_search_s": 63.62,
+   "mean_search_s_range": [
+    58.9,
+    66.5
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.7403,
+   "first_lap_park_rate_range": [
+    0.6961,
+    0.8
+   ],
+   "top_target_share": 0.3806,
+   "top_target_share_range": [
+    0.278,
+    0.462
+   ]
+  },
+  {
+   "policy": "spread",
+   "adoption": 0.6,
+   "seeds": 5,
+   "mean_search_s": 72.82,
+   "mean_search_s_range": [
+    63.5,
+    81.0
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.7331,
+   "first_lap_park_rate_range": [
+    0.6737,
+    0.8353
+   ],
+   "top_target_share": 0.219,
+   "top_target_share_range": [
+    0.19,
+    0.267
+   ]
+  },
+  {
+   "policy": "spread",
+   "adoption": 1.0,
+   "seeds": 5,
+   "mean_search_s": 82.72,
+   "mean_search_s_range": [
+    71.3,
+    90.3
+   ],
+   "gave_up_rate": 0.0603,
+   "gave_up_rate_range": [
+    0.0,
+    0.1078
+   ],
+   "first_lap_park_rate": 0.6935,
+   "first_lap_park_rate_range": [
+    0.5895,
+    0.8
+   ],
+   "top_target_share": 0.1716,
+   "top_target_share_range": [
+    0.161,
+    0.181
+   ]
+  }
+ ]
+}
