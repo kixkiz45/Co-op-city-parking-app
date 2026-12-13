@@ -25,6 +25,7 @@ const OPEN = 0x2ee88a;
 const SEEKING = 0xff7a1a;
 const FOLLOW = 0xffd23f;
 const PREVIEW = 0xa46bff;
+const YOU = 0x3da5ff;
 
 export interface SceneUpdate {
   poses: Pose[] | null;
@@ -42,6 +43,9 @@ export interface SceneUpdate {
   openSlots?: Record<SegmentId, number[]> | null;
   /** What each street says, by road id, floating above it. */
   callouts?: Record<string, CurbCallout> | null;
+  /** Where the driver says they are, and the driving route from there to the recommended side. */
+  origin?: Vec2 | null;
+  route?: Vec2[] | null;
 }
 
 /** Local (x east, y north) -> three.js (x, y up, z south). */
@@ -102,6 +106,11 @@ export class LoopScene {
   private lastSelected: SegmentId | null | undefined = undefined;
   /** Inputs that change at most once a simulated second; when none moved, update() only moves cars. */
   private lastCurb: unknown[] = [];
+  /** When set, a tap on the ground reports a point (local metres) instead of selecting a curb. */
+  onPickPoint: ((p: Vec2) => void) | null = null;
+  private youPin!: THREE.Group;
+  private readonly routeLine = new THREE.Group();
+  private framedOrigin = "";
   /** Drawn pose per car, eased toward the simulated pose so corners and park-ins turn instead of snapping. */
   private drawn = new Map<string, { x: number; y: number; h: number }>();
   private lastCarsAt = 0;
@@ -218,7 +227,9 @@ export class LoopScene {
     this.scene.add(this.followRing);
 
     this.bestPin = this.makePin(PREVIEW);
-    this.scene.add(this.bestPin);
+    this.youPin = this.makePin(YOU);
+    this.youPin.visible = false;
+    this.scene.add(this.bestPin, this.youPin, this.routeLine);
 
     // Open curb spaces: a glowing painted stall with a light beam over it.
     const padMat = new THREE.MeshBasicMaterial({ map: openPadTexture(), transparent: true, depthWrite: false, toneMapped: false });
@@ -634,6 +645,11 @@ export class LoopScene {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
+    if (this.onPickPoint) {
+      const hit = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      if (hit) this.onPickPoint([Math.round(hit.x * 10) / 10, Math.round(-hit.z * 10) / 10]);
+      return;
+    }
     const targets = [...[...this.curbs.values()].flatMap((c) => [c.lane, c.edge]), ...[...this.meters.values()].filter((m) => m.visible)];
     const seg = this.raycaster.intersectObjects(targets)[0]?.object.userData.segment as SegmentId | undefined;
     if (seg) this.onPick(seg);
@@ -758,7 +774,7 @@ export class LoopScene {
     // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
     if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
     this.lastSelected = u.selected;
-    const curb = [u.curbColors, u.openSlots, u.callouts, u.meters, u.selected, u.highlight, u.destination];
+    const curb = [u.curbColors, u.openSlots, u.callouts, u.meters, u.selected, u.highlight, u.destination, u.origin, u.route];
     if (curb.some((v, i) => v !== this.lastCurb[i])) {
       this.lastCurb = curb;
       this.updateCurbs(u);
@@ -808,6 +824,47 @@ export class LoopScene {
     }
     this.updateOpenSpaces(u);
     this.updateCallouts(u);
+    this.updateRoute(u);
+  }
+
+  private updateRoute(u: SceneUpdate) {
+    this.youPin.visible = !!u.origin;
+    if (u.origin) this.youPin.position.set(u.origin[0], 0, -u.origin[1]);
+    this.youPin.scale.setScalar(2.2);
+    this.host.dataset.origin = u.origin ? u.origin.join(",") : "";
+    for (const c of this.routeLine.children) (c as THREE.Mesh).geometry.dispose();
+    this.routeLine.clear();
+    const pts = u.route ?? [];
+    if (pts.length < 2) return;
+    const mat = new THREE.MeshBasicMaterial({ color: YOU, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.1) continue;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len + 1.5, 0.3, 3), mat);
+      m.position.set((a[0] + b[0]) / 2, 0.45, -(a[1] + b[1]) / 2);
+      m.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      m.renderOrder = 5;
+      m.raycast = () => {};
+      this.routeLine.add(m);
+    }
+    this.host.dataset.routePoints = String(pts.length);
+    // A new starting point: frame the whole trip once, from where you are to the curb.
+    const key = u.origin ? u.origin.join(",") : "";
+    if (key && key !== this.framedOrigin) this.frameTrip([u.origin!, ...pts]);
+    this.framedOrigin = key;
+  }
+
+  private frameTrip(pts: readonly Vec2[]) {
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const mid: Vec2 = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 120);
+    const portrait = this.host.clientWidth < this.host.clientHeight * 0.95;
+    // Higher than the overview so the whole route reads like a map.
+    const dir = new THREE.Vector3(-60, 260, 150).normalize().multiplyScalar(span * (portrait ? 1.7 : 1.25) + 60);
+    this.moveCamera(v3(mid, 0).add(dir), v3(mid, 0), !this.reducedMotion);
   }
 
   private updateAmbient(t: number) {

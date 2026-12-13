@@ -19,6 +19,10 @@ interface Props {
   ghost?: { points: Vec2[]; at: Vec2; heading: number } | null;
   ghostLabel?: string;
   followed?: string | null;
+  origin?: Vec2 | null;
+  route?: Vec2[] | null;
+  /** While set, a click on the map reports where (local metres) instead of selecting a side. */
+  onPickPoint?: ((p: Vec2) => void) | null;
 }
 
 const P = ([x, y]: Vec2) => `${x.toFixed(1)},${(-y).toFixed(1)}`;
@@ -42,14 +46,18 @@ function sideStyle(mode: Mode, plan: ArrivalPlan, snap: Snapshot, seg: SegmentId
 }
 
 /** 2D schematic: a complete equivalent of the 3D view for every decision (VIS-07). */
-function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
+function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed, origin, route, onPickPoint }: Props) {
   const g = geo.g;
   const best = plan.best?.segment;
   const corners = g.roads.map((r) => r.start);
   const xs = corners.map((c) => c[0]);
   const ys = corners.map((c) => c[1]);
   const pad = 45;
-  const box = { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
+  // Widen the view to take in where you are and your route, when they lie outside the loop.
+  const extra = [...(origin ? [origin] : []), ...(route ?? [])];
+  const ex = extra.map((p) => p[0]);
+  const ey = extra.map((p) => p[1]);
+  const box = { x0: Math.min(...xs, ...ex) - pad, x1: Math.max(...xs, ...ex) + pad, y0: Math.min(...ys, ...ey) - pad, y1: Math.max(...ys, ...ey) + pad };
   const inBox = (p: Vec2) => p[0] > box.x0 - 30 && p[0] < box.x1 + 30 && p[1] > box.y0 - 30 && p[1] < box.y1 + 30;
   const loopPts = corners.map(P).join(" ");
   const centre: Vec2 = [xs.reduce((a, b) => a + b) / 4, ys.reduce((a, b) => a + b) / 4];
@@ -59,6 +67,17 @@ function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, 
         <ModeLabel mode={mode} detail={mode === "simulation" ? `snapshot v${snapshot.version}` : undefined} /> Einstein Loop from OpenStreetMap; curb spaces are assumptions.
       </figcaption>
       <svg
+        className={onPickPoint ? "picking" : undefined}
+        onClick={
+          onPickPoint
+            ? (e) => {
+                const m = e.currentTarget.getScreenCTM();
+                if (!m) return;
+                const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+                onPickPoint([Math.round(pt.x * 10) / 10, Math.round(-pt.y * 10) / 10]);
+              }
+            : undefined
+        }
         viewBox={`${box.x0} ${-box.y1} ${box.x1 - box.x0} ${box.y1 - box.y0}`}
         role="group"
         aria-label={`Map of the Einstein Loop: ${g.roads.map((r) => r.name).join(", ")}`}
@@ -116,7 +135,7 @@ function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, 
               tabIndex={0}
               aria-pressed={selected === seg}
               aria-label={`${segmentName(seg)}: ${st.label}`}
-              onClick={() => onSelect(seg)}
+              onClick={() => !onPickPoint && onSelect(seg)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -136,6 +155,13 @@ function Schematic2DView({ geo, site, mode, plan, snapshot, selected, onSelect, 
             <polyline points={ghost.points.map(P).join(" ")} />
             <rect x={ghost.at[0] - 3.5} y={-ghost.at[1] - 3.5} width={7} height={7} rx={1.5} />
             <text x={ghost.at[0]} y={-ghost.at[1] - 8} textAnchor="middle">Preview {ghostLabel}</text>
+          </g>
+        ) : null}
+        {route && route.length > 1 ? <polyline className="you-route" points={route.map(P).join(" ")} data-testid="route-2d" /> : null}
+        {origin ? (
+          <g className="you" data-testid="origin-2d">
+            <circle cx={origin[0]} cy={-origin[1]} r={6} />
+            <text x={origin[0]} y={-origin[1] - 10} textAnchor="middle">You</text>
           </g>
         ) : null}
         {g.roads.map((r) => {

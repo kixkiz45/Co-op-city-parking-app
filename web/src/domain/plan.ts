@@ -11,6 +11,8 @@ import { clockTime } from "./time";
 
 export const WALK_WEIGHT_PER_M = 1 / 1000; // 0.1 probability per 100 m of walking
 export const DETOUR_WEIGHT_PER_S = 1 / 2000; // 0.02 per 40 s road of extra driving
+/** From a known starting point every second counts: someone else may take the space first. */
+export const DRIVE_WEIGHT_PER_S = 1 / 600; // 0.1 per minute of driving
 export const NEAR_TIE = 0.05;
 export const COMPARISON_MIN = [0, 15, 30, 60] as const;
 
@@ -20,6 +22,11 @@ export interface PlanInput {
   building: BuildingId;
   walkToleranceM: number;
   entry: EntryId;
+  /**
+   * Seconds of driving from where the driver is now to each side (null: no legal route). When set,
+   * each side is forecast for the moment you could actually reach it, and drive time weighs heavily.
+   */
+  driveS?: Partial<Record<SegmentId, number | null>>;
 }
 
 export interface ObservedView {
@@ -33,6 +40,10 @@ export interface SideAssessment {
   segment: SegmentId;
   walkM: number;
   detourS: number;
+  /** Seconds of driving from the driver's starting point, when one is known; null if unreachable. */
+  driveS?: number | null;
+  /** When the driver could reach this side (the forecast's target). */
+  reachT: number;
   withinWalk: boolean;
   observed: ObservedView;
   forecast: Forecast;
@@ -87,12 +98,15 @@ function assess(ctx: PlanContext, ing: IngestResult, input: PlanInput, targetT: 
   return SEGMENT_IDS.map((segment) => {
     const latest = ing.latest[segment];
     const status = observedStatus(latest, input.asOf);
-    const f = forecast(segment, input.asOf, targetT, latest, ctx.baseline, ctx.fixture.clock.day_type);
+    const driveS = input.driveS ? input.driveS[segment] ?? null : undefined;
+    const reachT = driveS != null ? targetT + Math.round(driveS) : targetT;
+    const f = forecast(segment, input.asOf, reachT, latest, ctx.baseline, ctx.fixture.clock.day_type);
     const walkM = ctx.geometry.walk_m[input.building][segment];
     const detourS = ctx.geometry.detour_s[input.entry][segment];
-    const withinWalk = walkM <= input.walkToleranceM;
+    const withinWalk = walkM <= input.walkToleranceM && driveS !== null;
+    const travelPenalty = driveS != null ? driveS * DRIVE_WEIGHT_PER_S : detourS * DETOUR_WEIGHT_PER_S;
     return {
-      segment, walkM, detourS, withinWalk,
+      segment, walkM, detourS, driveS, reachT, withinWalk,
       observed: {
         status,
         gaps: status === "free" || status === "full" || status === "stale" ? latest?.usable_gap_count ?? null : null,
@@ -101,7 +115,7 @@ function assess(ctx: PlanContext, ing: IngestResult, input: PlanInput, targetT: 
       },
       forecast: f,
       band: band(f.p),
-      score: f.p === null ? null : f.p - walkM * WALK_WEIGHT_PER_M - detourS * DETOUR_WEIGHT_PER_S,
+      score: f.p === null || driveS === null ? null : f.p - walkM * WALK_WEIGHT_PER_M - travelPenalty,
     };
   });
 }
