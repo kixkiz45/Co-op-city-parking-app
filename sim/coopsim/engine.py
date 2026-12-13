@@ -93,6 +93,7 @@ class Simulator:
         self._follower_rr = 0
         self.disruption_records: list[dict] = []
         self.rules = DayRules(loop.curb_rules, cfg)
+        self.homes = sorted(b for b, rec in loop.buildings.items() if rec.get("home")) or sorted(loop.buildings)
         self.rng_rules = random.Random(f"{seed}:rules")
 
     # --- scheduling ---------------------------------------------------------------------
@@ -123,9 +124,16 @@ class Simulator:
         return times
 
     def _choose_entry(self, rng: random.Random, building: str | None) -> str:
-        preferred = self.cfg["entry_by_building"].get(building or "", "E1")
-        other = "E2" if preferred == "E1" else "E1"
-        return preferred if rng.random() < self.cfg["entry_preference_share"] else other
+        # Drivers come in at the corner nearest home: the parkway for the west side, the north
+        # corner for Loop North and East, and the side streets for the towers south of Loop South.
+        faces = self.loop.buildings[building]["faces_road"] if building else "A"
+        default = {"B": "E2", "C": "E2", "D": "E3"}.get(faces, "E1")
+        preferred = self.cfg["entry_by_building"].get(building or "", default)
+        if preferred not in self.loop.entries:
+            preferred = "E1"
+        if rng.random() < self.cfg["entry_preference_share"]:
+            return preferred
+        return rng.choice(sorted(e for e in self.loop.entries if e != preferred))
 
     def build_population(self):
         rng = self.rng_arrivals
@@ -201,7 +209,9 @@ class Simulator:
                 self.at(v.enter_t, 2, lambda t, v=v: self._enter(t, v))
 
     def _resident_draft(self, rng: random.Random, name: str, t: int, p: dict) -> dict:
-        building = rng.choice(sorted(self.loop.buildings))
+        # Residents head home to a tower; visitors and shoppers may be bound for the shops or the school too.
+        pool = self.homes if name.startswith("resident") else sorted(self.loop.buildings)
+        building = rng.choice(pool)
         lo, hi = p["walk_tolerance_m"]
         draft = {"t": t, "profile": name, "building": building, "tol": rng.randint(lo, hi), "max_roads": p["max_roads"]}
         if "dwell_min" in p:
