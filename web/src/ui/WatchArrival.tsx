@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ExampleCar } from "../domain/arrival";
 import type { VehicleView } from "../domain/replay";
 import { buildingName, segmentName } from "../domain/labels";
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** VIS-04: follow one simulated car near your ETA. It can fail; the demo is not rigged to win. */
-export function WatchArrival({ car, live, t, startUtc, building, onWatch, onStop, watching }: Props) {
+function WatchArrivalView({ car, live, t, startUtc, building, onWatch, onStop, watching }: Props) {
   const done = car && car.outcome.kind !== "unfinished" && t >= car.outcome.t;
   return (
     <section className="card watch" aria-labelledby="watch-title" data-testid="watch-arrival">
@@ -58,3 +59,6 @@ export function WatchArrival({ car, live, t, startUtc, building, onWatch, onStop
     </section>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const WatchArrival = memo(WatchArrivalView);

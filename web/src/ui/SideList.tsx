@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { SegmentId } from "../contract/types";
 import type { ArrivalPlan } from "../domain/plan";
 import type { Snapshot } from "../domain/replay";
@@ -15,7 +16,7 @@ interface Props {
 }
 
 /** VIS-07: the list carries every decision the map shows. */
-export function SideList({ plan, snapshot, startUtc, selected, onSelect }: Props) {
+function SideListView({ plan, snapshot, startUtc, selected, onSelect }: Props) {
   const rank = new Map(plan.ranked.map((s, i) => [s.segment, i + 1]));
   return (
     <section className="card" aria-labelledby="sides-title">
@@ -66,3 +67,6 @@ export function SideList({ plan, snapshot, startUtc, selected, onSelect }: Props
     </section>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const SideList = memo(SideListView);

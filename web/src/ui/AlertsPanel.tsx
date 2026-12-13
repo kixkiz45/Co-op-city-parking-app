@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, memo } from "react";
 import { alertLog, type AlertEntry, type AlertOutcome, type AlertSubscription } from "../domain/alerts";
 import type { ArrivalPlan, PlanContext } from "../domain/plan";
 import { buildingName, segmentName } from "../domain/labels";
@@ -23,7 +23,7 @@ interface Props {
 }
 
 /** In-app mock alerts. No SMS, push, email or network request exists in this code path. */
-export function AlertsPanel({ ctx, plan, asOf, startUtc, sub, onChange }: Props) {
+function AlertsPanelView({ ctx, plan, asOf, startUtc, sub, onChange }: Props) {
   const cache = useRef(new Map());
   const key = sub ? JSON.stringify(sub) : "";
   const cacheKey = useRef("");
@@ -99,3 +99,6 @@ export function AlertsPanel({ ctx, plan, asOf, startUtc, sub, onChange }: Props)
     </section>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const AlertsPanel = memo(AlertsPanelView);

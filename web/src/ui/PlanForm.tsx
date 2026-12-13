@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { BuildingId, EntryId } from "../contract/types";
 import { BUILDING_IDS } from "../contract/types";
 import { buildingName } from "../domain/labels";
@@ -20,7 +21,7 @@ interface Props {
 
 const PRESETS = [0, 15, 30, 60];
 
-export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
+function PlanFormView({ value, onChange, asOf, startUtc, duration }: Props) {
   const set = (patch: Partial<PlanSettings>) => onChange({ ...value, ...patch });
   const arrival = asOf + value.etaMin * 60;
   const maxMin = Math.max(0, Math.floor((duration - asOf) / 60) - 1);
@@ -94,3 +95,6 @@ export function PlanForm({ value, onChange, asOf, startUtc, duration }: Props) {
     </form>
   );
 }
+
+/** Memoized: re-renders only when its inputs change, not on every animation frame. */
+export const PlanForm = memo(PlanFormView);
