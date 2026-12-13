@@ -6,12 +6,11 @@ export type Namespace = "synthetic" | "external_historical" | "local_observed";
 export type Mode = "simulation" | "last_observed" | "arrival_forecast";
 export type SegmentId = "A-in" | "A-out" | "B-in" | "B-out" | "C-in" | "C-out" | "D-in" | "D-out";
 export type RoadId = "A" | "B" | "C" | "D";
-export type BuildingId = "B1" | "B2" | "B3" | "B4";
-export type EntryId = "E1" | "E2";
+export type BuildingId = `B${number}`;
+export type EntryId = "E1" | "E2" | "E3";
 export type Side = "inner" | "outer";
 
 export const SEGMENT_IDS: readonly SegmentId[] = ["A-in", "A-out", "B-in", "B-out", "C-in", "C-out", "D-in", "D-out"];
-export const BUILDING_IDS: readonly BuildingId[] = ["B1", "B2", "B3", "B4"];
 
 export type EventType =
   | "enter" | "seek" | "park" | "reroute" | "depart" | "exit"
@@ -136,7 +135,7 @@ export interface GeometryFixture {
   circulation: string;
   roads: { road_id: RoadId; name: string; start: [number, number]; end: [number, number]; travel_s: number }[];
   segments: GeometrySegment[];
-  buildings: { building_id: BuildingId; name: string; center: [number, number]; size: [number, number]; height_m: number; entrance: [number, number]; faces_road: RoadId }[];
+  buildings: { building_id: BuildingId; name: string; center: [number, number]; size: [number, number]; height_m: number; entrance: [number, number]; faces_road: RoadId; home?: boolean }[];
   entries: { entry_id: EntryId; name: string; corner: [number, number]; first_road: RoadId }[];
   exits: { exit_id: "X1" | "X2"; corner: [number, number]; after_road: RoadId }[];
   fallback_facilities: { facility_id: string; name: string; status: string; approx_walk_m: number }[];

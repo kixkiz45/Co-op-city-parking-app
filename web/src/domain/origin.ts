@@ -41,8 +41,7 @@ export function landmarks(site: Pick<SiteFixture, "roads" | "areas" | "bus_stops
     .filter((c) => c[0] < -150)
     .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0];
   add("Bay Plaza parking lot", lot);
-  add("North tower", building("North tower"));
-  add("East tower", building("East tower"));
+  for (const b of geometry.buildings) if (b.home) add(b.name, b.entrance);
   for (const street of ["Erdman Place", "Elgar Place", "Erskine Place", "Hunter Avenue"]) add(street, streetMiddle(site, street));
   return out;
 }

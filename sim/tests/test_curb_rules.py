@@ -100,3 +100,22 @@ def test_shoppers_keep_loop_south_meters_busy_in_the_day(days):
     on_loop_south = [e for e in shopper_parks if e["segment_id"] == "D-in"]
     assert len(shopper_parks) > 60
     assert len(on_loop_south) > len(shopper_parks) / 3
+
+
+def test_every_tower_in_the_section_is_a_home_and_loop_south_fills_at_night(days):
+    loop = Loop.load()
+    homes = [b for b, rec in loop.buildings.items() if rec.get("home")]
+    assert len(homes) == 10
+    sim = days["sim01-normal-weekday"]
+    homes_seen = {e.get("building_id") for e in sim.events if e["type"] == "enter" and e.get("profile") == "resident_evening"}
+    assert homes_seen <= set(homes) and len(homes_seen) >= 8
+    night = occupancy(sim, 23 * 3600)
+    assert night["D-out"] >= sim.curbs["D-out"].capacity_nominal - 2
+
+
+def test_towers_south_of_loop_south_drive_in_from_the_side_streets(days):
+    sim = days["sim01-normal-weekday"]
+    loop = Loop.load()
+    south = {b for b, rec in loop.buildings.items() if rec.get("home") and rec["faces_road"] == "D"}
+    entries = [e["entry_id"] for e in sim.events if e["type"] == "enter" and e.get("building_id") in south]
+    assert entries.count("E3") > len(entries) / 2

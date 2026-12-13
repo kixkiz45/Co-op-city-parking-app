@@ -133,6 +133,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
 
   // Where the driver is: drive time from there to every side, over the real street network.
   const graph = useMemo(() => buildRoadGraph(data.site), [data.site]);
+  const buildingIds = useMemo(() => data.geometry.buildings.map((b) => b.building_id), [data.geometry]);
   const places = useMemo(() => findLandmarks(data.site, data.geometry), [data.site, data.geometry]);
   const curbPoints = useMemo(() => SEGMENT_IDS.map((s) => geo.midpoint(s)), [geo]);
   const [origin, setOrigin] = useState<Origin | null>(null);
@@ -311,7 +312,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           startUtc={start}
           onShow={showOnMap}
         />
-        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
+        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
         <Comparisons plan={plan} startUtc={start} />
         <WatchArrival
           car={exampleCar}

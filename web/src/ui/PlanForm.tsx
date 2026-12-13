@@ -1,6 +1,5 @@
 import { memo } from "react";
 import type { BuildingId, EntryId } from "../contract/types";
-import { BUILDING_IDS } from "../contract/types";
 import { buildingName } from "../domain/labels";
 import { clockTime, tToLocalHHMM } from "../domain/time";
 
@@ -17,11 +16,14 @@ interface Props {
   asOf: number;
   startUtc: string;
   duration: number;
+  /** Every destination on the map: the shops, the school and each tower. */
+  buildings: readonly BuildingId[];
 }
 
 const PRESETS = [0, 15, 30, 60];
+const ENTRY_LABEL: Record<EntryId, string> = { E1: "From the parkway", E2: "From the north corner", E3: "From the side streets (south-east)" };
 
-function PlanFormView({ value, onChange, asOf, startUtc, duration }: Props) {
+function PlanFormView({ value, onChange, asOf, startUtc, duration, buildings }: Props) {
   const set = (patch: Partial<PlanSettings>) => onChange({ ...value, ...patch });
   const arrival = asOf + value.etaMin * 60;
   const maxMin = Math.max(0, Math.floor((duration - asOf) / 60) - 1);
@@ -30,14 +32,16 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration }: Props) {
       <h2>Your trip</h2>
       <fieldset>
         <legend>Destination</legend>
-        <div className="chips seg" role="radiogroup" aria-label="Building">
-          {BUILDING_IDS.map((b) => (
-            <label key={b} className={`chip ${value.building === b ? "on" : ""}`}>
-              <input type="radio" name="building" value={b} checked={value.building === b} onChange={() => set({ building: b })} />
-              {buildingName(b)}
-            </label>
-          ))}
-        </div>
+        <label className="inline">
+          <span className="sr-only">Building</span>
+          <select aria-label="Building" value={value.building} onChange={(e) => set({ building: e.target.value as BuildingId })} data-testid="building">
+            {buildings.map((b) => (
+              <option key={b} value={b}>
+                {buildingName(b)}
+              </option>
+            ))}
+          </select>
+        </label>
       </fieldset>
       <fieldset>
         <legend>Arriving</legend>
@@ -84,10 +88,10 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration }: Props) {
       <fieldset>
         <legend>Approach</legend>
         <div className="chips seg" role="radiogroup" aria-label="Entry">
-          {(["E1", "E2"] as const).map((e) => (
+          {(["E1", "E2", "E3"] as const).map((e) => (
             <label key={e} className={`chip ${value.entry === e ? "on" : ""}`}>
               <input type="radio" name="entry" value={e} checked={value.entry === e} onChange={() => set({ entry: e })} />
-              {e === "E1" ? "North-west entry" : "South-east entry"}
+              {ENTRY_LABEL[e]}
             </label>
           ))}
         </div>

@@ -104,7 +104,7 @@ function assess(ctx: PlanContext, ing: IngestResult, input: PlanInput, targetT: 
     const driveS = input.driveS ? input.driveS[segment] ?? null : undefined;
     const reachT = driveS != null ? targetT + Math.round(driveS) : targetT;
     const f = forecast(segment, input.asOf, reachT, latest, ctx.baseline, ctx.fixture.clock.day_type);
-    const walkM = ctx.geometry.walk_m[input.building][segment];
+    const walkM = ctx.geometry.walk_m[input.building]?.[segment] ?? Infinity;
     const detourS = ctx.geometry.detour_s[input.entry][segment];
     const rules = ctx.geometry.segments?.find((s) => s.segment_id === segment)?.curb_rules?.rules ?? [];
     const closing = rules.length ? blockingNow(rules, momentOf(ctx.fixture.clock.start_utc, reachT))[0] : undefined;

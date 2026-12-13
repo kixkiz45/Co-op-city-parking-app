@@ -437,7 +437,8 @@
     35.0
    ],
    "faces_road": "B",
-   "osm_way": 282177043
+   "osm_way": 282177043,
+   "home": false
   },
   {
    "building_id": "B2",
@@ -456,7 +457,8 @@
     -28.1
    ],
    "faces_road": "D",
-   "osm_way": 282176049
+   "osm_way": 282176049,
+   "home": false
   },
   {
    "building_id": "B3",
@@ -475,7 +477,8 @@
     -69.9
    ],
    "faces_road": "C",
-   "osm_way": 282177050
+   "osm_way": 282177050,
+   "home": true
   },
   {
    "building_id": "B4",
@@ -494,7 +497,168 @@
     60.0
    ],
    "faces_road": "B",
-   "osm_way": 282177089
+   "osm_way": 282177089,
+   "home": true
+  },
+  {
+   "building_id": "B5",
+   "name": "Elgar Place tower (west)",
+   "center": [
+    42.7,
+    -159.4
+   ],
+   "size": [
+    59.1,
+    61.8
+   ],
+   "height_m": 87.1,
+   "entrance": [
+    50.4,
+    -128.7
+   ],
+   "faces_road": "D",
+   "osm_way": 282176931,
+   "home": true
+  },
+  {
+   "building_id": "B6",
+   "name": "Bay Plaza Drive tower",
+   "center": [
+    33.8,
+    162.0
+   ],
+   "size": [
+    71.3,
+    112.0
+   ],
+   "height_m": 64.1,
+   "entrance": [
+    5.8,
+    106.7
+   ],
+   "faces_road": "B",
+   "osm_way": 282177098,
+   "home": true
+  },
+  {
+   "building_id": "B7",
+   "name": "Erdman Place tower",
+   "center": [
+    -76.1,
+    -162.7
+   ],
+   "size": [
+    93.8,
+    75.4
+   ],
+   "height_m": 68.9,
+   "entrance": [
+    -31.2,
+    -163.7
+   ],
+   "faces_road": "D",
+   "osm_way": 282176995,
+   "home": true
+  },
+  {
+   "building_id": "B8",
+   "name": "Elgar Place tower (east)",
+   "center": [
+    148.6,
+    -173.1
+   ],
+   "size": [
+    62.0,
+    59.4
+   ],
+   "height_m": 88.1,
+   "entrance": [
+    125.4,
+    -150.7
+   ],
+   "faces_road": "C",
+   "osm_way": 282176950,
+   "home": true
+  },
+  {
+   "building_id": "B9",
+   "name": "Bartow Avenue tower",
+   "center": [
+    152.9,
+    176.3
+   ],
+   "size": [
+    93.3,
+    74.4
+   ],
+   "height_m": 70.0,
+   "entrance": [
+    108.8,
+    177.7
+   ],
+   "faces_road": "B",
+   "osm_way": 282177099,
+   "home": true
+  },
+  {
+   "building_id": "B10",
+   "name": "Boller Avenue tower",
+   "center": [
+    -195.0,
+    -178.2
+   ],
+   "size": [
+    71.3,
+    112.8
+   ],
+   "height_m": 64.5,
+   "entrance": [
+    -163.2,
+    -123.9
+   ],
+   "faces_road": "D",
+   "osm_way": 282176994,
+   "home": true
+  },
+  {
+   "building_id": "B11",
+   "name": "Hunter Avenue tower",
+   "center": [
+    -122.9,
+    -278.3
+   ],
+   "size": [
+    94.1,
+    75.3
+   ],
+   "height_m": 68.7,
+   "entrance": [
+    -78.3,
+    -280.8
+   ],
+   "faces_road": "D",
+   "osm_way": 282175537,
+   "home": true
+  },
+  {
+   "building_id": "B12",
+   "name": "Erskine Place tower",
+   "center": [
+    104.1,
+    -350.7
+   ],
+   "size": [
+    111.4,
+    74.7
+   ],
+   "height_m": 63.9,
+   "entrance": [
+    146.4,
+    -304.5
+   ],
+   "faces_road": "C",
+   "osm_way": 284825124,
+   "home": true
   }
  ],
  "entries": [
@@ -515,6 +679,15 @@
     97.07
    ],
    "first_road": "B"
+  },
+  {
+   "entry_id": "E3",
+   "name": "South-east corner (from the Section 5 side streets)",
+   "corner": [
+    51.42,
+    -98.99
+   ],
+   "first_road": "D"
   }
  ],
  "exits": [
@@ -583,6 +756,86 @@
    "C-out": 111,
    "D-in": 166,
    "D-out": 190
+  },
+  "B5": {
+   "A-in": 243,
+   "A-out": 267,
+   "B-in": 177,
+   "B-out": 200,
+   "C-in": 70,
+   "C-out": 52,
+   "D-in": 65,
+   "D-out": 45
+  },
+  "B6": {
+   "A-in": 77,
+   "A-out": 96,
+   "B-in": 59,
+   "B-out": 35,
+   "C-in": 173,
+   "C-out": 196,
+   "D-in": 183,
+   "D-out": 207
+  },
+  "B7": {
+   "A-in": 220,
+   "A-out": 242,
+   "B-in": 257,
+   "B-out": 281,
+   "C-in": 144,
+   "C-out": 158,
+   "D-in": 134,
+   "D-out": 110
+  },
+  "B8": {
+   "A-in": 330,
+   "A-out": 354,
+   "B-in": 200,
+   "B-out": 220,
+   "C-in": 130,
+   "C-out": 106,
+   "D-in": 142,
+   "D-out": 129
+  },
+  "B9": {
+   "A-in": 226,
+   "A-out": 243,
+   "B-in": 194,
+   "B-out": 170,
+   "C-in": 219,
+   "C-out": 235,
+   "D-in": 318,
+   "D-out": 342
+  },
+  "B10": {
+   "A-in": 172,
+   "A-out": 186,
+   "B-in": 294,
+   "B-out": 318,
+   "C-in": 268,
+   "C-out": 288,
+   "D-in": 170,
+   "D-out": 146
+  },
+  "B11": {
+   "A-in": 345,
+   "A-out": 364,
+   "B-in": 407,
+   "B-out": 431,
+   "C-in": 289,
+   "C-out": 300,
+   "D-in": 284,
+   "D-out": 260
+  },
+  "B12": {
+   "A-in": 476,
+   "A-out": 499,
+   "B-in": 386,
+   "B-out": 406,
+   "C-in": 301,
+   "C-out": 279,
+   "D-in": 304,
+   "D-out": 286
   }
  },
  "detour_s": {
@@ -605,6 +858,16 @@
    "C-out": 33,
    "D-in": 55,
    "D-out": 55
+  },
+  "E3": {
+   "A-in": 35,
+   "A-out": 35,
+   "B-in": 57,
+   "B-out": 57,
+   "C-in": 90,
+   "C-out": 90,
+   "D-in": 0,
+   "D-out": 0
   }
  },
  "geojson": {
