@@ -5,9 +5,9 @@
 ## How to reproduce
 
 ```bash
-cd sim && pip install pytest jsonschema && python -m pytest -q   # 84 passed
-cd web && npm ci && npx tsc -b && npm test                          # 66 passed
-cd web && npm run build && npm run e2e                              # 17/17 browser journeys passed
+cd sim && pip install pytest jsonschema && python -m pytest -q   # 85 passed
+cd web && npm ci && npx tsc -b && npm test                          # 75 passed
+cd web && npm run build && npm run e2e                              # 21/21 browser journeys passed
 ```
 
 `npm run e2e` drives a real Chrome through `playwright-core` (no browser download). Set `CHROME_PATH` if Chrome is not at `/usr/bin/google-chrome`. Results are written to [`reports/e2e-results.md`](reports/e2e-results.md).
@@ -16,9 +16,9 @@ cd web && npm run build && npm run e2e                              # 17/17 brow
 
 | Suite | Count | Result | Where |
 | --- | --- | --- | --- |
-| Python unit + contract (`sim/tests`) | 84 | pass | determinism, invariants, ingest, forecast, schema |
-| TypeScript unit + contract (`web/tests`) | 66 | pass | digest parity, golden cases, replay, plan, motion, arrival, alerts, DST |
-| Browser end-to-end (`web/e2e/run.mjs`) | 17 | pass | phone 375×740 and desktop 1280×900 |
+| Python unit + contract (`sim/tests`) | 85 | pass | determinism, invariants, ingest, forecast, schema |
+| TypeScript unit + contract (`web/tests`) | 75 | pass | digest parity, golden cases, replay, plan, motion, arrival, alerts, DST, street cards and open spaces, background traffic |
+| Browser end-to-end (`web/e2e/run.mjs`) | 21 | pass | phone 375×740 and desktop 1280×900 |
 | Synthetic held-out forecast eval | n/a | reported | [`reports/synthetic-eval.md`](reports/synthetic-eval.md) |
 | SIM-06 sensitivity sweep | n/a | reported | [`reports/sim06-sensitivity.md`](reports/sim06-sensitivity.md) |
 
@@ -57,7 +57,7 @@ cd web && npm run build && npm run e2e                              # 17/17 brow
 
 ## Known limits and failures
 
-- **3D was checked only with software WebGL (SwiftShader).** Frame rate on real mid-range phones has not been measured. If 3D struggles, the "3D view" checkbox and `?no3d=1` give the full 2D path.
+- **3D was checked only with software WebGL (SwiftShader).** Frame rate on real mid-range phones has not been measured. The scene lowers its own quality when frames are slow or there is no GPU. If 3D struggles, the "3D view" checkbox and `?no3d=1` give the full 2D path.
 - **Forecast numbers are synthetic.** The blend beats the B0 baseline at 15 and 30 minutes on held-out *synthetic* days. That shows the pipeline works, not that the model is accurate.
 - **SIM-06:** a naive shared recommendation increases simulated search time (64 s → 83 s at 100% adoption). The simple rotation policy did not fix it. The near-tie alternate in the UI is the current mitigation, and it has not been evaluated.
 - **Manual checks still needed:** VoiceOver/TalkBack pass, 200% text zoom, Windows high-contrast, a real phone over a mobile network.
@@ -65,7 +65,7 @@ cd web && npm run build && npm run e2e                              # 17/17 brow
 ## Manual check steps (for what automation doesn't cover)
 
 1. `cd web && npm run build && npx vite preview --host` and open the LAN URL on a phone.
-2. Confirm the plan card is above the map, then tap Building 2 → In 60 min. You should see "Try Road B…" and the now-vs-arrival card.
-3. Turn on the screen reader. Every curb in the list reads as "Road X, building/outer side", then its status word, then the forecast word.
+2. Confirm the live 3D map comes first, with a counter of open spaces and a card on each street. Then check the answer card says "Try Einstein Loop North, outside curb first" and press Show on map.
+3. Turn on the screen reader. Every curb in the list reads as "<street name>, inside curb" or "outside curb", then its status word, then the forecast word.
 4. Turn on Reduce Motion in OS settings and reload. Cars jump between events instead of gliding.
-5. Toggle "3D view" off. Every decision is still in the schematic and the list.
+5. Toggle "3D view" off. Every decision is still in the 2D map and the list.

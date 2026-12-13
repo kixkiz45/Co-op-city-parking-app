@@ -24,7 +24,7 @@ Useful URLs: `?scenario=sim03-loop-full` (or any scenario id) and `?no3d=1` (2D 
 
 ```bash
 cd sim && pip install pytest jsonschema && python -m pytest -q   # 85 Python tests
-cd web && npx tsc -b && npm test                                    # 69 TypeScript tests
+cd web && npx tsc -b && npm test                                    # 75 TypeScript tests
 cd web && npm run build && npm run e2e                              # 21 browser journeys (needs Chrome; set CHROME_PATH)
 ```
 
@@ -50,7 +50,7 @@ python -m coopsim digest       # event digests; same seed + version => same dige
 | `web/public/fixtures/` | Generated, committed fixtures the app loads (synthetic namespace only). |
 | `web/src/domain/` | TypeScript: replay/snapshots, ingest, forecast, arrival plan, motion projection, example car and ghost, mock alerts. Pure functions. |
 | `web/src/scene/` | Three.js scene (original low-poly primitives, no external assets). |
-| `web/src/ui/` | React UI: plan form, result, comparisons, side list, 2D schematic, playback, Watch my arrival, alert preview. |
+| `web/src/ui/` | React UI: live 3D map with open-space markers, street cards and counter, plan form, result, comparisons, side list, 2D map, playback, Watch my arrival, alert preview. |
 | `docs/` | [ADR 0001](docs/adr/0001-architecture.md), [implementation log](docs/IMPLEMENTATION_LOG.md), [test report](docs/TEST_REPORT.md), [demo script](docs/DEMO_SCRIPT.md), reports. |
 
 ## The place: what matches and what is assumed
