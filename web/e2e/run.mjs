@@ -75,8 +75,12 @@ async function journey(name, ids, opts, fn) {
       if (real.length) throw new Error(`console/page errors: ${real.slice(0, 2).join(" | ")}`);
     } catch (e) {
       ok = false;
-      detail = String(e.message ?? e).split("\n")[0];
-      await page.screenshot({ path: resolve(web, "test-results", `${name.replace(/\W+/g, "-")}-${vpName}.png`) }).catch(() => {});
+      const lines = String(e.message ?? e).split("\n");
+      detail = lines[0];
+      // The Playwright call log says what the locator was waiting for; keep it for CI triage.
+      if (lines.length > 1) console.log(lines.slice(1, 12).map((l) => `      ${l}`).join("\n"));
+      mkdirSync(resolve(web, "test-results"), { recursive: true });
+      await page.screenshot({ timeout: 10000, path: resolve(web, "test-results", `${name.replace(/\W+/g, "-")}-${vpName}.png`) }).catch((err) => console.log(`      screenshot failed: ${String(err).split("\n")[0]}`));
     }
     results.push({ name, ids, viewport: `${vpName} ${viewport.width}x${viewport.height}`, flags: Object.keys(opts).filter((k) => opts[k] === true), ok, ms: Date.now() - started, detail });
     console.log(`${ok ? "PASS" : "FAIL"}  ${name} [${vpName}] ${detail}`);
