@@ -14,6 +14,9 @@ interface Props {
   snapshot: Snapshot;
   selected: SegmentId | null;
   onSelect: (s: SegmentId) => void;
+  ghost?: { points: Vec2[]; at: Vec2; heading: number } | null;
+  ghostLabel?: string;
+  followed?: string | null;
 }
 
 const P = ([x, y]: Vec2) => `${x.toFixed(1)},${(-y).toFixed(1)}`;
@@ -37,7 +40,7 @@ function sideStyle(mode: Mode, plan: ArrivalPlan, snap: Snapshot, seg: SegmentId
 }
 
 /** 2D schematic: a complete equivalent of the 3D view for every decision (VIS-07). */
-export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect }: Props) {
+export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed }: Props) {
   const g = geo.g;
   const half = g.loop_half_size_m;
   const best = plan.best?.segment;
@@ -63,7 +66,8 @@ export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect }: P
           ? SEGMENT_IDS.flatMap((seg) =>
               [...snapshot.slots[seg].keys()].map((slot) => {
                 const [x, y] = geo.slotPoint(seg, slot);
-                return <rect key={`${seg}-${slot}`} x={x - 2} y={-y - 2} width={4} height={4} className="car-dot" />;
+                const vid = snapshot.slots[seg].get(slot);
+                return <rect key={`${seg}-${slot}`} x={x - 2} y={-y - 2} width={4} height={4} className={`car-dot ${vid === followed ? "followed" : ""}`} />;
               }),
             )
           : null}
@@ -94,6 +98,13 @@ export function Schematic2D({ geo, mode, plan, snapshot, selected, onSelect }: P
             </g>
           );
         })}
+        {ghost ? (
+          <g className="ghost" data-testid="ghost-2d">
+            <polyline points={ghost.points.map(P).join(" ")} />
+            <rect x={ghost.at[0] - 3.5} y={-ghost.at[1] - 3.5} width={7} height={7} rx={1.5} />
+            <text x={ghost.at[0]} y={-ghost.at[1] - 8} textAnchor="middle">Preview {ghostLabel}</text>
+          </g>
+        ) : null}
         {g.roads.map((r) => {
           const mid = geo.pointAt(r.road_id, geo.roadLength(r.road_id) / 2, 0);
           const [dx, dy] = geo.direction(r.road_id);

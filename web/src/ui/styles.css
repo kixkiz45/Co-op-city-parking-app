@@ -138,3 +138,8 @@ footer { margin: 16px 0; }
 .view-toggle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .notice { background: #fff8e1; border: 1px solid #b38600; border-radius: 8px; padding: 6px 10px; font-size: 0.9rem; }
 details.schematic-wrap > summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+.ghost polyline { fill: none; stroke: var(--fcst); stroke-width: 2; stroke-dasharray: 4 3; }
+.ghost rect { fill: rgba(122, 61, 184, 0.25); stroke: var(--fcst); stroke-dasharray: 2 1.5; }
+.ghost text { font-size: 7px; font-weight: 700; fill: var(--fcst); paint-order: stroke; stroke: #fff; stroke-width: 2px; }
+.car-dot.followed { fill: #f4b400; stroke: #10202c; }
+.watch [role="status"] { font-weight: 600; }

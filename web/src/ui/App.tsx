@@ -5,7 +5,9 @@ import { LoopGeometry } from "../domain/geometry";
 import { MODE_LABEL } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
+import { clockTime } from "../domain/time";
 import { MotionIndex } from "../domain/motion";
+import { findExampleCar, ghostRoute } from "../domain/arrival";
 import { Replay } from "../domain/replay";
 import { useClock } from "../state/useClock";
 import { PlanForm, type PlanSettings } from "./PlanForm";
@@ -14,6 +16,7 @@ import { Playback } from "./Playback";
 import { Schematic2D } from "./Schematic2D";
 import { SideList } from "./SideList";
 import { Scene3D } from "./Scene3D";
+import { WatchArrival } from "./WatchArrival";
 import { curbColors, observedMeters } from "./colors";
 
 function usePrefersReducedMotion(): boolean {
@@ -89,6 +92,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const clock = useClock(duration, fixture.demo.now_t);
   const [mode, setMode] = useState<Mode>("arrival_forecast");
   const [selected, setSelected] = useState<SegmentId | null>(null);
+  const [watchFrom, setWatchFrom] = useState(0);
   const [settings, setSettings] = useState<PlanSettings>({
     building: fixture.demo.building_id,
     etaMin: fixture.demo.eta_min,
@@ -124,6 +128,24 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     return () => window.removeEventListener("keydown", onKey);
   }, [clock]);
 
+  const targetT = plan.input.targetT;
+  const [watching, setWatching] = useState(false);
+  const exampleCar = useMemo(
+    () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fixture, motion, settings.building, settings.entry, targetT, watching],
+  );
+  const ghost = mode === "arrival_forecast" && plan.best && targetT > minute ? ghostRoute(geo, settings.entry, plan.best.segment, settings.building) : null;
+  const startWatching = () => {
+    if (!exampleCar) return;
+    setWatchFrom(exampleCar.enterT);
+    setWatching(true);
+    setMode("simulation");
+    clock.setT(exampleCar.enterT - 20);
+    clock.setSpeed(10);
+    clock.setPlaying(true);
+  };
+
   const start = fixture.clock.start_utc;
   return (
     <main className="layout">
@@ -156,21 +178,21 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             reducedMotion={reducedMotion}
             onSelect={setSelected}
             onUnavailable={onUnavailable}
-            caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : "likelihood per side at your arrival"}
+            caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
             update={{
               poses: mode === "simulation" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               curbColors: curbColors(mode, plan, snapshot),
               meters: mode === "last_observed" ? observedMeters(plan, fixture.capacities) : null,
               selected,
               highlight: mode === "arrival_forecast" ? plan.best?.segment ?? null : null,
-              followId: null,
-              ghost: null,
+              followId: watching && mode === "simulation" ? exampleCar?.vehicleId ?? null : null,
+              ghost,
             }}
           />
         ) : null}
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic</summary>
-          <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} />
+          <Schematic2D geo={geo} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} />
         </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small">Keys: Space play/pause · [ and ] move 5 minutes.</p>
@@ -179,6 +201,16 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} />
         <PlanResult plan={plan} startUtc={start} />
         <Comparisons plan={plan} startUtc={start} />
+        <WatchArrival
+          car={exampleCar}
+          live={exampleCar ? snapshot.vehicles.get(exampleCar.vehicleId) : undefined}
+          t={second}
+          startUtc={start}
+          building={settings.building}
+          watching={watching}
+          onWatch={startWatching}
+          onStop={() => setWatching(false)}
+        />
       </div>
       <div className="col-wide">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} />
