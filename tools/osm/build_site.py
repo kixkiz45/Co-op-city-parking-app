@@ -46,6 +46,11 @@ DROP_PREFIXES = ("addr:", "tiger:", "nycdoitt:", "phone", "website", "owner", "o
 CURB_CLEAR_M = 14  # no parking this close to a corner (crossings and turning room)
 METRES_PER_CAR = 6.7
 SPEED_M_S = 5.5
+TOWER_MIN_M = 30
+
+
+def t_index(group: list, way_id: int) -> int:
+    return [t[0] for t in group].index(way_id)
 
 
 def fetch() -> None:
@@ -171,8 +176,28 @@ def build() -> None:
         t = max(0.0, min(1.0, ((p[0] - x1) * dx + (p[1] - y1) * dy) / (dx * dx + dy * dy)))
         return math.hypot(p[0] - (x1 + t * dx), p[1] - (y1 + t * dy))
 
+    # Every tower in the section is a home. Name each by the nearest street that is not the loop
+    # (people say "the Erdman Place towers"), with a compass word when two share a street.
+    loop_names = {n for n, _ in LOOP_WAYS.values()} | {"Einstein Loop"}
+    side_streets = [(w["tags"]["name"], [P(n) for n in w["nodes"] if n in nodes]) for w in ways if w["tags"].get("highway") in ("residential", "tertiary", "unclassified") and w["tags"].get("name") and w["tags"]["name"] not in loop_names]
+    listed = {d[1] for d in DESTINATIONS}
+    towers = []
+    for w in ways:
+        if "building" in w["tags"] and w["id"] not in listed and height(w) > TOWER_MIN_M:
+            pts = ring(w)
+            c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+            street = min(side_streets, key=lambda st: min(dist_to_line(c, (a, b)) for a, b in zip(st[1], st[1][1:])))[0] if side_streets else "Co-op City"
+            faces = min("ABCD", key=lambda r: min(dist_to_line(p, road_line(r)) for p in pts))
+            towers.append((w["id"], c, street, faces))
+    towers.sort(key=lambda x: math.hypot(*x[1]))
+    destinations = list(DESTINATIONS)
+    for i, (way_id, c, street, faces) in enumerate(towers):
+        twins = sorted((t for t in towers if t[2] == street), key=lambda t: t[1][0])
+        suffix = "" if len(twins) == 1 else f" ({'west' if t_index(twins, way_id) == 0 else 'east' if t_index(twins, way_id) == len(twins) - 1 else 'middle'})"
+        destinations.append((f"B{len(DESTINATIONS) + i + 1}", way_id, f"{street} tower{suffix}", faces))
+
     buildings = []
-    for bid, way_id, name, faces in DESTINATIONS:
+    for bid, way_id, name, faces in destinations:
         w = way_by_id[way_id]
         pts = ring(w)
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -187,6 +212,7 @@ def build() -> None:
                 "entrance": [round(door[0], 1), round(door[1], 1)],
                 "faces_road": faces,
                 "osm_way": way_id,
+                "home": "tower" in name.lower(),
             }
         )
 
@@ -208,6 +234,7 @@ def build() -> None:
         "entries": [
             {"entry_id": "E1", "name": "West corner (signal at Hutchinson River Pkwy E)", "corner": list(C["W"]), "first_road": "A"},
             {"entry_id": "E2", "name": "North corner (signal at Hutchinson River Pkwy E)", "corner": list(C["N"]), "first_road": "B"},
+            {"entry_id": "E3", "name": "South-east corner (from the Section 5 side streets)", "corner": list(C["S"]), "first_road": "D"},
         ],
         "exits": [
             {"exit_id": "X1", "corner": list(C["W"]), "after_road": "D"},
@@ -237,7 +264,7 @@ def build() -> None:
         "rails": [],
         "waterways": [],
     }
-    dest_ways = {d[1]: d[0] for d in DESTINATIONS}
+    dest_ways = {d[1]: d[0] for d in destinations}
     area_kind = {"playground": "playground", "pitch": "pitch", "park": "park", "grass": "grass", "scrub": "scrub", "parking": "parking", "water": "water", "beach": "sand"}
     road_width = {"motorway": 11, "trunk": 10, "primary": 10, "secondary": 9, "tertiary": 8, "unclassified": 7, "residential": 7, "service": 4.5}
     for w in ways:

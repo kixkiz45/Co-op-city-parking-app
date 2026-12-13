@@ -94,7 +94,7 @@ export class LoopScene {
   private readonly callouts = new Map<string, { sprite: THREE.Sprite; canvas: HTMLCanvasElement; key: string }>();
   private trainCars: THREE.Group[] = [];
   private railTracks: Track[] = [];
-  private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite }>();
+  private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite; home: boolean }>();
   private readonly ghostCar: THREE.Group;
   private readonly ghostPath = new THREE.Group();
   private readonly ghostLabel: THREE.Sprite;
@@ -559,7 +559,7 @@ export class LoopScene {
       beacon.position.set(c.x, H + 16, c.z);
       group.add(ring, beacon);
       group.visible = false;
-      this.destMarkers.set(b.building_id, { group, ring, label });
+      this.destMarkers.set(b.building_id, { group, ring, label, home: !!b.home });
       this.scene.add(group);
     }
   }
@@ -859,7 +859,8 @@ export class LoopScene {
   private updateCurbs(u: SceneUpdate) {
     for (const [b, d] of this.destMarkers) {
       d.group.visible = u.destination === b;
-      d.label.visible = u.destination !== b;
+      // Ten tower labels would bury the curbs: name the shops and the school always, a tower only as your destination.
+      d.label.visible = u.destination !== b && !d.home;
     }
     for (const [seg, { lane, edge }] of this.curbs) {
       const color = new THREE.Color(u.curbColors[seg]);
