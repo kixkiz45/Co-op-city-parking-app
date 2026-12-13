@@ -143,3 +143,5 @@ details.schematic-wrap > summary { cursor: pointer; font-weight: 600; margin: 6p
 .ghost text { font-size: 7px; font-weight: 700; fill: var(--fcst); paint-order: stroke; stroke: #fff; stroke-width: 2px; }
 .car-dot.followed { fill: #f4b400; stroke: #10202c; }
 .watch [role="status"] { font-weight: 600; }
+.inbox { list-style: none; padding: 0; margin: 6px 0; }
+.alert-item { border-left: 4px solid var(--fcst); background: #f4ecfb; padding: 6px 8px; margin: 4px 0; border-radius: 4px; }
