@@ -103,7 +103,7 @@
    "skin": "brown",
    "sex": "f",
    "age": "adult",
-   "role": "walker"
+   "role": "jogger"
   },
   {
    "id": "female-adult-14",
@@ -306,20 +306,20 @@
    "role": "walker"
   },
   {
-   "id": "sports-female-01",
-   "source": "Professions/Sports_Female_01",
+   "id": "female-adult-10",
+   "source": "Adults/Female_Adult_10",
    "skin": "none",
    "sex": "f",
    "age": "adult",
-   "role": "jogger"
+   "role": "walker"
   },
   {
-   "id": "sports-male-01",
-   "source": "Professions/Sports_Male_01",
+   "id": "male-adult-08",
+   "source": "Adults/Male_Adult_08",
    "skin": "none",
    "sex": "m",
    "age": "adult",
-   "role": "jogger"
+   "role": "walker"
   }
  ]
 }

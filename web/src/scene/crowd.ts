@@ -82,6 +82,17 @@ export class Crowd {
     const manifest: Manifest = await fetch(`${this.baseUrl}manifest.json`).then((r) => r.json());
     const clips = (await loader.loadAsync(`${this.baseUrl}${manifest.clips}`)).animations;
     const clip = (name: string) => clips.find((c) => c.name === name)!;
+    // The clips carry adult bone offsets; children take only the joint rotations so they keep their own proportions.
+    const childClip = new Map<string, THREE.AnimationClip>();
+    const clipFor = (name: string, age: CastMember["age"]) => {
+      if (age === "adult") return clip(name);
+      if (!childClip.has(name)) {
+        const c = clip(name).clone();
+        c.tracks = c.tracks.filter((t) => t.name.endsWith(".quaternion"));
+        childClip.set(name, c);
+      }
+      return childClip.get(name)!;
+    };
     for (const member of mixOrder(manifest.people).slice(this.people.length, n)) {
       if (this.disposed || this.people.length >= this.wanted) return;
       const levels = await Promise.all(
@@ -99,8 +110,8 @@ export class Crowd {
           this.group.add(root);
           const mixer = new THREE.AnimationMixer(root);
           const sex = member.sex;
-          const walk = mixer.clipAction(clip(`walk_${sex}`));
-          const jog = mixer.clipAction(clip(`jog_${sex}`));
+          const walk = mixer.clipAction(clipFor(`walk_${sex}`, member.age));
+          const jog = mixer.clipAction(clipFor(`jog_${sex}`, member.age));
           walk.play();
           return { root, mixer, walk, jog };
         }),

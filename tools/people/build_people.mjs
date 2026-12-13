@@ -69,6 +69,8 @@ async function person(p) {
   for (const lod of LODS) {
     const doc = await io.read(raw);
     const r = doc.getRoot();
+    // Children's skeletons are named Bip02; the clips target Bip01 bones by name.
+    for (const n of r.listNodes()) n.setName(n.getName().replace(/^Bip0\d\b/, "Bip01"));
     for (const t of r.listTextures()) t.dispose();
     for (const m of r.listMaterials()) {
       // Rocketbox names materials <prefix>_body, <prefix>_head and <prefix>_opacity (hair, lashes).

@@ -139,7 +139,7 @@
    "id": "female-adult-12",
    "sex": "f",
    "age": "adult",
-   "role": "walker",
+   "role": "jogger",
    "skin": "brown",
    "lods": [
     "female-adult-12.glb",
@@ -422,25 +422,25 @@
    ]
   },
   {
-   "id": "sports-female-01",
+   "id": "female-adult-10",
    "sex": "f",
    "age": "adult",
-   "role": "jogger",
+   "role": "walker",
    "skin": "none",
    "lods": [
-    "sports-female-01.glb",
-    "sports-female-01.lod1.glb"
+    "female-adult-10.glb",
+    "female-adult-10.lod1.glb"
    ]
   },
   {
-   "id": "sports-male-01",
+   "id": "male-adult-08",
    "sex": "m",
    "age": "adult",
-   "role": "jogger",
+   "role": "walker",
    "skin": "none",
    "lods": [
-    "sports-male-01.glb",
-    "sports-male-01.lod1.glb"
+    "male-adult-08.glb",
+    "male-adult-08.lod1.glb"
    ]
   }
  ]
