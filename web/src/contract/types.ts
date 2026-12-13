@@ -154,9 +154,13 @@ export interface SiteFixture {
   buildings: { kind: "tower" | "school" | "low"; height_m: number; footprint: [number, number][]; building_id?: BuildingId; name?: string }[];
   roads: { kind: string; name: string | null; width_m: number; oneway: boolean; line: [number, number][] }[];
   paths: { kind: string; line: [number, number][] }[];
-  areas: { kind: string; ring: [number, number][]; name?: string }[];
+  areas: { kind: string; ring: [number, number][]; name?: string; sport?: string }[];
   bus_stops: { name: string | null; at: [number, number] }[];
   crossings: { at: [number, number]; signal: boolean }[];
+  /** Mapped railway lines (the Northeast Corridor behind the towers). */
+  rails?: { name: string | null; line: [number, number][] }[];
+  /** Rivers and shorelines. */
+  waterways?: { kind: string; name: string | null; line: [number, number][] }[];
 }
 
 export interface BaselineFixture {

@@ -41,7 +41,7 @@ DESTINATIONS = [
     ("B3", 282177050, "East tower", "C"),
     ("B4", 282177089, "North tower", "B"),
 ]
-KEEP_NAMES = {"highway", "amenity", "leisure", "public_transport"}
+KEEP_NAMES = {"highway", "amenity", "leisure", "public_transport", "railway", "waterway"}
 DROP_PREFIXES = ("addr:", "tiger:", "nycdoitt:", "phone", "website", "owner", "opening_hours", "image", "email")
 CURB_CLEAR_M = 14  # no parking this close to a corner (crossings and turning room)
 METRES_PER_CAR = 6.7
@@ -71,7 +71,7 @@ def clean_tags(tags: dict) -> dict:
 
 
 def wanted(tags: dict) -> bool:
-    return any(k in tags for k in ("building", "highway", "leisure", "landuse", "natural", "amenity", "waterway", "public_transport"))
+    return any(k in tags for k in ("building", "highway", "leisure", "landuse", "natural", "amenity", "waterway", "public_transport", "railway"))
 
 
 def trim(raw: dict) -> dict:
@@ -261,6 +261,8 @@ def build() -> None:
         "areas": [],
         "bus_stops": [],
         "crossings": [],
+        "rails": [],
+        "waterways": [],
     }
     dest_ways = {d[1]: d[0] for d in destinations}
     area_kind = {"playground": "playground", "pitch": "pitch", "park": "park", "grass": "grass", "scrub": "scrub", "parking": "parking", "water": "water", "beach": "sand"}
@@ -290,12 +292,16 @@ def build() -> None:
                     "line": [list(P(n)) for n in w["nodes"] if n in nodes],
                 }
             )
+        elif t.get("railway") == "rail":
+            site["rails"].append({"name": t.get("name"), "line": [list(P(n)) for n in w["nodes"] if n in nodes]})
+        elif t.get("waterway") in ("river", "stream") or t.get("natural") == "coastline":
+            site["waterways"].append({"kind": t.get("waterway", "shore"), "name": t.get("name"), "line": [list(P(n)) for n in w["nodes"] if n in nodes]})
         elif t.get("highway") in ("footway", "cycleway", "path", "pedestrian"):
             site["paths"].append({"kind": t["highway"], "line": [list(P(n)) for n in w["nodes"] if n in nodes]})
         else:
             k = t.get("leisure") or t.get("amenity") or t.get("landuse") or t.get("natural")
             if k in area_kind and w["nodes"][0] == w["nodes"][-1]:
-                site["areas"].append({"kind": area_kind[k], "ring": pts, **({"name": t["name"]} if "name" in t else {})})
+                site["areas"].append({"kind": area_kind[k], "ring": pts, **({"name": t["name"]} if "name" in t else {}), **({"sport": t["sport"]} if "sport" in t else {})})
     for n in nodes.values():
         t = n.get("tags", {})
         if t.get("highway") == "bus_stop":
@@ -309,7 +315,7 @@ def build() -> None:
     for r in roads:
         print(f"road {r['road_id']} {r['name']}: {math.dist(r['start'], r['end']):.0f} m")
     print(f"segments {[(s['segment_id'], s['capacity']) for s in segments]} total {sum(s['capacity'] for s in segments)}")
-    print(f"site: {len(site['buildings'])} buildings, {len(site['roads'])} roads, {len(site['paths'])} paths, {len(site['areas'])} areas")
+    print(f"site: {len(site['buildings'])} buildings, {len(site['roads'])} roads, {len(site['paths'])} paths, {len(site['areas'])} areas, {len(site['rails'])} rail ways, {len(site['waterways'])} waterways")
 
 
 if __name__ == "__main__":
