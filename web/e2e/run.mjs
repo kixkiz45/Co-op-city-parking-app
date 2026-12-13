@@ -200,7 +200,9 @@ async function main() {
       expectTrue((await page.getByTestId("scene-3d").count()) === 0, "3D host still present");
       const best = await page.getByTestId("best-side").getAttribute("data-segment");
       expectTrue(!!best && best !== "none", "no recommendation without 3D");
-      return `best=${best}`;
+      const said = await page.getByTestId("live-summary").innerText();
+      expectTrue(/open spaces? on the loop now/.test(said), `screen-reader summary missing: "${said}"`);
+      return `best=${best}; summary "${said}"`;
     });
 
     await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
