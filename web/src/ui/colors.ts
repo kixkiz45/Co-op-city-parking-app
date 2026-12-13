@@ -90,3 +90,19 @@ export function openSlots(snap: Snapshot): Record<SegmentId, number[]> {
   }
   return out;
 }
+
+/** The one live figure shown over the 3D map, per mode. */
+export function sceneHud(mode: Mode, plan: ArrivalPlan, snap: Snapshot, at: string): { value: string; label: string; color: string } {
+  if (mode === "simulation") {
+    const open = SEGMENT_IDS.reduce((n, s) => n + snap.capacity[s] - snap.occupancy[s], 0);
+    return { value: String(open), label: open === 1 ? "open space on the loop now" : "open spaces on the loop now", color: open === 0 ? COLOR.full : open <= 4 ? COLOR.partial : COLOR.free };
+  }
+  if (mode === "last_observed") {
+    const seen = plan.sides.filter((s) => s.observed.gaps !== null && s.observed.status !== "unknown");
+    const open = seen.reduce((n, s) => n + (s.observed.gaps ?? 0), 0);
+    return { value: String(open), label: `open in the last count · ${seen.length} of 8 sides seen`, color: open === 0 ? COLOR.full : COLOR.free };
+  }
+  const best = plan.best;
+  if (!best || best.forecast.p === null) return { value: "–", label: `no side has an estimate for ${at}`, color: COLOR.unknown };
+  return { value: `${Math.round(best.forecast.p * 100)}%`, label: `best chance of a space at ${at}`, color: COLOR[best.band] };
+}

@@ -21,10 +21,12 @@ interface Props {
   onSelect: (s: SegmentId) => void;
   onUnavailable: (reason: string) => void;
   caption: string;
+  /** Big live figure over the map, e.g. "13" + "open spaces now". */
+  hud?: { value: string; label: string; color: string } | null;
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption }: Props) {
+export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption, hud }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
@@ -62,6 +64,12 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
       </figcaption>
       <div className="scene-wrap">
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
+        {hud ? (
+          <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
+            <strong style={{ color: hud.color }}>{hud.value}</strong>
+            <span>{hud.label}</span>
+          </div>
+        ) : null}
         <div className="scene-legend" aria-hidden="true">
           {LEGEND[mode].map(([c, t]) => (
             <span key={t}><i style={{ background: c }} />{t}</span>

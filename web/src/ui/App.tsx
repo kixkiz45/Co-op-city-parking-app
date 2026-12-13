@@ -19,7 +19,7 @@ import { Scene3D } from "./Scene3D";
 import { WatchArrival } from "./WatchArrival";
 import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
-import { curbCallouts, curbColors, observedMeters, openSlots } from "./colors";
+import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 
 function usePrefersReducedMotion(): boolean {
   const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -207,6 +207,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             onSelect={setSelected}
             onUnavailable={onUnavailable}
             caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
+            hud={sceneHud(mode, plan, snapshot, clockTime(start, targetT))}
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
               curbColors: curbColors(mode, plan, snapshot),

@@ -637,7 +637,9 @@ export class LoopScene {
   resetCamera(animate = false) {
     const origin = new THREE.Vector3(0, 0, 0);
     if (animate) this.camera.position.set(-320, 520, 520);
-    this.moveCamera(new THREE.Vector3(-150, 230, 210), origin, animate);
+    // Portrait screens see less width, so stand further back to keep all four streets in frame.
+    const portrait = this.host.clientWidth < this.host.clientHeight * 0.95;
+    this.moveCamera(new THREE.Vector3(-150, 230, 210).multiplyScalar(portrait ? 1.3 : 1), origin, animate);
   }
 
   /** Eases (or jumps, with reduced motion) the camera to look at a curb side from across the street. */
