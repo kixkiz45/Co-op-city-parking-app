@@ -1,5 +1,5 @@
 {
- "ran_at": "2026-12-13T08:04:47.546Z",
+ "ran_at": "2026-12-13T08:10:29.354Z",
  "chrome": "/usr/bin/google-chrome",
  "results": [
   {
@@ -16,8 +16,8 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 3641,
-   "detail": "best=B-out, first useful result 2277 ms"
+   "ms": 3866,
+   "detail": "best=B-out, first useful result 2300 ms"
   },
   {
    "name": "SIM-05 recommendation differs from now, with reason and fallback",
@@ -33,8 +33,8 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 4311,
-   "detail": "best=B-out, first useful result 2280 ms"
+   "ms": 4845,
+   "detail": "best=B-out, first useful result 2322 ms"
   },
   {
    "name": "Seek and replay keep 3D, 2D and list on the same snapshot",
@@ -47,7 +47,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 6878,
+   "ms": 6913,
    "detail": "versions 1420 → 255 → 817 → 1420"
   },
   {
@@ -61,7 +61,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 9792,
+   "ms": 9115,
    "detail": "versions 1420 → 255 → 817 → 1420"
   },
   {
@@ -73,7 +73,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 10844,
+   "ms": 9836,
    "detail": "5:05 PM EST → 5:06 PM EST, 137 cars"
   },
   {
@@ -85,7 +85,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 12182,
+   "ms": 9619,
    "detail": "5:05 PM EST → 5:06 PM EST, 137 cars"
   },
   {
@@ -96,7 +96,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 7153,
+   "ms": 5840,
    "detail": "5:05 PM EST → 5:07 PM EST"
   },
   {
@@ -107,7 +107,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 9218,
+   "ms": 8138,
    "detail": "5:05 PM EST → 5:08 PM EST"
   },
   {
@@ -119,7 +119,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 5548,
+   "ms": 5615,
    "detail": "ok"
   },
   {
@@ -131,7 +131,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 8974,
+   "ms": 8039,
    "detail": "ok"
   },
   {
@@ -146,7 +146,7 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 183,
+   "ms": 181,
    "detail": "best=B-out"
   },
   {
@@ -161,7 +161,7 @@
     "noWebGL"
    ],
    "ok": true,
-   "ms": 200,
+   "ms": 190,
    "detail": "best=B-out"
   },
   {
@@ -177,7 +177,7 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 10623,
+   "ms": 10167,
    "detail": "Parked on Einstein Loop North, outside curb after 1 min of s"
   },
   {
@@ -193,7 +193,7 @@
     "reducedMotion"
    ],
    "ok": true,
-   "ms": 12003,
+   "ms": 10949,
    "detail": "Parked on Einstein Loop North, outside curb after 1 min of s"
   },
   {
@@ -207,7 +207,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 266,
+   "ms": 273,
    "detail": "3 alerts (1 drop), all in-app, no duplicates"
   },
   {
@@ -221,7 +221,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 262,
+   "ms": 281,
    "detail": "3 alerts (1 drop), all in-app, no duplicates"
   },
   {
@@ -235,7 +235,7 @@
    "viewport": "phone 375x740",
    "flags": [],
    "ok": true,
-   "ms": 2870,
+   "ms": 3004,
    "detail": "best=C-in"
   },
   {
@@ -249,7 +249,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 3395,
+   "ms": 3169,
    "detail": "best=C-in"
   },
   {
@@ -261,7 +261,7 @@
    "viewport": "desktop 1280x900",
    "flags": [],
    "ok": true,
-   "ms": 29116,
+   "ms": 26136,
    "detail": "7 scenarios"
   }
  ]
