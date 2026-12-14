@@ -1,4 +1,6 @@
-import { PassengerFleet } from "./passengerFleet";
+import { apartmentWindows, DrivingLights } from "./nightLighting";
+import { polyline } from "../domain/traffic";
+import { PassengerFleet, passengerLength } from "./passengerFleet";
 import { pineTexture } from "./pine";
 import { Pavement } from "./pavement";
 import { addCourtyardPlayground, playBoundary } from "./courtyardPlayground";
@@ -119,7 +121,9 @@ export class LoopScene {
   private readonly meters = new Map<SegmentId, THREE.Mesh>();
   private readonly facades: THREE.MeshStandardMaterial[] = [];
   private readonly nightGlow: THREE.MeshStandardMaterial[] = [];
-  private readonly lampGlows: THREE.Sprite[] = [];
+  private readonly trafficLights = new DrivingLights(MAX_THROUGH);
+  private readonly replayLights = new DrivingLights(MAX_CARS);
+  private readonly poolMaterial = new THREE.MeshBasicMaterial({map:glowTexture(),color:0xffe4b3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
   private readonly carParts: Record<"body" | "glass" | "wheels" | "head" | "tail" | "shade" | "trim", THREE.InstancedMesh>;
   private readonly seekRings: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
@@ -244,6 +248,7 @@ export class LoopScene {
     this.buildBuildings();
     this.buildTrees();
     this.buildLamps();
+    this.scene.add(this.trafficLights.group,this.replayLights.group);
     this.buildLabels();
 
     // Cars: one instanced mesh per part, sharing each car's matrix.
@@ -253,7 +258,7 @@ export class LoopScene {
     const tyre = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.85 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ea, emissive: 0xfff3d6, emissiveIntensity: 0 });
     const tailMat = new THREE.MeshStandardMaterial({ color: 0x7a0d0d, emissive: 0xff2a1a, emissiveIntensity: 0.3 });
-    this.nightGlow.push(headMat, tailMat);
+    tailMat.emissiveIntensity=0;
     const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, shadow: boolean) => {
       const m = new THREE.InstancedMesh(geo, mat, MAX_CARS);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -582,6 +587,13 @@ export class LoopScene {
         w.position.set(x, 0.5, z);
         g.add(w);
       }
+      // Keep running lights separate from loading signals.
+      for(const side of [-1,1]){
+        for(const [x,color] of [[5.53,0xffedcc],[-5.43,0xc63127]] as const){
+          const lens=new THREE.Mesh(new THREE.BoxGeometry(.08,.16,.3),new THREE.MeshBasicMaterial({color}));
+          lens.position.set(x,.94,side*.85);g.add(lens);
+        }
+      }
       // Red warning lights at the top corners flash while children get on or off.
       const lights: THREE.Mesh[] = [];
       for (const x of [3.95, -5.35]) {
@@ -773,12 +785,14 @@ export class LoopScene {
       this.facades.push(m);
       return m;
     };
-    const apartments = new THREE.MeshStandardMaterial({
-      map: neighborhoodTexture("brick", 13, -12), emissiveMap: neighborhoodTexture("windows", 13, -12), emissive: 0xffdeb4, roughness: 0.88,
+    const brick = neighborhoodTexture("brick",13,-12);
+    const apartments = [107,289,433].map(seed => {
+      const material = new THREE.MeshStandardMaterial({map:brick,emissiveMap:apartmentWindows(seed),emissive:0xffffff,roughness:.88});
+      this.facades.push(material);
+      return material;
     });
-    this.facades.push(apartments);
     const skins = {
-      tower: [apartments],
+      tower: apartments,
       school: [facade(104, "#a9734f")],
       low: [facade(105, "#9a7f68"), facade(106, "#8e6f5a")],
     };
@@ -999,6 +1013,24 @@ export class LoopScene {
         spots.push([this.geo.pointAt(r.road_id, s + 16, -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
       }
     }
+    for(let d=12; d<frontageLength; d+=34){
+      const [x,y]=frontagePoint(d);
+      spots.push([[x+Math.sin(frontageHeading)*10.8,y-Math.cos(frontageHeading)*10.8],frontageHeading+Math.PI/2]);
+    }
+    // Extend the same spacing along the mapped road polylines outside the core loop.
+    for (const road of this.site.roads) {
+      if (road.line.length<2 || road.width_m<4) continue;
+      const path={pts:road.line,...polyline(road.line)};
+      for(let d=16;d<path.len;d+=38){
+        const p=along(path,d), side=Math.floor(d/38)%2===0?1:-1;
+        if (g.roads.some(r=>r.name===road.name && distToLine(p.x,p.y,[r.start,r.end])<10)) continue;
+        const offset=(road.width_m/2+1.1)*side;
+        const x=p.x-Math.sin(p.heading)*offset, y=p.y+Math.cos(p.heading)*offset;
+        if(spots.some(([v])=>Math.hypot(x-v[0],y-v[1])<15) ||
+            this.site.buildings.some(b=>pointInRing(x,y,b.footprint)) || pointInRing(x,y,this.waterfront)) continue;
+        spots.push([[x,y],p.heading-side*Math.PI/2]);
+      }
+    }
     const pole = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.12, 0.18, 8, 6).translate(0, 4, 0),
       new THREE.MeshStandardMaterial({ color: 0x3b4148, metalness: 0.5, roughness: 0.5 }),
@@ -1007,19 +1039,14 @@ export class LoopScene {
     const headMat = new THREE.MeshStandardMaterial({ color: 0xdedad0, emissive: 0xffd9a0, emissiveIntensity: 0 });
     this.nightGlow.push(headMat);
     const head = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.3, 0.6).translate(1.1, 8, 0), headMat, spots.length);
-    const glow = glowTexture();
+    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(20,14).rotateX(-Math.PI/2).translate(4,.29,0),this.poolMaterial,spots.length);
     const m = new THREE.Matrix4();
-    const up = new THREE.Vector3(0, 1, 0);
     spots.forEach(([p, rot], i) => {
       m.makeRotationY(rot).setPosition(v3(p));
-      pole.setMatrixAt(i, m);
-      head.setMatrixAt(i, m);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffcf8a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
-      sp.position.copy(new THREE.Vector3(2.1, 7.8, 0).applyAxisAngle(up, rot).add(v3(p)));
-      sp.scale.setScalar(7);
-      this.lampGlows.push(sp);
-      this.scene.add(sp);
+      pole.setMatrixAt(i,m);head.setMatrixAt(i,m);pools.setMatrixAt(i,m);
     });
+    this.scene.add(pools);
+    this.host.dataset.streetLamps=String(spots.length);
     pole.castShadow = true;
     this.scene.add(pole, head);
   }
@@ -1074,9 +1101,10 @@ export class LoopScene {
     this.hemi.intensity = 0.35 + 0.9 * d.day;
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
-    for (const f of this.facades) f.emissiveIntensity = 0.08 + 1.25 * night;
+    for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
     for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
-    for (const s of this.lampGlows) s.material.opacity = 0.95 * night;
+    this.poolMaterial.opacity=.74*night;
+    this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }
 
@@ -1565,12 +1593,16 @@ export class LoopScene {
     const redOn = this.reducedMotion || Math.floor(t * 6) % 2 === 0;
     let police = 0;
     let sedans = 0;
+    this.trafficLights.count=0;
     this.movingPassengers.reset();
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
       const variant = c.key % 97;
-      if (variant < 6 && !c.police) {
+      const heavy=variant<6 && !c.police;
+      const passenger=!c.police && variant%4!==0;
+      this.trafficLights.place(m,heavy ? (variant===0?10.8:7.2) : passenger?passengerLength(c.key):4.55);
+      if (heavy) {
         const mesh = variant === 0 ? this.trafficFleet.bus : this.trafficFleet.boxTruck;
         const index = mesh.count++;
         mesh.setMatrixAt(index, m);
@@ -1588,6 +1620,8 @@ export class LoopScene {
       red!.setMatrixAt(i, c.police && redOn ? m : hidden);
       blue!.setMatrixAt(i, c.police && (!redOn || this.reducedMotion) ? m : hidden);
     });
+    this.trafficLights.finish();
+    this.host.dataset.litTraffic=String(this.trafficLights.count);
     this.movingPassengers.finish();
     for (const part of [...this.through, ...this.lightBars]) {
       part.count = sedans;
@@ -1689,6 +1723,7 @@ export class LoopScene {
     let n = 0;
     let rings = 0;
     let sedans = 0;
+    this.replayLights.count=0;
     this.parkedFleet.reset();
     this.followRing.visible = false;
     const now = performance.now();
@@ -1722,6 +1757,7 @@ export class LoopScene {
         for (const part of parts) part.setMatrixAt(sedans, m);
         body.setColorAt(sedans++, color.setHex(followed ? FOLLOW : PAINT[h % PAINT.length]!));
       }
+      if (p.state !== "parked") this.replayLights.place(m,style<7&&!followed ? passengerLength(h) : 4.55);
       if (p.state === "seeking" && !followed) {
         m.compose(pos.setY(0.26), ident, one);
         this.seekRings.setMatrixAt(rings++, m);
@@ -1732,6 +1768,7 @@ export class LoopScene {
       }
       n++;
     }
+    this.replayLights.finish();
     this.parkedFleet.finish();
     this.drawn = seen;
     for (const part of parts) {
