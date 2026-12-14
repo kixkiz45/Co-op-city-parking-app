@@ -1,4 +1,4 @@
-import { apartmentWindows, DrivingLights } from "./nightLighting";
+import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
 import { PassengerFleet, passengerLength } from "./passengerFleet";
 import { pineTexture } from "./pine";
@@ -123,7 +123,7 @@ export class LoopScene {
   private readonly nightGlow: THREE.MeshStandardMaterial[] = [];
   private readonly trafficLights = new DrivingLights(MAX_THROUGH);
   private readonly replayLights = new DrivingLights(MAX_CARS);
-  private readonly poolMaterial = new THREE.MeshBasicMaterial({map:glowTexture(),color:0xffe4b3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
+  private readonly streetField: ReturnType<typeof streetIllumination>;
   private readonly carParts: Record<"body" | "glass" | "wheels" | "head" | "tail" | "shade" | "trim", THREE.InstancedMesh>;
   private readonly seekRings: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
@@ -177,6 +177,9 @@ export class LoopScene {
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
+  private readonly visibilityObserver: IntersectionObserver;
+  private mapOnscreen=true;
+  private readonly softwareRendering:boolean;
   private readonly timer = new THREE.Clock();
   /** Camera move in progress: position and look-at target both ease from -> to. */
   private intro: { from: THREE.Vector3; to: THREE.Vector3; aimFrom: THREE.Vector3; aimTo: THREE.Vector3; t: number } | null = null;
@@ -210,7 +213,8 @@ export class LoopScene {
     graphics: GraphicsMode = "auto",
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.softwareRendering=this.softwareGL();
+    this.renderer.setPixelRatio(this.softwareRendering ? .65 : Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -229,7 +233,8 @@ export class LoopScene {
     sc.right = sc.top = 280;
     sc.near = 10;
     sc.far = 900;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    const shadowResolution=this.softwareRendering ? 512 : 4096;
+    this.sun.shadow.mapSize.set(shadowResolution,shadowResolution);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
 
@@ -247,7 +252,7 @@ export class LoopScene {
     this.pavement = new Pavement(this.scene);
     this.buildBuildings();
     this.buildTrees();
-    this.buildLamps();
+    const lampPositions=this.buildLamps();
     this.scene.add(this.trafficLights.group,this.replayLights.group);
     this.buildLabels();
 
@@ -383,6 +388,7 @@ export class LoopScene {
     this.ghostLabel.visible = false;
     this.scene.add(this.ghostLabel);
 
+    this.streetField=streetIllumination(this.scene,lampPositions);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !reducedMotion;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.006;
@@ -404,6 +410,8 @@ export class LoopScene {
     this.setGraphics(graphics);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
+    this.visibilityObserver=new IntersectionObserver(entries=>{this.mapOnscreen=entries.some(e=>e.isIntersecting);});
+    this.visibilityObserver.observe(host);
     this.resize();
     const loop = (now: number) => {
       if (this.disposed) return;
@@ -1007,13 +1015,13 @@ export class LoopScene {
     for (const r of g.roads) {
       const len = this.geo.roadLength(r.road_id);
       const heading = this.geo.heading(r.road_id);
-      for (let s = 16; s < len - 10; s += 32) {
+      for (let s = 16; s < len - 10; s += 44) {
         // Poles on the sidewalk, arms reaching over the road.
         spots.push([this.geo.pointAt(r.road_id, s, g.road_width_m / 2 + 1.2), heading + Math.PI / 2]);
-        spots.push([this.geo.pointAt(r.road_id, s + 16, -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
+        spots.push([this.geo.pointAt(r.road_id, Math.min(s + 22,len - 2), -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
       }
     }
-    for(let d=12; d<frontageLength; d+=34){
+    for(let d=12; d<frontageLength; d+=46){
       const [x,y]=frontagePoint(d);
       spots.push([[x+Math.sin(frontageHeading)*10.8,y-Math.cos(frontageHeading)*10.8],frontageHeading+Math.PI/2]);
     }
@@ -1021,8 +1029,8 @@ export class LoopScene {
     for (const road of this.site.roads) {
       if (road.line.length<2 || road.width_m<4) continue;
       const path={pts:road.line,...polyline(road.line)};
-      for(let d=16;d<path.len;d+=38){
-        const p=along(path,d), side=Math.floor(d/38)%2===0?1:-1;
+      for(let d=16;d<path.len;d+=48){
+        const p=along(path,d), side=Math.floor(d/48)%2===0?1:-1;
         if (g.roads.some(r=>r.name===road.name && distToLine(p.x,p.y,[r.start,r.end])<10)) continue;
         const offset=(road.width_m/2+1.1)*side;
         const x=p.x-Math.sin(p.heading)*offset, y=p.y+Math.cos(p.heading)*offset;
@@ -1039,16 +1047,17 @@ export class LoopScene {
     const headMat = new THREE.MeshStandardMaterial({ color: 0xdedad0, emissive: 0xffd9a0, emissiveIntensity: 0 });
     this.nightGlow.push(headMat);
     const head = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.3, 0.6).translate(1.1, 8, 0), headMat, spots.length);
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(20,14).rotateX(-Math.PI/2).translate(4,.29,0),this.poolMaterial,spots.length);
+    const lampPositions:THREE.Vector3[]=[];
     const m = new THREE.Matrix4();
     spots.forEach(([p, rot], i) => {
       m.makeRotationY(rot).setPosition(v3(p));
-      pole.setMatrixAt(i,m);head.setMatrixAt(i,m);pools.setMatrixAt(i,m);
+      pole.setMatrixAt(i,m);head.setMatrixAt(i,m);lampPositions.push(new THREE.Vector3(3,8,0).applyMatrix4(m));
     });
-    this.scene.add(pools);
+
     this.host.dataset.streetLamps=String(spots.length);
     pole.castShadow = true;
     this.scene.add(pole, head);
+    return lampPositions;
   }
 
   private buildLabels() {
@@ -1102,8 +1111,8 @@ export class LoopScene {
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
-    for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
-    this.poolMaterial.opacity=.74*night;
+    for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 1.1 * night;
+    this.streetField.strength.value=.925*night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }
@@ -1380,7 +1389,8 @@ export class LoopScene {
 
   private setQuality(q: number) {
     this.quality = Math.max(0, Math.min(3, q));
-    this.renderer.setPixelRatio(this.quality === 0 ? Math.min(window.devicePixelRatio, 2) : this.quality === 1 ? 1 : 0.75);
+    const ratio=this.quality===0 ? Math.min(window.devicePixelRatio,2) : this.quality===1 ? 1 : .75;
+    this.renderer.setPixelRatio(this.softwareRendering ? Math.min(ratio,this.quality<2 ? .75 : .55) : ratio);
     const shadows = this.quality < 2;
     if (this.renderer.shadowMap.enabled !== shadows) {
       this.renderer.shadowMap.enabled = shadows;
@@ -1402,7 +1412,7 @@ export class LoopScene {
     this.slowFrames = 0;
     this.host.dataset.graphics = mode;
     const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const start = this.softwareGL() ? 2 : phone ? 1 : 0;
+    const start = this.softwareRendering ? 2 : phone ? 1 : 0;
     this.setQuality(mode === "high" ? 0 : mode === "medium" ? 1 : mode === "low" ? 2 : start);
   }
 
@@ -1467,7 +1477,7 @@ export class LoopScene {
     fog.near=520+altitude;fog.far=1500+altitude*1.8;
     this.sky.group.scale.setScalar(1.9);
     this.sky.group.position.copy(this.camera.position);
-    this.renderer.render(this.scene, this.camera);
+    if(this.mapOnscreen)this.renderer.render(this.scene, this.camera);
   }
 
   // --- per-frame projection -------------------------------------------------------------------
@@ -1814,10 +1824,12 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.streetField.dispose();
     this.precip.dispose();
     this.crowd?.dispose();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
+    this.visibilityObserver.disconnect();
     this.controls.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();

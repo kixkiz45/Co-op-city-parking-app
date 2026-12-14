@@ -1,3 +1,4 @@
+import { Portrait, type Expression } from "./ArrivalGuide";
 import { memo } from "react";
 import type { SegmentId } from "../contract/types";
 import type { ArrivalPlan } from "../domain/plan";
@@ -16,26 +17,7 @@ export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BA
   );
 }
 
-/** Big likelihood dial for the headline answer. The number is always in text too. */
-function ChanceRing({ p, band }: { p: number | null; band: keyof typeof BAND_META }) {
-  const r = 44;
-  const c = 2 * Math.PI * r;
-  const v = p ?? 0;
-  return (
-    <div className={`ring ${BAND_META[band].cls}`} aria-hidden="true">
-      <svg viewBox="0 0 104 104">
-        <circle className="track" cx="52" cy="52" r={r} fill="none" strokeWidth="10" />
-        <circle className="val" cx="52" cy="52" r={r} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} />
-      </svg>
-      <div className="ring-num">
-        <b>{p === null ? "–" : pct(p)}</b>
-        <span>{BAND_META[band].label}</span>
-      </div>
-    </div>
-  );
-}
-
-function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
+function PlanResultView({ plan, startUtc, onShow, expression="welcome", onGuide }: { expression?:Expression; onGuide?:()=>void; plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
   return (
@@ -43,7 +25,7 @@ function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUt
       <div className="answer">
         <ModeLabel mode="arrival_forecast" detail={`for ${at}`} />
         <div className="answer-top">
-          <ChanceRing p={best ? best.forecast.p : null} band={best ? best.band : "unknown"} />
+          <button className="forecast-portrait" onClick={onGuide} aria-label="Ask the arrival guide"><Portrait expression={expression}/><span>Ask the guide ↗</span></button>
           <div>
             {best ? (
               <>

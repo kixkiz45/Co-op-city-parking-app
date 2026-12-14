@@ -106,17 +106,6 @@ const open = async (page, query = "", { live = false } = {}) => {
   await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
   return Date.now() - t0;
 };
-/**
- * Waits until the scenario clock has ticked twice. The first frames after load build the 3D scene
- * and can stall the page for seconds on a CI runner's software renderer, so a timing check must
- * start once frames are flowing, not at page load.
- */
-const clockFlowing = async (page) => {
-  for (let i = 0; i < 2; i++) {
-    const t = await page.getByTestId("scenario-clock").getAttribute("data-t");
-    await page.waitForFunction((t0) => document.querySelector("[data-testid=scenario-clock]")?.getAttribute("data-t") !== t0, t, { timeout: 20000, polling: 100 });
-  }
-};
 const versions = (page) =>
   page.evaluate(() => ({
     list: document.querySelector("[data-testid=side-list]")?.getAttribute("data-snapshot-version"),
@@ -158,23 +147,25 @@ async function main() {
 
     await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
       await open(page, "", { live: true });
-      const clockT = async () => Number(await page.getByTestId("scenario-clock").getAttribute("data-t"));
-      await clockFlowing(page);
-      const before = await clockT();
-      const t0 = Date.now();
-      // Real time: the clock runs at street speed, so a few seconds pass on their own. Software GL on CI
-      // can stall a frame for several seconds, so wait for the clock to move, then check the pace.
-      let after = before;
-      while (after - before < 3 && Date.now() - t0 < 30000) {
-        await page.waitForTimeout(500);
-        after = await clockT();
-      }
-      const wall = (Date.now() - t0) / 1000;
+      // Timestamp the actual clock changes in Chrome. Taking one reading in Chrome and
+      // starting a Node timer afterwards loses the time spent waiting for software GL.
+      const {before,after,wall}=await page.getByTestId("scenario-clock").evaluate(el=>new Promise((resolve,reject)=>{
+        let before,started;
+        const timeout=setTimeout(()=>{observer.disconnect();reject(Error("Scenario clock stopped"));},30000);
+        const observer=new MutationObserver(()=>{
+          const value=Number(el.getAttribute("data-t")),now=performance.now();
+          if(before===undefined){before=value;started=now;return;}
+          if(value-before<3 || now-started<3000)return;
+          observer.disconnect();clearTimeout(timeout);
+          resolve({before,after:value,wall:(now-started)/1000});
+        });
+        observer.observe(el,{attributes:true,attributeFilter:["data-t"]});
+      }));
       const pace = (after - before) / wall;
       expectTrue(after - before >= 3 && pace >= 0.5 && pace <= 3, `clock moved ${after - before} s in ${wall.toFixed(1)} s; expected real time`);
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
       expectTrue(cars > 20, `only ${cars} cars drawn`);
-      await page.getByRole("button", { name: /Pause/ }).click();
+      await page.getByRole("region", {name:"Scenario playback"}).getByRole("button", { name: /Pause/ }).click();
       const lit = Number(await page.getByTestId("scene-3d").getAttribute("data-open-spaces"));
       expectTrue(lit > 0, "no open curb spaces lit up");
       return `+${after - before} s in ${wall.toFixed(1)} s (real time), ${cars} cars, ${lit} open spaces lit`;
@@ -258,7 +249,7 @@ async function main() {
       const loaded = await scene.getAttribute("data-people-loaded");
       expectTrue((await scene.getAttribute("data-quality")) === "0", "High did not raise quality");
       await page.getByTestId("graphics").selectOption("low");
-      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-detailed-people") === "0", null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-detailed-people") === "0", null, { timeout: 20000 });
       expectTrue((await scene.getAttribute("data-quality")) === "2", "Low did not lower quality");
       await page.reload();
       await page.getByTestId("plan-result").waitFor();
@@ -308,7 +299,7 @@ async function main() {
       await page.waitForTimeout(1500);
       // A slow runner may not have drawn a frame yet; the clock must still move once frames come.
       await page.waitForFunction((b) => document.querySelector("[data-testid=scenario-clock]")?.innerText !== b, before, { timeout: 10000, polling: 100 }).catch(() => {});
-      await page.getByRole("button", { name: /Pause/ }).click();
+      await page.getByRole("region", {name:"Scenario playback"}).getByRole("button", { name: /Pause/ }).click();
       const after = await page.getByTestId("scenario-clock").innerText();
       expectTrue(before !== after, "clock did not advance");
       expectTrue(after.includes("scenario clock, not live"), "clock not labelled");
@@ -320,7 +311,8 @@ async function main() {
       const building = page.getByTestId("building");
       await building.focus();
       const was = await building.inputValue();
-      await page.keyboard.press("ArrowDown");
+      // Native select typeahead works on both macOS and Linux.
+      await page.keyboard.press("s");
       const picked = await building.inputValue();
       expectTrue(picked !== was, `building select not keyboard-operable (still ${picked})`);
       const before = await page.getByTestId("scenario-clock").innerText();
@@ -358,6 +350,7 @@ async function main() {
     await journey("SIM-03 full loop: fallback, and mock alerts stay in-app", ["FR-04", "FR-07(demo)", "AT-05(demo)", "SIM-03"], {}, async (page) => {
       await open(page, "?scenario=sim03-loop-full&no3d=1");
       expectTrue((await page.getByTestId("fallback").getAttribute("class")).includes("urgent"), "fallback not raised");
+      await page.getByText("Set exact arrival", {exact:true}).click();
       await page.getByLabel("Minutes from now").fill("60");
       await page.getByRole("button", { name: /Alert me/ }).click();
       await page.getByLabel("Scenario time").fill("72600");
@@ -381,6 +374,26 @@ async function main() {
       return `best=${best}`;
     });
 
+    await journey("Cora explains the live plan and the second driver receives the revised curb", ["FR-02"], {viewports:["desktop"]}, async (page)=>{
+      await open(page,"?no3d=1");
+      await page.locator(".cora-fab").click();
+      const chat=page.locator("dialog[open]");
+      await chat.getByRole("button",{name:"What’s my backup?"}).click();
+      await chat.locator(".cora-line.cora").first().waitFor();
+      await chat.getByLabel("Close arrival guide").click();
+      const lab=page.locator("#two-drivers");
+      await lab.getByText("Head to Loop North",{exact:true}).click();
+      const link=await lab.locator("a").getAttribute("href");
+      const viewer=await page.context().browser().newPage();
+      try {
+        await viewer.goto(link);
+        const second=viewer.locator("#two-drivers article").nth(1);
+        await second.getByText(/Loop East/).waitFor();
+        await lab.getByText("Park on Loop East instead",{exact:true}).click();
+        await second.getByText(/Loop North/).waitFor();
+      } finally {await viewer.close();}
+      return "Cora answered; independent viewer updated after both driver decisions";
+    });
     await journey("Every scenario loads with a synthetic label", ["FR-01", "NFR-01"], { viewports: ["desktop"] }, async (page) => {
       await open(page);
       const options = await page.locator(".scenario-pick select option").evaluateAll((os) => os.map((o) => o.value));

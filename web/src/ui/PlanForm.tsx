@@ -29,7 +29,6 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration, buildings }: 
   const maxMin = Math.max(0, Math.floor((duration - asOf) / 60) - 1);
   return (
     <form className="card plan-form" aria-label="Plan my arrival" onSubmit={(e) => e.preventDefault()}>
-      <h2>Your trip</h2>
       <fieldset>
         <legend>Destination</legend>
         <label className="inline">
@@ -53,7 +52,7 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration, buildings }: 
             </label>
           ))}
         </div>
-        <div className="trip-time">
+        <details><summary>Set exact arrival</summary><div className="trip-time">
           <label className="inline">
             <span>Minutes from now</span>
             <input
@@ -73,7 +72,7 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration, buildings }: 
             />
           </label>
         </div>
-        <p className="muted small">Arrival {clockTime(startUtc, arrival)} New York time. Manual ETA only: no location, no trip history.</p>
+        <p className="muted small">Arrival {clockTime(startUtc, arrival)} New York time. Manual ETA only: no location, no trip history.</p></details>
       </fieldset>
       <fieldset>
         <legend>Walking limit</legend>
@@ -87,14 +86,9 @@ function PlanFormView({ value, onChange, asOf, startUtc, duration, buildings }: 
       </fieldset>
       <fieldset>
         <legend>Approach</legend>
-        <div className="chips seg" role="radiogroup" aria-label="Entry">
-          {(["E1", "E2", "E3"] as const).map((e) => (
-            <label key={e} className={`chip ${value.entry === e ? "on" : ""}`}>
-              <input type="radio" name="entry" value={e} checked={value.entry === e} onChange={() => set({ entry: e })} />
-              {ENTRY_LABEL[e]}
-            </label>
-          ))}
-        </div>
+        <select aria-label="Entry" value={value.entry} onChange={e=>set({entry:e.target.value as EntryId})}>
+          {(["E1","E2","E3"] as const).map(id=><option key={id} value={id}>{ENTRY_LABEL[id]}</option>)}
+        </select>
       </fieldset>
     </form>
   );
