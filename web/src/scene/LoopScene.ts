@@ -13,6 +13,7 @@ import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId
 import { SkyDome, daylight } from "./sky";
 import { type Lane, type Walk, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
+import { schoolBusesAt } from "./schoolBus";
 import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
@@ -50,6 +51,8 @@ export interface SceneUpdate {
   timeOfDay?: number;
   /** The resident's destination building, drawn with a marker. */
   destination?: BuildingId | null;
+  /** Whether the scenario day is a school day (school buses run, the school zone is posted). */
+  schoolDay?: boolean;
   /** Open curb spaces to light up, by slot number. Only the simulation knows these. */
   openSlots?: Record<SegmentId, number[]> | null;
   /** What each street says, by road id, floating above it. */
@@ -127,6 +130,8 @@ export class LoopScene {
   private lastTime = Number.NaN;
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
+  private schoolDay = false;
+  private readonly schoolBuses: { group: THREE.Group; lights: THREE.Mesh[] }[] = [];
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
@@ -186,6 +191,7 @@ export class LoopScene {
 
     this.buildGround();
     this.buildRiverAndRail();
+    this.buildSchoolBuses();
     this.buildRoads();
     this.buildCurbs();
     this.buildBuildings();
@@ -451,6 +457,64 @@ export class LoopScene {
       this.scene.add(car);
     }
     this.host.dataset.railTracks = String(this.railTracks.length);
+  }
+
+  /** Three yellow school buses (see schoolBus.ts), hidden until a run. */
+  private buildSchoolBuses() {
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.45 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.1, metalness: 0.6 });
+    const tyre = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.85 });
+    for (let k = 0; k < 3; k++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.3, 2.45), yellow);
+      body.position.set(-0.6, 1.75, 0);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 2.3), yellow);
+      hood.position.set(4.8, 1.15, 0);
+      const windows = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.75, 2.5), glass);
+      windows.position.set(-0.6, 2.25, 0);
+      const stripes = new THREE.Mesh(new THREE.BoxGeometry(9.62, 0.12, 2.47), black);
+      stripes.position.set(-0.6, 1.35, 0);
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 2.4), black);
+      bumper.position.set(5.55, 0.65, 0);
+      g.add(body, hood, windows, stripes, bumper);
+      for (const [x, z] of [[4.0, 1.05], [4.0, -1.05], [-3.4, 1.05], [-3.4, -1.05]] as const) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 14).rotateX(Math.PI / 2), tyre);
+        w.position.set(x, 0.5, z);
+        g.add(w);
+      }
+      // Red warning lights at the top corners flash while children get on or off.
+      const lights: THREE.Mesh[] = [];
+      for (const x of [3.95, -5.35]) {
+        for (const z of [0.8, -0.8]) {
+          const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0x7a0d0d, emissive: 0xff2a1a, emissiveIntensity: 0 }));
+          l.position.set(x, 2.95, z);
+          lights.push(l);
+          g.add(l);
+        }
+      }
+      g.traverse((o) => {
+        o.castShadow = o instanceof THREE.Mesh;
+        o.raycast = () => {};
+      });
+      g.visible = false;
+      this.schoolBuses.push({ group: g, lights });
+      this.scene.add(g);
+    }
+  }
+
+  private updateSchoolBuses(t: number, wall: number) {
+    const poses = schoolBusesAt(this.geo, t, this.schoolDay);
+    const flash = this.reducedMotion ? 1 : Math.floor(wall * 3) % 2;
+    this.schoolBuses.forEach((b, i) => {
+      const p = poses[i];
+      b.group.visible = !!p;
+      if (!p) return;
+      b.group.position.set(p.x, 0.15, -p.y);
+      b.group.rotation.y = p.heading;
+      b.lights.forEach((l, j) => ((l.material as THREE.MeshStandardMaterial).emissiveIntensity = p.loading && j % 2 === flash ? 3 : p.loading ? 0.4 : 0));
+    });
+    this.host.dataset.schoolBuses = String(poses.length);
   }
 
   private updateTrain(t: number) {
@@ -1003,6 +1067,7 @@ export class LoopScene {
   update(u: SceneUpdate, version: number) {
     if (u.timeOfDay !== undefined) {
       this.sceneT = u.timeOfDay;
+      this.schoolDay = !!u.schoolDay;
       this.setTime(u.timeOfDay);
     }
     this.highlight = u.highlight;
@@ -1151,6 +1216,7 @@ export class LoopScene {
     this.people.instanceMatrix.needsUpdate = true;
     if (this.people.instanceColor) this.people.instanceColor.needsUpdate = true;
     this.updateTrain(this.sceneT);
+    this.updateSchoolBuses(this.sceneT, t);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
     this.host.dataset.detailedPeople = String(detailed?.size ?? 0);
