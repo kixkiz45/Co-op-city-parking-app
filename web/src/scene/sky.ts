@@ -32,8 +32,8 @@ export function daylight(secondsOfDay: number): Daylight {
   const elev = phase >= 0 && phase <= 1 ? MAX_ELEV * Math.sin(Math.PI * phase) : -0.25 * Math.min(1, Math.min(Math.abs(phase), Math.abs(phase - 1)) * 4);
   // Azimuth from east (sunrise) through south to west (sunset).
   const az = Math.PI * Math.min(1, Math.max(0, phase));
-  const flat = Math.cos(Math.max(elev, 0.04));
-  const dir = new THREE.Vector3(Math.cos(az) * flat, Math.sin(Math.max(elev, 0.04)), Math.sin(az) * flat).normalize();
+  const flat = Math.cos(elev);
+  const dir = new THREE.Vector3(Math.cos(az) * flat, Math.sin(elev), Math.sin(az) * flat).normalize();
   const day = smooth(-0.1, 0.16, elev);
   const golden = smooth(-0.14, 0.0, elev) * (1 - smooth(0.05, 0.3, elev));
   return { elev, dir, day, golden };
@@ -58,6 +58,8 @@ export function skyColors(d: Daylight) {
 export class SkyDome {
   readonly group = new THREE.Group();
   private readonly geo: THREE.SphereGeometry;
+  readonly environment: THREE.Texture;
+  private readonly sunDisc: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   private readonly clouds: THREE.MeshBasicMaterial;
   private readonly stars: THREE.Points;
 
@@ -69,6 +71,12 @@ export class SkyDome {
     this.group.add(dome);
     const sky = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}neighborhood/sky.webp`);
     sky.colorSpace = THREE.SRGBColorSpace;
+    this.environment = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}neighborhood/sky.webp`);
+    this.environment.mapping = THREE.EquirectangularReflectionMapping;
+    this.environment.colorSpace = THREE.SRGBColorSpace;
+    this.sunDisc = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.00465, 24, 12),
+      new THREE.MeshBasicMaterial({color: 0xfff2cc, fog: false, toneMapped: false}));
+    this.group.add(this.sunDisc);
     this.clouds = new THREE.MeshBasicMaterial({
       map: sky, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false, toneMapped: false,
     });
@@ -90,6 +98,9 @@ export class SkyDome {
   }
 
   set(d: Daylight) {
+    this.sunDisc.visible = d.elev > 0;
+    this.sunDisc.position.copy(d.dir).multiplyScalar(this.geo.parameters.radius * 0.96);
+    this.sunDisc.material.color.set(0xfff7e1).lerp(new THREE.Color(0xffa35b), d.golden);
     this.clouds.opacity = d.day * 0.95;
     this.clouds.color.set(0xffffff).lerp(new THREE.Color(0xffcda1), d.golden * 0.7);
     const { top, horizon, ground } = skyColors(d);

@@ -2,9 +2,9 @@
  * Three.js view of the loop. Original procedural models only (no external models, textures or
  * basemap). It renders a projection of the shared snapshot and never owns state.
  */
+import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { BuildingId, SegmentId, SiteFixture } from "../contract/types";
 import { SEGMENT_IDS } from "../contract/types";
 import type { LoopGeometry, Vec2 } from "../domain/geometry";
@@ -106,6 +106,8 @@ export class LoopScene {
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
+  private readonly parkedFleet = { pickup: fleetMesh("pickup", MAX_CARS), van: fleetMesh("van", MAX_CARS) };
+  private readonly trafficFleet = { bus: fleetMesh("bus", MAX_THROUGH), boxTruck: fleetMesh("boxTruck", MAX_THROUGH) };
   private readonly through: THREE.InstancedMesh[] = [];
   private readonly people: THREE.InstancedMesh;
   private showTraffic = true;
@@ -169,9 +171,7 @@ export class LoopScene {
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    this.scene.environment = this.sky.environment;
     this.scene.fog = new THREE.Fog(0xd3e6f2, 520, 1500);
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
     this.sun.castShadow = true;
@@ -223,6 +223,7 @@ export class LoopScene {
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x16130f, transparent: true, opacity: 0.87, depthWrite: false,
     });
+    this.scene.add(...Object.values(this.parkedFleet), ...Object.values(this.trafficFleet));
     throughPart(g.body, paint);
     throughPart(contact, shade);
     const alloy = new THREE.MeshStandardMaterial({map: neighborhoodTexture("alloy", 1), color: 0xd9dcda, metalness: 0.24, roughness: 0.46});
@@ -994,6 +995,7 @@ export class LoopScene {
       }
     }
     this.controls.update();
+    this.sky.group.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -1111,13 +1113,23 @@ export class LoopScene {
     const color = new THREE.Color();
     const cars = this.showTraffic ? trafficAt(this.lanes, t, level, MAX_THROUGH) : [];
     const [body] = this.through;
-    cars.forEach((c, i) => {
+    let sedans = 0;
+    for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
+    cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
+      const variant = c.key % 15;
+      if (variant < 3) {
+        const mesh = variant === 0 ? this.trafficFleet.bus : this.trafficFleet.boxTruck;
+        mesh.setMatrixAt(mesh.count++, m);
+        mesh.instanceMatrix.needsUpdate = true;
+        return;
+      }
+      const i = sedans++;
       for (const part of this.through) part.setMatrixAt(i, m);
       body!.setColorAt(i, color.setHex(PAINT[c.key % PAINT.length]!));
     });
     for (const part of this.through) {
-      part.count = cars.length;
+      part.count = sedans;
       part.instanceMatrix.needsUpdate = true;
     }
     if (body!.instanceColor) body!.instanceColor.needsUpdate = true;
@@ -1207,6 +1219,8 @@ export class LoopScene {
     const color = new THREE.Color();
     let n = 0;
     let rings = 0;
+    let sedans = 0;
+    for (const mesh of Object.values(this.parkedFleet)) mesh.count = 0;
     this.followRing.visible = false;
     const now = performance.now();
     const dt = Math.min(0.25, Math.max(0, (now - this.lastCarsAt) / 1000));
@@ -1230,9 +1244,16 @@ export class LoopScene {
       q.setFromAxisAngle(up, p.heading);
       pos.set(p.x, 0.2, -p.y);
       m.compose(pos, q, scale);
-      for (const part of parts) part.setMatrixAt(n, m);
       const followed = p.id === u.followId;
-      body.setColorAt(n, color.setHex(followed ? FOLLOW : PAINT[h % PAINT.length]!));
+      const style = h % 9;
+      if (style < 3 && !followed) {
+        const mesh = style === 0 ? this.parkedFleet.van : this.parkedFleet.pickup;
+        mesh.setMatrixAt(mesh.count++, m);
+        mesh.instanceMatrix.needsUpdate = true;
+      } else {
+        for (const part of parts) part.setMatrixAt(sedans, m);
+        body.setColorAt(sedans++, color.setHex(followed ? FOLLOW : PAINT[h % PAINT.length]!));
+      }
       if (p.state === "seeking" && !followed) {
         m.compose(pos.setY(0.26), ident, one);
         this.seekRings.setMatrixAt(rings++, m);
@@ -1245,7 +1266,7 @@ export class LoopScene {
     }
     this.drawn = seen;
     for (const part of parts) {
-      part.count = n;
+      part.count = sedans;
       part.instanceMatrix.needsUpdate = true;
     }
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
