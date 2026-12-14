@@ -105,7 +105,7 @@ export function App() {
       {error ? <p role="alert" className="card error">{error}</p> : null}
       {data && fixture ? <Demo key={fixture.scenario.scenario_id} data={data} fixture={fixture} /> : !error ? <div className="layout"><p className="card">Loading synthetic scenario…</p></div> : null}
       <footer className="muted small">
-        Section 5 parking prototype. Rooftop views simulate curb activity. The Bartow snapshot comes from NYC DOT.
+        Section 5 parking prototype. Rooftop views simulate curb activity. Camera records cover residential parking bays.
         Parking forecasts are estimates. Confirm posted signs when you arrive.
       </footer>
     </div>

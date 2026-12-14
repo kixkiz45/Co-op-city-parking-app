@@ -1,3 +1,4 @@
+import { streetCoverage } from "../domain/cameraCoverage";
 import { CurbCamera } from "./curbCamera";
 import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
@@ -132,9 +133,8 @@ export class LoopScene {
   private readonly openPads: THREE.InstancedMesh;
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
   readonly monitor:CurbCamera;
-  trafficSpeedScale=1;
-  trafficDensityScale=1;
-  private trafficSeconds=0;
+  frontageQuarterHour:number|null=null;
+  private readonly frontageContains:(x:number,y:number)=>boolean;
   private monitorDt=0;
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
@@ -310,6 +310,7 @@ export class LoopScene {
       this.lightBars.push(bar);
       this.scene.add(bar);
     }
+    this.frontageContains=streetCoverage(site,"Hutchinson River Parkway East");
     this.lanes = trafficLanes(site, geo.g.roads);
     this.walks = walks(site);
     const person = mergeGeometries([
@@ -1226,12 +1227,12 @@ export class LoopScene {
     this.controls.minDistance=25;
     if(mount){
       this.controls.minDistance=1;
-      this.moveCamera(mount.eye,v3(mount.bay.at,.6),false);
+      this.moveCamera(mount.eye,mount.aim,false);
       this.camera.layers.disable(1);
-      this.camera.zoom=Math.max(1,mount.eye.distanceTo(v3(mount.bay.at))/65);
-      this.camera.updateProjectionMatrix();
+
       this.controls.enabled=false;this.monitor.select(index);
     }else this.resetCamera();
+    this.resize();
     this.lastStreetMinute=-2;
   }
 
@@ -1343,6 +1344,7 @@ export class LoopScene {
     const transform = new THREE.Object3D();
     this.neighborhoodCars.reset();
     this.visibleOuterSpaces.length=0;
+    this.monitor.parked=[];
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
@@ -1358,6 +1360,8 @@ export class LoopScene {
       transform.rotation.y = space.heading;
       transform.updateMatrix();
       this.neighborhoodCars.place(space.seed,transform.matrix);
+      const bay=this.monitor.bay;
+      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<220)this.monitor.parked.push(space);
     }
     this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
@@ -1396,7 +1400,8 @@ export class LoopScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
-    this.camera.fov = w / h < 0.9 ? 55 : 38;
+    const mount=this.monitor.mounts[this.monitor.index];
+    this.camera.fov = mount ? (w/h<.9?94:78) : (w/h<.9?55:38);
     this.camera.updateProjectionMatrix();
   }
 
@@ -1621,8 +1626,8 @@ export class LoopScene {
     const one = new THREE.Vector3(1, 1, 1);
     const pos = new THREE.Vector3();
     const color = new THREE.Color();
-    this.trafficSeconds+=Math.max(0,t-this.lastAmbient)*this.trafficSpeedScale;
-    const cars = this.showTraffic ? trafficAt(this.lanes, this.trafficSeconds, level*this.trafficDensityScale, MAX_THROUGH) : [];
+    const frontage=this.frontageQuarterHour===null?undefined:{quarterHour:this.frontageQuarterHour,contains:this.frontageContains};
+    const cars = this.showTraffic ? trafficAt(this.lanes,t,level,MAX_THROUGH,frontage) : [];
     const [body] = this.through;
     const [red, blue] = this.lightBars;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);

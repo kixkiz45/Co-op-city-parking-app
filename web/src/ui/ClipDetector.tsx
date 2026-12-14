@@ -1,3 +1,4 @@
+import { monitoredStreets } from "../domain/cameraCoverage";
 import { useEffect, useRef, useState } from "react";
 import type {ObjectDetector} from "@mediapipe/tasks-vision";
 import { loadDetector } from "../domain/visionDetector";
@@ -7,7 +8,7 @@ export default function ClipDetector(){
   const video=useRef<HTMLVideoElement>(null), overlay=useRef<HTMLCanvasElement>(null);
   const [file,setFile]=useState<File>(),[point,setPoint]=useState<[number,number]>(),[status,setStatus]=useState("");
   const [capture,setCapture]=useState("");
-  const [street,setStreet]=useState("Unspecified street");
+  const [street,setStreet]=useState<string>(monitoredStreets[0]);
   useEffect(()=>{
     if(!file||!video.current)return;
     const url=URL.createObjectURL(file);video.current.src=url;
@@ -37,6 +38,10 @@ export default function ClipDetector(){
           for(const hit of result.detections){
             const box=hit.boundingBox,category=hit.categories[0];if(!box||!category)continue;
             const {originX:x,originY:y,width,height}=box,ped=category.categoryName==="person";
+            // Restrict the clip overlay to the marked parking bay and its immediate approach.
+            if(!point)continue;
+            const near=point[0]*w>=x-width*.4 && point[0]*w<=x+width*1.4 && point[1]*h>=y-height*.4 && point[1]*h<=y+height*1.4;
+            if(!near)continue;
             ctx.strokeStyle=ctx.fillStyle=ped?"#ff6868":"#54ffac";ctx.lineWidth=Math.max(2,w/500);
             ctx.strokeRect(x,y,width,height);ctx.font=Math.max(14,w/70)+"px sans-serif";
             ctx.fillText(category.categoryName+" "+Math.round(category.score*100)+"%",x,Math.max(20,y-4));
@@ -74,7 +79,7 @@ export default function ClipDetector(){
     return ()=>{active=false;clearTimeout(timer);detector?.close();};
   },[file,point,street,capture]);
   return <div className="clip-detector"><p>Analyze a fixed-camera clip on this device. Parked and departed are estimates after two seconds of consistent bay coverage.</p>
-    <label>Street <input value={street} onChange={e=>setStreet(e.target.value)}/></label>
+    <label>Street <select value={street} onChange={e=>setStreet(e.target.value)}>{monitoredStreets.map(s=><option key={s}>{s}</option>)}</select></label>
     <label>Capture start for forecast training (device local time) <input type="datetime-local" value={capture} onChange={e=>setCapture(e.target.value)}/></label>
     <label>Street video <input type="file" accept="video/*" onChange={e=>{setPoint(undefined);setFile(e.target.files?.[0]);}}/></label>
     {file&&<><div className="clip-stage"><video muted playsInline ref={video}/><canvas ref={overlay} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setPoint([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);}}/></div>
