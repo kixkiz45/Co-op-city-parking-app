@@ -1,3 +1,7 @@
+import { PassengerFleet } from "./passengerFleet";
+import { pineTexture } from "./pine";
+import { Pavement } from "./pavement";
+import treeInventory from "./section5Trees.json";
 import { addParkwayStop } from "./parkwayStop";
 import { curbBayWidth } from "../domain/streetLayout";
 /**
@@ -5,7 +9,7 @@ import { curbBayWidth } from "../domain/streetLayout";
  * basemap). It renders a projection of the shared snapshot and never owns state.
  */
 import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
-import { homeGeometry, isOutskirtsHome } from "./homes";
+import { homeGeometry, isOutskirtsHome, sidingMaterials } from "./homes";
 import { crossing, railHeight, riverSurface, addWaterfront, addRailBridge } from "./riverBridge";
 import { frontagePoint, frontageLength, frontageHeading, schoolFacingHeading } from "../domain/schoolFrontage";
 import { buildEinsteinMall, mallBoundary, mallPoint } from "./einsteinMall";
@@ -19,7 +23,7 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { type Court, type Lane, type Walk, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { type Court, type Lane, type Walk, along, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { schoolBusesAt } from "./schoolBus";
 import { CAR_LEN_M, TRAIN_SPEED_M_S, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
@@ -118,7 +122,8 @@ export class LoopScene {
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
-  private readonly parkedFleet = { pickup: fleetMesh("pickup", MAX_CARS), van: fleetMesh("van", MAX_CARS) };
+  private readonly parkedFleet = new PassengerFleet(MAX_CARS);
+  private readonly movingPassengers = new PassengerFleet(MAX_THROUGH);
   private readonly trafficFleet = { bus: fleetMesh("bus", MAX_THROUGH), boxTruck: fleetMesh("boxTruck", MAX_THROUGH) };
   private readonly neighborhood: NeighborhoodSpace[];
   private waterfront: Vec2[] = [];
@@ -126,9 +131,10 @@ export class LoopScene {
   private readonly visibleOuterSpaces: NeighborhoodSpace[] = [];
   private readonly outerPads: THREE.InstancedMesh;
   private readonly outerLabels = new Map<string,THREE.Sprite>();
-  private readonly neighborhoodCars: THREE.InstancedMesh[];
+  private readonly neighborhoodCars: PassengerFleet;
   private lastStreetMinute = -2;
   private readonly through: THREE.InstancedMesh[] = [];
+  private readonly pavement: Pavement;
   private readonly people: THREE.InstancedMesh;
   private showTraffic = true;
   private readonly openBeams: THREE.InstancedMesh;
@@ -221,6 +227,7 @@ export class LoopScene {
     this.buildRoads();
     addParkwayStop(this.scene,site);
     this.buildCurbs();
+    this.pavement = new Pavement(this.scene);
     this.buildBuildings();
     this.buildTrees();
     this.buildLamps();
@@ -256,7 +263,7 @@ export class LoopScene {
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x16130f, transparent: true, opacity: 0.87, depthWrite: false,
     });
-    this.scene.add(...Object.values(this.parkedFleet), ...Object.values(this.trafficFleet));
+    this.scene.add(this.parkedFleet.group,this.movingPassengers.group, ...Object.values(this.trafficFleet));
     throughPart(g.body, paint);
     throughPart(contact, shade);
     const alloy = new THREE.MeshStandardMaterial({map: neighborhoodTexture("alloy", 1), color: 0xd9dcda, metalness: 0.24, roughness: 0.46});
@@ -300,14 +307,8 @@ export class LoopScene {
     this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
     this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
-    this.neighborhoodCars = Object.values(this.carParts).map(part => {
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.neighborhood.length);
-      mesh.castShadow = part.castShadow;
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      this.scene.add(mesh);
-      return mesh;
-    });
+    this.neighborhoodCars = new PassengerFleet(this.neighborhood.length);
+    this.scene.add(this.neighborhoodCars.group);
     this.seekRings = new THREE.InstancedMesh(
       new THREE.RingGeometry(2.3, 3.0, 32).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: SEEKING, transparent: true, opacity: 0.9, depthWrite: false }),
@@ -490,6 +491,15 @@ export class LoopScene {
         this.scene.add(new THREE.Mesh(geometry,rail?steel:ballast));
       }
     }
+    const ties: THREE.Matrix4[]=[];
+    const tiePose=new THREE.Object3D();
+    for (const track of this.railTracks) for(let d=0;d<track.len;d+=.8){
+      const p=along(track,d);tiePose.position.set(p.x,railHeight(p.x)+.29,-p.y);
+      tiePose.rotation.y=p.heading;tiePose.updateMatrix();ties.push(tiePose.matrix.clone());
+    }
+    const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(.21,.13,2.55),
+      new THREE.MeshStandardMaterial({color:0x60594d,roughness:1}),ties.length);
+    ties.forEach((m,i)=>sleepers.setMatrixAt(i,m));this.scene.add(sleepers);
     // A plain silver commuter-style train: body, a dark window band and a yellow-nosed lead car.
     const body = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.35, metalness: 0.6 });
     const band = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.2, metalness: 0.3, emissive: 0x000000 });
@@ -766,13 +776,16 @@ export class LoopScene {
       return m;
     };
     const homeWall = new THREE.MeshStandardMaterial({map:neighborhoodTexture("home",1), side:THREE.DoubleSide, roughness:0.89});
+    const cladding=sidingMaterials(homeWall);
+    const hedges:THREE.Matrix4[]=[];
     const shingles = [0x444447,0x544c47,0x514c4b].map(color =>
       new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
       if (isOutskirtsHome(b)) {
-        solid(homeGeometry(b),[homeWall,shingles[i % shingles.length]!]);
+        solid(homeGeometry(b),[cladding[i % cladding.length]!,shingles[i % shingles.length]!]);
         // Put the entrance on a substantial wall facing a mapped footpath.
+        const frontages=b.residential ? this.site.roads.filter(r=>r.kind==="residential") : this.site.paths;
         let nearest = Infinity;
         let doorway: THREE.Vector3 | undefined;
         let angle = 0;
@@ -781,7 +794,7 @@ export class LoopScene {
           const length = Math.hypot(c[0]-a[0],c[1]-a[1]);
           if (length < 5) continue;
           const x = a[0] + (c[0]-a[0])*0.26, y = a[1]+(c[1]-a[1])*0.26;
-          const distance = Math.min(...this.site.paths.map(path => distToLine(x,y,path.line)));
+          const distance = Math.min(...frontages.map(path => distToLine(x,y,path.line)));
           if (distance >= nearest) continue;
           nearest = distance;
           doorway = v3([x,y]);
@@ -792,7 +805,26 @@ export class LoopScene {
           porch.rotation.y = angle;
           const canopy = solid(new THREE.BoxGeometry(2.4,0.17,2.4),shingles[i % shingles.length]!,doorway.x,2.42,doorway.z);
           canopy.rotation.y = angle;
+          const nx=Math.sin(angle), nz=Math.cos(angle);
+          const out=pointInRing(doorway.x+nx*.45,-doorway.z-nz*.45,b.footprint)?-1:1;
+          for (const side of [-1,1]){
+            const entryPost=solid(new THREE.BoxGeometry(.12,2.2,.12),concrete,
+              doorway.x+Math.cos(angle)*side*.98+nx*out,1.23,doorway.z-Math.sin(angle)*side*.98+nz*out);
+            entryPost.rotation.y=angle;
+            const bed=doorway.clone().add(new THREE.Vector3(Math.cos(angle)*side*2.5+nx*out*.8,0,-Math.sin(angle)*side*2.5+nz*out*.8));
+            if(!this.site.buildings.some(other=>pointInRing(bed.x,-bed.z,other.footprint)) &&
+                !this.site.roads.some(r=>distToLine(bed.x,-bed.z,r.line)<r.width_m/2+2.2)){
+              const shrub=new THREE.Object3D();shrub.position.copy(bed);shrub.position.y=.55;shrub.rotation.y=angle;
+              shrub.scale.set(2.3,.95,1.12);shrub.updateMatrix();hedges.push(shrub.matrix.clone());
+            }
+          }
         }
+        return;
+      }
+      if (b.name==="United Methodist Church of Co-op City") {
+        solid(extrudeFootprint(b.footprint,b.height_m),[concrete,skins.school[0]!]);
+        const sign=labelSprite(b.name,"#fff","rgba(45,55,50,.94)",4);
+        sign.position.copy(v3([-271,-285],b.height_m+3));this.scene.add(sign);
         return;
       }
       const pool = skins[b.kind];
@@ -839,6 +871,9 @@ export class LoopScene {
         solid(new THREE.CylinderGeometry(0.15, 0.15, 4, 6), roofMat, cx + 4 + lx, H + 2, -cy - 3 + lz);
       }
     });
+    const shrubs=new THREE.InstancedMesh(new THREE.SphereGeometry(.64,11,7),
+      new THREE.MeshStandardMaterial({color:0x708755,map:neighborhoodTexture("grass",1),roughness:1}),hedges.length);
+    hedges.forEach((matrix,i)=>shrubs.setMatrixAt(i,matrix));shrubs.castShadow=true;this.scene.add(shrubs);
     const terraces = new THREE.InstancedMesh(new THREE.BoxGeometry(), concrete, balconies.length);
     balconies.forEach((matrix, index) => terraces.setMatrixAt(index, matrix));
     terraces.castShadow = terraces.receiveShadow = true;
@@ -868,45 +903,46 @@ export class LoopScene {
 
   private buildTrees() {
     const rand = seededRandom(42);
-    const spots: Vec2[] = [];
-    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + curbBayWidth(r,this.geo.g.roads) + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 })),
-      ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
-      ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
-    const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) => pointInRing(x,y,mallBoundary) || distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 8 || pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
-      this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
-      this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
-      [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
-    for (let guard = 0; spots.length < 420 && guard < 9000; guard++) {
-      const x = (rand() * 2 - 1) * 330;
-      const y = (rand() * 2 - 1) * 330;
-      if (!blocked(x, y)) spots.push([x, y]);
-    }
+    // NYC Parks inventory coordinates use the same local metre frame as the OSM scene.
+    const spots = treeInventory.trees.flatMap(row => {
+      const [x,y,genus,diameter] = row as [number,number,string,number];
+      if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) ||
+          this.site.buildings.some(b => pointInRing(x,y,b.footprint)) ||
+          this.site.roads.some(r => distToLine(x,y,r.line) < r.width_m/2-.3) ||
+          distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 3) return [];
+      const light = ["Gleditsia","Ginkgo","Cercis","Malus","Prunus","Pyrus"].includes(genus);
+      const pine = ["Pinus","Picea","Juniperus"].includes(genus);
+      const size = Math.sqrt(diameter || 7);
+      const height = Math.min(24,(2.4+size*(pine?3.8:3.05))*(.94+rand()*.12));
+      const width = height*(pine?.57:light?.69:.82)*(.9+rand()*.2);
+      return [{x,y,height,width,form:pine?"pine":light?"locust":"plane"}];
+    });
+    this.host.dataset.mappedTrees=String(spots.length);
     // Ground contact remains visible on devices that disable shadow maps.
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x211b12, transparent: true, opacity: 0.65, depthWrite: false,
     });
-    const groundShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(12, 10).rotateX(-Math.PI / 2), shade, spots.length);
-    spots.forEach(([x, y], index) => groundShadows.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0.09, -y)));
+    const groundShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade, spots.length);
+    spots.forEach(({x,y,width},i) => groundShadows.setMatrixAt(i,new THREE.Matrix4().makeScale(width,1,width*.85).setPosition(x,.09,-y)));
     this.scene.add(groundShadows);
     const loader = new THREE.TextureLoader();
-    for (const [species, width] of [["plane", 12.5], ["locust", 9.8]] as const) {
-      const foliage = loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
+    for (const species of ["plane","locust","pine"] as const) {
+      const foliage = species === "pine" ? pineTexture() : loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
       foliage.colorSpace = THREE.SRGBColorSpace;
       foliage.anisotropy = 4;
       const material = new THREE.MeshLambertMaterial({
         map: foliage, color: 0xb4b79e, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
       });
-      const panel = new THREE.PlaneGeometry(width, 15).translate(0, 7.5, 0);
-      const crown = mergeGeometries([panel, panel.clone().rotateY(Math.PI / 2)]);
+      const panel = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+      const crown = mergeGeometries([panel,panel.clone().rotateY(Math.PI/3),panel.clone().rotateY(2*Math.PI/3)]);
       const trees = new THREE.InstancedMesh(crown, material, spots.length);
       const transform = new THREE.Object3D();
       let count = 0;
-      spots.forEach((point, index) => {
-        if ((index % 3 === 0) !== (species === "locust")) return;
-        transform.position.copy(v3(point));
+      spots.forEach(({x,y,height,width,form}) => {
+        if (species !== form) return;
+        transform.position.set(x,0,-y);
         transform.rotation.y = rand() * Math.PI;
-        transform.scale.setScalar(0.6 + rand() * 0.65);
+        transform.scale.set(width,height,width);
         transform.updateMatrix();
         trees.setMatrixAt(count++, transform.matrix);
       });
@@ -1126,17 +1162,28 @@ export class LoopScene {
     return seconds;
   }
 
-  previewTrain() {
+  showBollerHomes() {
+    const aim=v3([-252,-323],3);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(48,49,33)),aim,false);
+  }
+
+  previewTrain(residential=false) {
+    const target:Vec2=residential?[-154,-531]:crossing;
     const track = this.railTracks[0];
     if (!track) return;
     let distance=0, best=Infinity;
     for(let i=1;i<track.pts.length;i++) {
       const a=track.pts[i-1]!, b=track.pts[i]!, dx=b[0]-a[0],dy=b[1]-a[1];
-      const k=THREE.MathUtils.clamp(((crossing[0]-a[0])*dx+(crossing[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
-      const gap=Math.hypot(a[0]+k*dx-crossing[0],a[1]+k*dy-crossing[1]);
+      const k=THREE.MathUtils.clamp(((target[0]-a[0])*dx+(target[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+      const gap=Math.hypot(a[0]+k*dx-target[0],a[1]+k*dy-target[1]);
       if(gap<best){best=gap;distance=track.cum[i-1]!+k*Math.hypot(dx,dy);}
     }
     const seconds=12*3600+(distance+CAR_LEN_M*1.5)/TRAIN_SPEED_M_S;
+    if(residential){
+      const aim=v3([-167,-460],2);
+      this.moveCamera(aim.clone().add(new THREE.Vector3(55,114,135)),aim,false);
+      return seconds;
+    }
     const aim=v3(crossing,6);
     this.moveCamera(aim.clone().add(new THREE.Vector3(85,38,25)),aim,false);
     return seconds;
@@ -1147,9 +1194,9 @@ export class LoopScene {
     if (minute === this.lastStreetMinute) return;
     this.lastStreetMinute = minute;
     const transform = new THREE.Object3D();
-    const color = new THREE.Color();
+    this.neighborhoodCars.reset();
     this.visibleOuterSpaces.length=0;
-    let count = 0, openings=0;
+    let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
       let row=rows.get(space.street);
@@ -1162,14 +1209,9 @@ export class LoopScene {
       transform.position.copy(v3(space.at,0.22));
       transform.rotation.y = space.heading;
       transform.updateMatrix();
-      for (const mesh of this.neighborhoodCars) mesh.setMatrixAt(count,transform.matrix);
-      this.neighborhoodCars[0]!.setColorAt(count++,color.setHex(PAINT[space.seed % PAINT.length]!));
+      this.neighborhoodCars.place(space.seed,transform.matrix);
     }
-    for (const mesh of this.neighborhoodCars) {
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+    this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
     for(const label of this.outerLabels.values())label.visible=false;
     for(const [street,row] of rows) {
@@ -1184,7 +1226,7 @@ export class LoopScene {
       if(label)label.visible=true;
     }
     this.host.dataset.neighborhoodOpen=String(openings);
-    this.host.dataset.neighborhoodCars = String(count);
+    this.host.dataset.neighborhoodCars = String(this.neighborhoodCars.count);
   }
 
   streetView() {
@@ -1259,7 +1301,7 @@ export class LoopScene {
       this.crowdLoading = true;
       void import("./crowd").then(({ Crowd }) => {
         if (this.disposed) return;
-        this.crowd = new Crowd(this.scene, `${import.meta.env.BASE_URL}people/`);
+        this.crowd = new Crowd(this.scene, `${import.meta.env.BASE_URL}people/`,this.pavement);
         return this.crowd.setCount(detailedPeople(this.quality, phone));
       }).catch(() => {
         // No people files (or offline): the simple figures carry on.
@@ -1434,6 +1476,7 @@ export class LoopScene {
     const redOn = this.reducedMotion || Math.floor(t * 6) % 2 === 0;
     let police = 0;
     let sedans = 0;
+    this.movingPassengers.reset();
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
@@ -1448,6 +1491,7 @@ export class LoopScene {
         mesh.instanceMatrix.needsUpdate = true;
         return;
       }
+      if (!c.police && variant%4!==0) {this.movingPassengers.place(c.key,m);return;}
       const i = sedans++;
       for (const part of this.through) part.setMatrixAt(i, m);
       body!.setColorAt(i, color.setHex(c.police ? 0xf4f6f8 : PAINT[c.key % PAINT.length]!));
@@ -1455,6 +1499,7 @@ export class LoopScene {
       red!.setMatrixAt(i, c.police && redOn ? m : hidden);
       blue!.setMatrixAt(i, c.police && (!redOn || this.reducedMotion) ? m : hidden);
     });
+    this.movingPassengers.finish();
     for (const part of [...this.through, ...this.lightBars]) {
       part.count = sedans;
       part.instanceMatrix.needsUpdate = true;
@@ -1474,7 +1519,7 @@ export class LoopScene {
     const gone = new THREE.Vector3(0, 0, 0);
     folk.forEach((p, i) => {
       const bob = this.reducedMotion ? 0 : Math.abs(Math.sin(t * 7 + p.key)) * 0.06;
-      m.compose(pos.set(p.x, 0.15 + bob, -p.y), q.setFromAxisAngle(up, p.heading), detailed?.has(p.key) ? gone : one);
+      m.compose(pos.set(p.x, this.pavement.height(p.x,-p.y) + bob, -p.y), q.setFromAxisAngle(up, p.heading), detailed?.has(p.key) ? gone : one);
       this.people.setMatrixAt(i, m);
       this.people.setColorAt(i, color.setHex(CLOTHES[p.key % CLOTHES.length]!));
     });
@@ -1555,7 +1600,7 @@ export class LoopScene {
     let n = 0;
     let rings = 0;
     let sedans = 0;
-    for (const mesh of Object.values(this.parkedFleet)) mesh.count = 0;
+    this.parkedFleet.reset();
     this.followRing.visible = false;
     const now = performance.now();
     const dt = Math.min(0.25, Math.max(0, (now - this.lastCarsAt) / 1000));
@@ -1581,10 +1626,9 @@ export class LoopScene {
       m.compose(pos, q, scale);
       const followed = p.id === u.followId;
       const style = h % 9;
-      if (style < 3 && !followed) {
-        const mesh = style === 0 ? this.parkedFleet.van : this.parkedFleet.pickup;
-        mesh.setMatrixAt(mesh.count++, m);
-        mesh.instanceMatrix.needsUpdate = true;
+      if (style < 7 && !followed) {
+        m.compose(pos,q,one);
+        this.parkedFleet.place(h,m);
       } else {
         for (const part of parts) part.setMatrixAt(sedans, m);
         body.setColorAt(sedans++, color.setHex(followed ? FOLLOW : PAINT[h % PAINT.length]!));
@@ -1599,6 +1643,7 @@ export class LoopScene {
       }
       n++;
     }
+    this.parkedFleet.finish();
     this.drawn = seen;
     for (const part of parts) {
       part.count = sedans;

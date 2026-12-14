@@ -203,9 +203,13 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [streetFocus,setStreetFocus] = useState<[number,number]>();
   const outerSpaces = useMemo(() => neighborhoodSpaces(data.site,data.geometry),[data]);
   const [limitToTrip,setLimitToTrip] = useState(false);
+  const [parkingNear, setParkingNear] = useState("");
+  const searchPlaces = places.filter(p => /Avenue|Erskine Place/.test(p.label));
+  const parkingDestination = places.find(p => p.label === parkingNear)?.at ??
+    data.geometry.buildings.find(b => b.building_id === settings.building)!.entrance;
   const nearby = useMemo(() => nearbyOpenings(outerSpaces,
-    data.geometry.buildings.find(b => b.building_id === settings.building)!.entrance,
-    targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,data,settings.building,targetT,settings.walkToleranceM,limitToTrip]);
+    parkingDestination,
+    targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,parkingDestination,targetT,settings.walkToleranceM,limitToTrip]);
   const [watching, setWatching] = useState(false);
   const exampleCar = useMemo(
     () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
@@ -327,6 +331,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <section className="card">
           <h2>Section 5 street parking</h2>
           <p>Simulated openings at {clockTime(start,targetT)}, sorted by straight-line distance to your destination. Confirm posted restrictions on each street.</p>
+          <label>Parking near <select value={parkingNear} onChange={e => setParkingNear(e.target.value)}>
+            <option value="">Trip destination</option>
+            {searchPlaces.map(p => <option key={p.label}>{p.label}</option>)}
+          </select></label>
           <label><input type="checkbox" checked={limitToTrip} onChange={e=>setLimitToTrip(e.target.checked)}/> Within my {settings.walkToleranceM} m walking limit</label>
           {nearby.length ? <ul>{nearby.map(({space,open,meters}) => <li key={space.street}>
             <strong>{space.street}</strong> · {open} simulated open · nearest {Math.round(meters)} m

@@ -151,7 +151,7 @@ export interface SiteFixture {
   source: string;
   attribution: string;
   anchor: { lat: number; lon: number };
-  buildings: { kind: "tower" | "school" | "low"; height_m: number; footprint: [number, number][]; building_id?: BuildingId; name?: string }[];
+  buildings: { kind: "tower" | "school" | "low"; residential?: boolean; height_m: number; footprint: [number, number][]; building_id?: BuildingId; name?: string }[];
   roads: { kind: string; name: string | null; width_m: number; oneway: boolean; line: [number, number][] }[];
   paths: { kind: string; line: [number, number][] }[];
   areas: { kind: string; ring: [number, number][]; name?: string; sport?: string }[];
