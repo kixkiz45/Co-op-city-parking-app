@@ -58,6 +58,7 @@ export function skyColors(d: Daylight) {
 export class SkyDome {
   readonly group = new THREE.Group();
   private readonly geo: THREE.SphereGeometry;
+  private readonly clouds: THREE.MeshBasicMaterial;
   private readonly stars: THREE.Points;
 
   constructor(radius = 1600) {
@@ -66,6 +67,14 @@ export class SkyDome {
     const dome = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
     dome.renderOrder = -1;
     this.group.add(dome);
+    const sky = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}neighborhood/sky.webp`);
+    sky.colorSpace = THREE.SRGBColorSpace;
+    this.clouds = new THREE.MeshBasicMaterial({
+      map: sky, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false, toneMapped: false,
+    });
+    const cloudLayer = new THREE.Mesh(this.geo, this.clouds);
+    cloudLayer.renderOrder = -1;
+    this.group.add(cloudLayer);
     const pts: number[] = [];
     let s = 99;
     const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -81,6 +90,8 @@ export class SkyDome {
   }
 
   set(d: Daylight) {
+    this.clouds.opacity = d.day * 0.95;
+    this.clouds.color.set(0xffffff).lerp(new THREE.Color(0xffcda1), d.golden * 0.7);
     const { top, horizon, ground } = skyColors(d);
     const pos = this.geo.attributes.position!;
     const col = this.geo.attributes.color!;

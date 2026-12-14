@@ -9,14 +9,14 @@ import type { BuildingId, SegmentId, SiteFixture } from "../contract/types";
 import { SEGMENT_IDS } from "../contract/types";
 import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
-import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon, treeGeometries } from "./models";
+import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon } from "./models";
 import { SkyDome, daylight } from "./sky";
 import { type Lane, type Walk, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
-import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
+import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, courtTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
 
 const MAX_CARS = 700;
 const MAX_OPEN = 400;
@@ -68,6 +68,15 @@ function rep<T extends THREE.Texture>(t: T, k: number): T {
   return t;
 }
 
+function neighborhoodTexture(name: string, width: number, height = width) {
+  const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}neighborhood/${name}.webp`);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1 / width, 1 / height);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 function flat(w: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY = 0): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
   m.rotation.set(-Math.PI / 2, 0, rotY, "YXZ");
@@ -89,7 +98,7 @@ export class LoopScene {
   private readonly facades: THREE.MeshStandardMaterial[] = [];
   private readonly nightGlow: THREE.MeshStandardMaterial[] = [];
   private readonly lampGlows: THREE.Sprite[] = [];
-  private readonly carParts: Record<"body" | "glass" | "wheels" | "head" | "tail", THREE.InstancedMesh>;
+  private readonly carParts: Record<"body" | "glass" | "wheels" | "head" | "tail" | "shade" | "trim", THREE.InstancedMesh>;
   private readonly seekRings: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
   private readonly bestPin: THREE.Group;
@@ -186,7 +195,7 @@ export class LoopScene {
 
     // Cars: one instanced mesh per part, sharing each car's matrix.
     const g = carGeometries();
-    const paint = new THREE.MeshPhysicalMaterial({ roughness: 0.35, metalness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    const paint = new THREE.MeshPhysicalMaterial({ map: neighborhoodTexture("sedan", 1), roughness: 0.4, metalness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x18222d, roughness: 0.08, metalness: 0.7 });
     const tyre = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.85 });
     const headMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ea, emissive: 0xfff3d6, emissiveIntensity: 0 });
@@ -210,7 +219,14 @@ export class LoopScene {
       this.through.push(m);
       this.scene.add(m);
     };
+    const contact = new THREE.PlaneGeometry(6.4, 3.1).rotateX(-Math.PI / 2).translate(0, 0.12, 0);
+    const shade = new THREE.MeshBasicMaterial({
+      map: glowTexture(), color: 0x16130f, transparent: true, opacity: 0.87, depthWrite: false,
+    });
     throughPart(g.body, paint);
+    throughPart(contact, shade);
+    const alloy = new THREE.MeshStandardMaterial({map: neighborhoodTexture("alloy", 1), color: 0xd9dcda, metalness: 0.24, roughness: 0.46});
+    throughPart(g.trim, alloy);
     throughPart(g.glass, glassMat);
     throughPart(g.wheels, tyre);
     throughPart(g.head, headMat);
@@ -231,6 +247,8 @@ export class LoopScene {
     this.carParts = {
       body: inst(g.body, paint, true),
       glass: inst(g.glass, glassMat, false),
+      trim: inst(g.trim, alloy, false),
+      shade: inst(contact, shade, false),
       wheels: inst(g.wheels, tyre, false),
       head: inst(g.head, headMat, false),
       tail: inst(g.tail, tailMat, false),
@@ -255,8 +273,8 @@ export class LoopScene {
     // Open curb spaces: a glowing painted stall with a light beam over it.
     const padMat = new THREE.MeshBasicMaterial({ map: openPadTexture(), transparent: true, depthWrite: false, toneMapped: false });
     this.openPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.3, 5.4).rotateX(-Math.PI / 2), padMat, MAX_OPEN);
-    const beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
-    this.openBeams = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.2, 14, 12, 1, true).translate(0, 7, 0), beamMat, MAX_OPEN);
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), opacity: 0.16, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    this.openBeams = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 1.1, 1.1, 12, 1, true).translate(0, 0.55, 0), beamMat, MAX_OPEN);
     for (const m of [this.openPads, this.openBeams]) {
       m.count = 0;
       m.frustumCulled = false;
@@ -292,7 +310,7 @@ export class LoopScene {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !reducedMotion;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.006;
     this.controls.minDistance = 25;
     this.controls.maxDistance = 900;
     // Grabbing the view stops any camera move in progress.
@@ -324,22 +342,55 @@ export class LoopScene {
 
   // --- static world (real streets and footprints from the site file) -------------------------
   private buildGround() {
-    const grass = noiseTexture(11, "#6f8f4e", 0.09, 256, 2);
-    grass.repeat.set(60, 60);
+    const grass = neighborhoodTexture("grass", 5);
+    grass.repeat.set(600, 600);
     this.scene.add(flat(3000, 3000, new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), new THREE.Vector3(0, 0, 0)));
     const mats: Record<string, THREE.Material> = {
       parking: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(31, "#5a5e63", 0.08, 128, 1), 0.1), roughness: 0.95 }),
       playground: new THREE.MeshStandardMaterial({ color: 0xb4553f, roughness: 0.95 }),
       pitch: new THREE.MeshStandardMaterial({ color: 0x3f8a4a, roughness: 0.95 }),
-      park: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(12, "#7da35a", 0.08, 256, 2), 0.06), roughness: 1 }),
-      grass: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(13, "#83a95f", 0.08, 256, 2), 0.06), roughness: 1 }),
+      park: new THREE.MeshStandardMaterial({ map: neighborhoodTexture("grass", 5), roughness: 1 }),
+      grass: new THREE.MeshStandardMaterial({ map: neighborhoodTexture("grass", 5.6), roughness: 1 }),
       scrub: new THREE.MeshStandardMaterial({ color: 0x55703d, roughness: 1 }),
       water: new THREE.MeshStandardMaterial({ color: 0x3d6f8f, roughness: 0.15, metalness: 0.3 }),
       sand: new THREE.MeshStandardMaterial({ color: 0xd6c79a, roughness: 1 }),
     };
     const order = ["park", "grass", "scrub", "sand", "water", "parking", "pitch", "playground"];
+    const court = new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 1 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x687377, metalness: 0.45, roughness: 0.6 });
+    const board = new THREE.MeshStandardMaterial({ color: 0xe6e2d4, roughness: 0.58 });
+    const hoop = new THREE.MeshStandardMaterial({ color: 0xb4452a, roughness: 0.72 });
     for (const a of [...this.site.areas].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind))) {
       const m = new THREE.Mesh(flatPolygon(a.ring, 0.03 + order.indexOf(a.kind) * 0.004), mats[a.kind] ?? mats.grass!);
+      if (a.sport === "basketball" && a.ring.length === 4) {
+        const corners = a.ring.map(point => v3(point));
+        const across = corners[1]!.clone().sub(corners[0]!);
+        const along = corners[3]!.clone().sub(corners[0]!);
+        const width = across.length(), length = along.length();
+        across.normalize();
+        along.normalize();
+        const pos = m.geometry.getAttribute("position");
+        const uv = m.geometry.getAttribute("uv");
+        for (let i = 0; i < pos.count; i++) {
+          const local = new THREE.Vector3().fromBufferAttribute(pos, i).sub(corners[0]!);
+          uv.setXY(i, local.dot(across) / width, local.dot(along) / length);
+        }
+        m.material = court;
+        for (const end of [0, 1]) {
+          const basket = new THREE.Group();
+          basket.position.copy(corners[0]!).addScaledVector(across, width / 2).addScaledVector(along, end * length);
+          basket.rotation.y = Math.atan2(along.x, along.z) + end * Math.PI;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.10, 3.6, 8), steel);
+          post.position.set(0, 1.8, -0.25);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, 0.10), board);
+          back.position.set(0, 3.51, -0.12);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 6, 20), hoop);
+          rim.rotation.x = Math.PI / 2;
+          rim.position.set(0, 3.05, 0.17);
+          basket.add(post, back, rim);
+          this.scene.add(basket);
+        }
+      }
       m.receiveShadow = true;
       this.scene.add(m);
     }
@@ -405,10 +456,10 @@ export class LoopScene {
 
   private buildRoads() {
     const g = this.geo.g;
-    const asphalt = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(21, "#34383d", 0.1, 256, 1), 0.25), roughness: 0.92 });
+    const asphalt = new THREE.MeshStandardMaterial({ map: neighborhoodTexture("asphalt", 6), roughness: 0.92 });
     const highway = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(22, "#2c3035", 0.1, 256, 1), 0.25), roughness: 0.9 });
-    const paint = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.6 });
-    const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.6 });
+    const paint = new THREE.MeshStandardMaterial({ color: 0xd4d1c7, roughness: 0.92 });
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xd7ac4c, roughness: 0.9 });
     const footMat = new THREE.MeshStandardMaterial({ map: rep(pavingTexture(), 0.35), roughness: 0.95 });
     const cycleMat = new THREE.MeshStandardMaterial({ color: 0x9e8f7a, roughness: 0.95 });
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
@@ -431,6 +482,11 @@ export class LoopScene {
     const half = g.road_width_m / 2;
     const box = (w: number, h: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY: number, receive = true) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      // Keep road aggregate and sidewalk joints at a constant world scale.
+      if (mat === asphalt || mat === walkMat) {
+        const uv = m.geometry.getAttribute("uv");
+        for (let i = 8; i < 16; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d);
+      }
       m.position.copy(at);
       m.rotation.y = rotY;
       m.receiveShadow = receive;
@@ -527,8 +583,12 @@ export class LoopScene {
       this.facades.push(m);
       return m;
     };
+    const apartments = new THREE.MeshStandardMaterial({
+      map: neighborhoodTexture("brick", 13, -12), emissiveMap: neighborhoodTexture("windows", 13, -12), emissive: 0xffdeb4, roughness: 0.88,
+    });
+    this.facades.push(apartments);
     const skins = {
-      tower: [facade(101, "#8b4a3b"), facade(102, "#7f4636"), facade(103, "#94543f")],
+      tower: [apartments],
       school: [facade(104, "#a9734f")],
       low: [facade(105, "#9a7f68"), facade(106, "#8e6f5a")],
     };
@@ -539,15 +599,56 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
+    const storefront = new THREE.MeshStandardMaterial({map: neighborhoodTexture("shop", 19, -4.4), roughness: 0.64});
+    const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
       const pool = skins[b.kind];
       const skin = pool[i % pool.length]!;
       solid(extrudeFootprint(b.footprint, b.height_m), [roofMat, skin]);
+      if (b.building_id === "B1") {
+        const frontage = solid(extrudeFootprint(b.footprint, 4.4), [roofMat, storefront]);
+        // A projecting plinth keeps the storefront clear of the upper wall.
+        frontage.geometry.computeVertexNormals();
+        const position = frontage.geometry.getAttribute("position");
+        const normal = frontage.geometry.getAttribute("normal");
+        for (let j = 0; j < position.count; j++) {
+          position.setX(j, position.getX(j) + 0.08 * normal.getX(j));
+          position.setZ(j, position.getZ(j) + 0.08 * normal.getZ(j));
+        }
+      }
+      if (b.building_id === "B1" || b.building_id === "B2") {
+        const roofUnits = new THREE.MeshStandardMaterial({ color: 0x8b918f, roughness: 0.82 });
+        const grille = new THREE.MeshStandardMaterial({ color: 0x353e40, roughness: 0.8 });
+        const center = this.geo.g.buildings.find(building => building.building_id === b.building_id)!.center;
+        for (let unit = 0; unit < 4; unit++) {
+          const x = center[0] + (unit % 2) * 7;
+          const z = -center[1] + Math.floor(unit / 2) * 12;
+          solid(new THREE.BoxGeometry(4.5, 1.4, 2.5), roofUnits, x, b.height_m + 0.7, z);
+          for (const offset of [-1, 1]) {
+            solid(new THREE.CylinderGeometry(0.84, 0.84, 0.12, 14), grille, x + offset, b.height_m + 1.44, z);
+          }
+        }
+      }
       if (b.kind !== "tower") return;
       // Rooftop: a pale parapet band, a bulkhead and a timber water tank on legs.
       const cx = b.footprint.reduce((s, p) => s + p[0], 0) / b.footprint.length;
       const cy = b.footprint.reduce((s, p) => s + p[1], 0) / b.footprint.length;
       const H = b.height_m;
+      // Recessed shadows and projecting balconies break up the long masonry elevations.
+      for (let k = 0; k < b.footprint.length; k++) {
+        const [x, y] = b.footprint[k]!;
+        const [ex, ey] = b.footprint[(k + 1) % b.footprint.length]!;
+        const length = Math.hypot(ex - x, ey - y);
+        if (length < 18) continue;
+        const transform = new THREE.Object3D();
+        transform.rotation.y = Math.atan2(ey - y, ex - x);
+        for (let floor = 3; floor < H - 1; floor += 3) {
+          transform.position.set((x + ex) / 2, floor, -(y + ey) / 2);
+          transform.scale.set(5.4, 0.65, 2.8);
+          transform.updateMatrix();
+          balconies.push(transform.matrix.clone());
+        }
+      }
       solid(extrudeFootprint(b.footprint, 1.2), concrete, 0, H, 0);
       solid(new THREE.BoxGeometry(7, 4, 6), concrete, cx - 3, H + 2, -cy + 2);
       solid(new THREE.CylinderGeometry(2.6, 2.6, 5, 16), tankMat, cx + 4, H + 6.5, -cy - 3);
@@ -556,6 +657,10 @@ export class LoopScene {
         solid(new THREE.CylinderGeometry(0.15, 0.15, 4, 6), roofMat, cx + 4 + lx, H + 2, -cy - 3 + lz);
       }
     });
+    const terraces = new THREE.InstancedMesh(new THREE.BoxGeometry(), concrete, balconies.length);
+    balconies.forEach((matrix, index) => terraces.setMatrixAt(index, matrix));
+    terraces.castShadow = terraces.receiveShadow = true;
+    this.scene.add(terraces);
     // Destinations: label above the roof, and a door ring plus yellow tag when chosen.
     for (const b of this.geo.g.buildings) {
       const sb = this.site.buildings.find((x) => x.building_id === b.building_id);
@@ -595,37 +700,37 @@ export class LoopScene {
       const y = (rand() * 2 - 1) * 330;
       if (!blocked(x, y)) spots.push([x, y]);
     }
-    const tg = treeGeometries();
-    const n = spots.length;
-    const trunks = new THREE.InstancedMesh(tg.trunk, new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1 }), n);
-    const leafMat = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
-    const rounds = new THREE.InstancedMesh(tg.round, leafMat, n);
-    const conifers = new THREE.InstancedMesh(tg.conifer, leafMat, n);
-    // Mid-November: mostly green, with autumn yellows, oranges and reds mixed in.
-    const leaves = [0x4f7f3a, 0x5d8c3e, 0x3f6e34, 0x7f9a3a, 0xc9a23a, 0xd9852b, 0xb8532a, 0x8f3b24];
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const col = new THREE.Color();
-    let nr = 0;
-    let nc = 0;
-    spots.forEach((p, i) => {
-      const s = 0.85 + rand() * 0.7;
-      q.setFromEuler(new THREE.Euler(0, rand() * Math.PI * 2, 0));
-      m.compose(v3(p), q, new THREE.Vector3(s, s, s));
-      trunks.setMatrixAt(i, m);
-      if (rand() < 0.18) {
-        conifers.setMatrixAt(nc, m);
-        conifers.setColorAt(nc++, col.setHex(rand() < 0.5 ? 0x2f5a35 : 0x3a6a3c));
-      } else {
-        rounds.setMatrixAt(nr, m);
-        rounds.setColorAt(nr++, col.setHex(leaves[Math.floor(rand() * leaves.length)]!));
-      }
+    // Ground contact remains visible on devices that disable shadow maps.
+    const shade = new THREE.MeshBasicMaterial({
+      map: glowTexture(), color: 0x211b12, transparent: true, opacity: 0.65, depthWrite: false,
     });
-    rounds.count = nr;
-    conifers.count = nc;
-    for (const t of [trunks, rounds, conifers]) {
-      t.castShadow = t.receiveShadow = true;
-      this.scene.add(t);
+    const groundShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(12, 10).rotateX(-Math.PI / 2), shade, spots.length);
+    spots.forEach(([x, y], index) => groundShadows.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0.09, -y)));
+    this.scene.add(groundShadows);
+    const loader = new THREE.TextureLoader();
+    for (const [species, width] of [["plane", 12.5], ["locust", 9.8]] as const) {
+      const foliage = loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
+      foliage.colorSpace = THREE.SRGBColorSpace;
+      foliage.anisotropy = 4;
+      const material = new THREE.MeshLambertMaterial({
+        map: foliage, color: 0xb4b79e, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
+      });
+      const panel = new THREE.PlaneGeometry(width, 15).translate(0, 7.5, 0);
+      const crown = mergeGeometries([panel, panel.clone().rotateY(Math.PI / 2)]);
+      const trees = new THREE.InstancedMesh(crown, material, spots.length);
+      const transform = new THREE.Object3D();
+      let count = 0;
+      spots.forEach((point, index) => {
+        if ((index % 3 === 0) !== (species === "locust")) return;
+        transform.position.copy(v3(point));
+        transform.rotation.y = rand() * Math.PI;
+        transform.scale.setScalar(0.6 + rand() * 0.65);
+        transform.updateMatrix();
+        trees.setMatrixAt(count++, transform.matrix);
+      });
+      trees.count = count;
+      trees.castShadow = true;
+      this.scene.add(trees);
     }
   }
 
@@ -769,11 +874,11 @@ export class LoopScene {
   }
 
   streetView() {
-    // Driver-height view entering at the west corner (E1), looking along the first road.
+    // Approach the destination from its street, with the curb in the foreground.
     this.intro = null;
-    const first = this.geo.g.entries[0]!.first_road;
-    this.camera.position.copy(v3(this.geo.pointAt(first, -25, 0), 4));
-    this.controls.target.copy(v3(this.geo.pointAt(first, 80, 0), 4));
+    const first = this.geo.g.buildings.find(b => this.destMarkers.get(b.building_id)?.group.visible)?.faces_road ?? this.geo.g.entries[0]!.first_road;
+    this.camera.position.copy(v3(this.geo.pointAt(first, 12, -2), 1.9));
+    this.controls.target.copy(v3(this.geo.pointAt(first, 44, 2), 1.7));
     this.controls.update();
   }
 
@@ -871,7 +976,7 @@ export class LoopScene {
     }
     if (!this.reducedMotion) {
       const beam = this.openBeams.material as THREE.MeshBasicMaterial;
-      beam.opacity = 0.6 + 0.4 * Math.sin(t * 2.4);
+      beam.opacity = 0.16 + 0.04 * Math.sin(t * 2.4);
       for (const d of this.destMarkers.values()) {
         if (!d.group.visible) continue;
         const s = 1 + 0.15 * Math.sin(t * 2.5);
@@ -918,7 +1023,7 @@ export class LoopScene {
       lm.color.copy(color);
       lm.emissive.copy(color);
       lm.emissiveIntensity = strong ? 0.6 : 0.25;
-      lm.opacity = strong ? 0.75 : 0.5;
+      lm.opacity = strong ? 0.42 : 0.13;
       const em = edge.material as THREE.MeshStandardMaterial;
       em.color.copy(color);
       em.emissive.set(u.selected === seg ? FOLLOW : color);
