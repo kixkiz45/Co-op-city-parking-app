@@ -423,3 +423,10 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .current-street { background: #edf3ff; }
 .street-focus { margin: 12px 0; color: white; background: #1749bb; border-color: #1749bb; }
 .street-focus:hover:not(:disabled) { background: #113b9b; }
+
+/* M1 second opinion beside the blend's recommendation. */
+.second-opinion { margin: 0.4rem 0; }
+.second-opinion .tag {
+  display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent); letter-spacing: 0.02em;
+}

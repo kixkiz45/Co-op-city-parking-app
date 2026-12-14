@@ -18,7 +18,10 @@ from dataclasses import dataclass
 from .forecast import BIN_MIN, MIN_SUPPORT, band, forecast, ingest, persistence_only, status, b0
 from .engine import simulate
 from .geometry import Loop
-from .history import HistoryDay, history_days
+from datetime import datetime
+
+from .calendar import day_status
+from .history import TZ, DayWeather, HistoryDay, day_weather, history_days
 from .observe import generate_observations
 from .replay import occupancy_timeline, value_at
 from .rules import DayRules
@@ -32,12 +35,31 @@ LR = 0.15
 SAMPLE_EVERY_S = 15 * 60
 
 
+@dataclass(frozen=True)
+class DayInfo:
+    """What M1 knows about the day: the calendar, the weather and the posted rules."""
+    weekend: bool  # Saturday, Sunday or a major (meter) holiday
+    holiday: str | None
+    school_day: bool
+    month: int
+    weather: DayWeather
+    rules: DayRules
+
+
+def day_info(loop: Loop, cfg: dict) -> DayInfo:
+    """For any scenario config (history day or demo scenario), from its local start date."""
+    d = datetime.fromisoformat(cfg["start_utc"].replace("Z", "+00:00")).astimezone(TZ).date()
+    st = day_status(d)
+    rules = DayRules(loop.curb_rules, cfg)
+    return DayInfo(d.weekday() >= 5 or st.meters_suspended, st.holiday, rules.school_day, d.month, day_weather(d), rules)
+
+
 @dataclass
 class DayRun:
     day: HistoryDay
+    info: DayInfo
     timeline: dict
     observations: list
-    rules: DayRules
     caps: dict
 
 
@@ -45,11 +67,11 @@ def run(loop: Loop, day: HistoryDay) -> DayRun:
     sim = simulate(loop, day.cfg, day.seed)
     caps = {s: c.capacity_nominal for s, c in sim.curbs.items()}
     obs, _ = generate_observations(f"history-{day.date}", day.cfg, day.seed, caps, sim.events, loop.geometry_version)
-    return DayRun(day, occupancy_timeline(caps, sim.events), obs, DayRules(loop.curb_rules, day.cfg), caps)
+    return DayRun(day, day_info(loop, day.cfg), occupancy_timeline(caps, sim.events), obs, caps)
 
 
-def features(r: DayRun, sid: str, as_of: int, target: int, latest: dict | None) -> list[str]:
-    d = r.day
+def features(d: DayInfo, sid: str, as_of: int, target: int, latest: dict | None) -> list[str]:
+    """Feature names; web/src/domain/model.ts builds the same list (checked by golden cases)."""
     kind = "weekend" if d.weekend else "weekday"
     hour = (target % 86400) // 3600
     f = ["bias", f"{sid}|{kind}|h{hour}", f"{kind}|h{hour}"]
@@ -57,16 +79,16 @@ def features(r: DayRun, sid: str, as_of: int, target: int, latest: dict | None) 
         f.append(f"{sid}|holiday")
     if d.school_day:
         f.append(f"{sid}|school|h{hour}")
-    if d.date.month in (7, 8):
+    if d.month in (7, 8):
         f.append(f"{sid}|summer")
     wx = d.weather
     if wx.kind != "dry":
         f.append(f"{sid}|{wx.kind}")
         if wx.start_h * 3600 <= target <= (wx.start_h + wx.hours) * 3600:
             f.append(f"{sid}|{wx.kind}_now")
-    if r.rules.closed(sid, target, "resident") is not None:
+    if d.rules.closed(sid, target, "resident") is not None:
         f.append(f"{sid}|closed")
-    m = r.rules.meters.get(sid)
+    m = d.rules.meters.get(sid)
     if m and m.start <= target < m.end:
         f.append(f"{sid}|meter")
     st = status(latest, as_of)
@@ -177,7 +199,7 @@ def compare(loop: Loop | None = None, runs: list[DayRun] | None = None) -> tuple
     days = history_days()
     runs = runs or [run(loop, d) for d in days]
     train_runs, test_runs = runs[:TRAIN_DAYS], runs[TRAIN_DAYS:]
-    rows = [(features(r, sid, a, t, lt), y) for r in train_runs for sid, a, t, lt, y in samples(r)]
+    rows = [(features(r.info, sid, a, t, lt), y) for r in train_runs for sid, a, t, lt, y in samples(r)]
     w = train(rows)
     table = b0_tables(train_runs)
 
@@ -199,7 +221,7 @@ def compare(loop: Loop | None = None, runs: list[DayRun] | None = None) -> tuple
         for sid, a, t, lt, y in samples(r):
             h = (t - a) // 60
             pb = forecast(sid, a, t, lt, table, kind)["p"]
-            pm = predict(w, features(r, sid, a, t, lt))
+            pm = predict(w, features(r.info, sid, a, t, lt))
             for tag in tags + (["evening_rush"] if 17 * 3600 <= t < 21 * 3600 else []):
                 scored["M1"][tag][h].append((pm, y))
                 if pb is not None:

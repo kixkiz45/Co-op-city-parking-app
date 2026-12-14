@@ -75,3 +75,25 @@ export function fixedWeather(kind: WeatherKind, tempF = 45): Weather {
   const label = { clear: "Clear", cloudy: "Cloudy", rain: "Steady rain", snow: "Steady snow", fog: "Fog" }[kind];
   return { kind, intensity: kind === "clear" ? 0 : kind === "cloudy" ? 0.7 : 0.6, tempF: kind === "snow" ? Math.min(tempF, 30) : tempF, label };
 }
+
+export interface DayWeather {
+  kind: "dry" | "rain" | "snow";
+  /** Local hour the wet spell starts, and how many hours it lasts (0 on a dry day). */
+  startH: number;
+  hours: number;
+  /** Temperature at the middle of the spell, °F. */
+  tempF: number;
+}
+
+/** The day's wet spell as a whole, the same draw weatherAt uses (mirrors sim/coopsim/history.py day_weather). */
+export function dayWeather(year: number, month: number, day: number): DayWeather {
+  const c = CLIMATE[month - 1]!;
+  const seed = year * 400 + month * 31 + day;
+  const startH = 4 + rand(seed + 3) * 15;
+  const hours = 2 + rand(seed + 4) * 5;
+  const mid = startH + hours / 2;
+  const tempF = Math.round(c.t + (rand(seed) - 0.5) * 16 + 7 * Math.sin(((mid - 9) / 24) * 2 * Math.PI));
+  if (rand(seed + 1) >= c.wet) return { kind: "dry", startH: 0, hours: 0, tempF };
+  return { kind: tempF <= 34 ? "snow" : "rain", startH, hours, tempF };
+}
+

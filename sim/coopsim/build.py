@@ -80,6 +80,45 @@ GOLDEN_POINTS = {
 }
 
 
+M1_GOLDEN_POINTS = {
+    "sim01-normal-weekday": [25200, 61200, 64800],
+    "sim08-street-cleaning": [30600, 32400],
+    "sim09-holiday": [32400, 63000],
+    "sim04-observer-blocked": [63600],
+}
+
+
+def m1_golden_cases(loop: Loop, fixtures: dict[str, dict], weights: dict[str, float]) -> dict:
+    """M1 features and probability at fixed points, so web/src/domain/model.ts can be checked against Python."""
+    from .model import day_info, features, predict
+
+    raw = load_raw()
+    cases = []
+    for sid, points in M1_GOLDEN_POINTS.items():
+        fx = fixtures[sid]
+        info = day_info(loop, scenario_config(sid, raw)[1])
+        for as_of in points:
+            latest = ingest(fx["observations"], fx["capacities"], as_of)["latest"]
+            for seg in sorted(fx["capacities"]):
+                for h in (15, 30, 60):
+                    target = as_of + h * 60
+                    if target >= fx["clock"]["duration_s"]:
+                        continue
+                    f = features(info, seg, as_of, target, latest.get(seg))
+                    cases.append({"scenario_id": sid, "as_of_t": as_of, "target_t": target, "segment_id": seg,
+                                  "features": f, "p": predict(weights, f)})
+    from datetime import date, timedelta
+
+    from .history import day_weather
+
+    weather = []
+    for i in range(0, 365, 3):
+        d = date(2026, 1, 1) + timedelta(days=i)
+        w = day_weather(d)
+        weather.append({"date": str(d), "kind": w.kind, "start_h": w.start_h, "hours": w.hours, "temp_f": w.temp_f})
+    return {"kind": "golden_m1_cases", "tolerance": 1e-9, "cases": cases, "weather": weather}
+
+
 def golden_cases(fixtures: dict[str, dict], baseline: dict) -> dict:
     cases = []
     for sid, points in GOLDEN_POINTS.items():
@@ -155,6 +194,12 @@ def build_all(out_dir: Path = FIXTURE_DIR, with_reports: bool = True) -> dict:
         "namespace": "synthetic", "label": SYNTHETIC_LABEL, "scenarios": manifest,
     })
     write_json(out_dir / "golden" / "forecast-cases.json", golden_cases(fixtures, baseline))
+    # M1, the model trained on six months of synthetic history (python -m coopsim model).
+    m1_path = REPO_ROOT / "data" / "history" / "m1-weights.json"
+    if m1_path.exists():
+        m1 = json.loads(m1_path.read_text())
+        write_json(out_dir / "model.json", {**m1, "contract_version": CONTRACT_VERSION})
+        write_json(out_dir / "golden" / "m1-cases.json", m1_golden_cases(loop, fixtures, m1["weights"]))
     if with_reports:
         report = evaluate(loop, baseline)
         reports = REPO_ROOT / "docs" / "reports"
