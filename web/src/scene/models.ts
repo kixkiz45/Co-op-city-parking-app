@@ -116,7 +116,7 @@ export function hashId(id: string): number {
 }
 
 /** A flat strip of the given width along a polyline (x east, y north), lying at height h. */
-export function ribbon(line: [number, number][], width: number, h: number): THREE.BufferGeometry {
+export function ribbon(line: [number, number][], width: number, h: number, lateralOffset = 0): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
@@ -134,7 +134,9 @@ export function ribbon(line: [number, number][], width: number, h: number): THRE
     const nx = -dy * (width / 2);
     const ny = dx * (width / 2);
     // three.js frame: x east, y up, z south.
-    pos.push(p[0] + nx, h, -(p[1] + ny), p[0] - nx, h, -(p[1] - ny));
+    const cx = p[0] - dy * lateralOffset;
+    const cy = p[1] + dx * lateralOffset;
+    pos.push(cx + nx, h, -(cy + ny), cx - nx, h, -(cy - ny));
     uv.push(run / 4, 0, run / 4, 1);
     if (i > 0) {
       const k = i * 2;

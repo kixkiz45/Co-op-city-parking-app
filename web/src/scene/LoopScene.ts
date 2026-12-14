@@ -344,7 +344,9 @@ export class LoopScene {
   private buildGround() {
     const grass = neighborhoodTexture("grass", 5);
     grass.repeat.set(600, 600);
-    this.scene.add(flat(3000, 3000, new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), new THREE.Vector3(0, 0, 0)));
+    const ground = flat(3000, 3000, new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }), new THREE.Vector3(0, 0, 0));
+    ground.renderOrder = -4;
+    this.scene.add(ground);
     const mats: Record<string, THREE.Material> = {
       parking: new THREE.MeshStandardMaterial({ map: rep(noiseTexture(31, "#5a5e63", 0.08, 128, 1), 0.1), roughness: 0.95 }),
       playground: new THREE.MeshStandardMaterial({ color: 0xb4553f, roughness: 0.95 }),
@@ -400,10 +402,18 @@ export class LoopScene {
   private buildRiverAndRail() {
     const water = new THREE.MeshStandardMaterial({ color: 0x2f6688, roughness: 0.12, metalness: 0.35 });
     const bank = new THREE.MeshStandardMaterial({ color: 0x8f8a6a, roughness: 1 });
+    // The river is a terrain layer. At grazing angles depth precision cannot
+    // reliably separate it from the ground, even a few centimetres above it.
+    water.depthFunc = bank.depthFunc = THREE.AlwaysDepth;
     for (const w of this.site.waterways ?? []) {
       if (w.kind !== "river" || w.line.length < 2) continue;
-      this.scene.add(new THREE.Mesh(ribbon(w.line, 72, 0.015), bank));
+      for (const offset of [-33.5, 33.5]) {
+        const shore = new THREE.Mesh(ribbon(w.line, 5, 0.025, offset), bank);
+        shore.renderOrder = -3;
+        this.scene.add(shore);
+      }
       const m = new THREE.Mesh(ribbon(w.line, 62, 0.025), water);
+      m.renderOrder = -2;
       m.receiveShadow = true;
       this.scene.add(m);
     }
