@@ -107,6 +107,11 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showParkwayFrontage()}>Parkway-side traffic</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(true)}>Einstein Post Office</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showEarhartHomes()}>Earhart Lane homes</button>
+        <button type="button" className="btn" disabled={!ready} onClick={()=>scene.current?.showBollerHomes()}>Boller Avenue homes &amp; church</button>
+        <button type="button" className="btn" disabled={!ready} onClick={()=>{
+          const time=scene.current?.previewTrain(true);
+          if(time!==undefined) onSeek(time);
+        }}>Train behind Erskine Place</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => {
           const t = scene.current?.previewTrain();

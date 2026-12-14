@@ -21,6 +21,7 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture,
   for (const road of site.roads) {
     const bay = curbBayWidth(road,geometry.roads);
     if (!road.name || !bay) continue;
+    const residentialBlock = ["Boller Avenue","Stillwell Avenue","Palmer Avenue","Hunter Avenue","Erskine Place"].includes(road.name);
     const loop = geometry.roads.find(r => r.name === road.name);
     let next = 4;
     for (let i = 1; i < road.line.length; i++) {
@@ -31,7 +32,7 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture,
       for (; next < length; next += 9.2) {
         const x = a[0]+dx*next, y = a[1]+dy*next;
         if (loop && distance([x,y],loop.start) + distance([x,y],loop.end) < distance(loop.start,loop.end)+15) continue;
-        if (!geometry.buildings.some(t => distance(t.entrance,[x,y]) < 275)) continue;
+        if (!residentialBlock && !geometry.buildings.some(t => distance(t.entrance,[x,y]) < 275)) continue;
         if (keepClear.some(p => distance(p,[x,y]) < 10)) continue;
         for (const side of [-1,1]) {
           const offset = side*(road.width_m/2+bay/2);

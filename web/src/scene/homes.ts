@@ -6,7 +6,8 @@ type Building = SiteFixture["buildings"][number];
 
 /** Compact residential footprints in the two southern clusters. The source labels them "low". */
 export function isOutskirtsHome(b: Building) {
-  if (b.kind !== "low" || b.building_id || b.height_m < 5 || b.height_m > 12) return false;
+  if (b.residential) return true;
+  if (b.name || b.kind !== "low" || b.building_id || b.height_m < 5 || b.height_m > 12) return false;
   const xs = b.footprint.map(p => p[0]), ys = b.footprint.map(p => p[1]);
   return Math.max(...ys) < -210 && Math.min(...xs) > -310 && Math.max(...xs) < 65 &&
     Math.max(...xs)-Math.min(...xs) < 23 && Math.max(...ys)-Math.min(...ys) < 23;
@@ -67,4 +68,33 @@ export function homeGeometry(b: Building) {
   g.addGroup(0,walls,0);g.addGroup(walls,pos.length/3-walls,1);
   g.computeVertexNormals();
   return g;
+}
+
+/** Use the house's existing photographed windows and door on alternate clapboard finishes. */
+export function sidingMaterials(brick: THREE.MeshStandardMaterial) {
+  const colors=["#c3bba9","#a5afa9","#c4c8c4","#a1acb1"];
+  const panels=colors.map(color=>{
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+    const c=canvas.getContext("2d")!;
+    c.fillStyle=color;c.fillRect(0,0,512,512);
+    for(let y=0;y<512;y+=11){
+      c.fillStyle="rgba(0,0,0,.20)";c.fillRect(0,y,512,2);
+      c.fillStyle="rgba(255,255,255,.25)";c.fillRect(0,y+2,512,1);
+    }
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    map.wrapS=THREE.RepeatWrapping;map.anisotropy=8;
+    return {c,map,material:new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.9})};
+  });
+  const photo=new Image();
+  photo.onload=()=>{
+    for(const {c,map} of panels){
+      for(const [x,y,w,h] of [[40,29,109,108],[208,29,108,108],[37,178,97,182],[197,188,118,115]] as const){
+        c.drawImage(photo,x/360*photo.width,y/360*photo.height,w/360*photo.width,h/360*photo.height,
+          x/360*512,y/360*512,w/360*512,h/360*512);
+      }
+      map.needsUpdate=true;
+    }
+  };
+  photo.src=import.meta.env.BASE_URL+"neighborhood/home.webp";
+  return [brick,...panels.map(p=>p.material)];
 }
