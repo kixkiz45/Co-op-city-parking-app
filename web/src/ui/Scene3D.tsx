@@ -17,6 +17,8 @@ interface Props {
   mode: Mode;
   version: number;
   update: SceneUpdate;
+  focus?: [number,number];
+  onSeek: (t: number) => void;
   reducedMotion: boolean;
   onSelect: (s: SegmentId) => void;
   onUnavailable: (reason: string) => void;
@@ -39,7 +41,7 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
@@ -75,6 +77,8 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
     scene.current?.update(update, version);
   });
 
+  useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
+
   return (
     <figure className="scene3d" aria-label="3D view of the loop">
       <figcaption>
@@ -97,7 +101,29 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
       </div>
       <div className="scene-tools">
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showSchoolyard()}>Zoom to P.S. 160 schoolyard</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(false)}>Loop South shops</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showNeighborhoodTraffic()}>Neighborhood traffic</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showParkwayFrontage()}>Parkway-side traffic</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(true)}>Einstein Post Office</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showEarhartHomes()}>Earhart Lane homes</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => {
+          const t = scene.current?.previewTrain();
+          if (t !== undefined) onSeek(t);
+        }}>Train on the river bridge</button>
+        <button type="button" className="btn" disabled={!ready || !update.schoolDay} onClick={() => {
+          onSeek(14*3600 + 26*60);
+          scene.current?.focusPoint(geo.pointAt("D",145,geo.sideOffset("D-out")));
+        }}>School buses · 2:26 PM</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => {
+          scene.current?.showSchoolFrontage();
+        }}>School-facing angled row</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.flyTo("C-out")}>
+          Back-in angle parking
+        </button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(false));}}>Show sun · 3 PM</button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(true));}}>Show moon · 9 PM</button>
         <label className="inline small graphics">
           Graphics{" "}
           <select

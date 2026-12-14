@@ -175,6 +175,7 @@ export function labelSprite(text: string, fg: string, bg: string, height = 6): T
   tex.colorSpace = THREE.SRGBColorSpace;
   // Screen-sized: labels stay readable at any zoom (height 6 is about 2.5% of the view's height).
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  sprite.layers.set(1);
   const k = 0.0042;
   sprite.scale.set((height * k * w) / 128, height * k, 1);
   sprite.renderOrder = 10;
