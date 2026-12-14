@@ -20,9 +20,11 @@ describe("through traffic and people (scenery only)", () => {
   });
 
   test("cars travel both ways along the parkway frontage south of the replay", () => {
-    const sample = site.roads.find(r => r.name === "Hutchinson River Parkway East" && r.line[0]![0] === -265.59)!;
-    const local = lanes.filter(l => distToLine(...l.pts[Math.floor(l.pts.length / 2)]!,sample.line) < 4);
-    expect(local.length).toBe(2);
+    const local = lanes.filter(l => l.pts.some(p => Math.hypot(p[0]+211.29,p[1]+148.55)<5) && l.pts.some(p => Math.hypot(p[0]-25.26,p[1]+428.76)<6));
+    expect(local.length).toBe(1);
+    const headings = local[0]!.pts.flatMap((p,i,pts) =>
+      i > 0 && Math.hypot(p[0]+211.29,p[1]+148.55)<5 ? [Math.sign(p[1]-pts[i-1]![1])] : []);
+    expect(new Set(headings)).toEqual(new Set([-1,1]));
     const now = trafficAt(local, 12, 1, 50);
     const later = trafficAt(local, 13, 1, 50);
     expect(now.some(a => later.some(b => b.key === a.key && Math.hypot(a.x-b.x,a.y-b.y)>5))).toBe(true);

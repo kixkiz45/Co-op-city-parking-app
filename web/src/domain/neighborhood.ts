@@ -1,3 +1,4 @@
+import { trafficLanes, type Lane } from "./traffic";
 import { curbBayWidth } from "./streetLayout";
 import { frontageStart, frontageHeading, frontageLength, frontagePoint, schoolFacingHeading } from "./schoolFrontage";
 import type { GeometryFixture, SiteFixture } from "../contract/types";
@@ -13,7 +14,7 @@ export interface NeighborhoodSpace {
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Candidate curb spaces for the synthetic neighborhood model, outside the replayed loop. */
-export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture): NeighborhoodSpace[] {
+export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture, lanes = trafficLanes(site,geometry.roads)): NeighborhoodSpace[] {
   const spaces: NeighborhoodSpace[] = [];
   const junctions = site.roads.flatMap(r => [r.line[0]!, r.line[r.line.length - 1]!]);
   const keepClear = [...junctions, ...site.bus_stops.map(x => x.at), ...site.crossings.map(x => x.at)];
@@ -51,7 +52,34 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture)
     if(keepClear.some(p=>distance(p,at)<10))continue;
     spaces.push({street:"Hutchinson River Parkway East",at,heading:schoolFacingHeading,seed:Math.abs(Math.round(along*7919))});
   }
-  return spaces;
+  return clearTrafficPaths(spaces,lanes);
+}
+
+/** Test each parked car against the full swept body of the largest moving vehicle.
+ * Lane centres alone miss bumpers crossing a driveway and tails swinging into angled stalls.
+ */
+export function clearTrafficPaths(spaces: NeighborhoodSpace[], lanes: Lane[]) {
+  const sweeps = lanes.flatMap(lane => lane.pts.slice(1).flatMap((b,i) => {
+    const a=lane.pts[i]!, dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy);
+    if (!len) return [];
+    const ux=dx/len, uy=dy/len, half=len/2+5.45, width=1.48;
+    return [{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,ux,uy,half,width,
+      boundX:Math.abs(ux)*half+Math.abs(uy)*width+2.7,
+      boundY:Math.abs(uy)*half+Math.abs(ux)*width+2.7}];
+  }));
+  return spaces.filter(space => {
+    const px=Math.cos(space.heading),py=Math.sin(space.heading);
+    return !sweeps.some(s => {
+      const dx=space.at[0]-s.x,dy=space.at[1]-s.y;
+      if (Math.abs(dx)>s.boundX || Math.abs(dy)>s.boundY) return false;
+      const c=Math.abs(px*s.ux+py*s.uy), t=Math.abs(px*s.uy-py*s.ux);
+      // Separating axes of the oriented parked and swept rectangles.
+      return Math.abs(dx*s.ux+dy*s.uy) <= s.half+2.38*c+.99*t &&
+        Math.abs(dy*s.ux-dx*s.uy) <= s.width+2.38*t+.99*c &&
+        Math.abs(dx*px+dy*py) <= 2.38+s.half*c+s.width*t &&
+        Math.abs(dy*px-dx*py) <= .99+s.half*t+s.width*c;
+    });
+  });
 }
 
 export function spaceOpen(space: NeighborhoodSpace, seconds: number) {

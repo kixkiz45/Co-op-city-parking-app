@@ -1,3 +1,4 @@
+import { addParkwayStop } from "./parkwayStop";
 import { curbBayWidth } from "../domain/streetLayout";
 /**
  * Three.js view of the loop. Original procedural models only (no external models, textures or
@@ -196,6 +197,8 @@ export class LoopScene {
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
 
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
     this.scene.environment = this.sky.environment;
     this.scene.fog = new THREE.Fog(0xd3e6f2, 520, 1500);
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
@@ -216,6 +219,7 @@ export class LoopScene {
     this.buildCourts();
     this.buildSchoolBuses();
     this.buildRoads();
+    addParkwayStop(this.scene,site);
     this.buildCurbs();
     this.buildBuildings();
     this.buildTrees();
@@ -292,7 +296,7 @@ export class LoopScene {
       head: inst(g.head, headMat, false),
       tail: inst(g.tail, tailMat, false),
     };
-    this.neighborhood = neighborhoodSpaces(site, geo.g);
+    this.neighborhood = neighborhoodSpaces(site, geo.g,this.lanes);
     this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
     this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
@@ -338,6 +342,7 @@ export class LoopScene {
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+      sprite.layers.set(1);
       sprite.center.set(0.5, 0);
       sprite.renderOrder = 12;
       sprite.visible = false;
@@ -656,6 +661,8 @@ export class LoopScene {
     middle.z += 3*Math.cos(frontageHeading);
     box(frontageLength+4,0.2,14.5,asphalt,middle,frontageHeading);
     for(let along=0.4;along<frontageLength;along+=3.2){
+      const p=frontagePoint(along);
+      if (this.site.bus_stops.some(stop=>Math.hypot(p[0]-stop.at[0],p[1]-stop.at[1])<10)) continue;
       box(5,0.025,0.10,paint,v3(frontagePoint(along),0.235),schoolFacingHeading,false);
     }
     // Stall ticks along every curb segment.
@@ -1051,6 +1058,8 @@ export class LoopScene {
   }
 
   private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
     this.controls.maxPolarAngle=Math.PI/2-.006;
     this.camera.zoom=1;this.camera.updateProjectionMatrix();
     if (animate) {
@@ -1066,6 +1075,14 @@ export class LoopScene {
   focusPoint(point: Vec2) {
     const aim = v3(point, 2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+  }
+
+  showNeighborhoodTraffic() {
+    const target = v3([-38,-165],0);
+    const tall = Math.max(1,this.host.clientHeight / this.host.clientWidth);
+    this.moveCamera(target.clone().add(new THREE.Vector3(-60,1020,140).multiplyScalar(tall)),target,false);
+    this.camera.layers.disable(1);
+    this.raycaster.layers.disable(1);
   }
 
   showParkwayFrontage() {
@@ -1171,6 +1188,8 @@ export class LoopScene {
   }
 
   streetView() {
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
     this.controls.maxPolarAngle=Math.PI/2-.006;
     this.camera.zoom=1;this.camera.updateProjectionMatrix();
     // Approach the destination from its street, with the curb in the foreground.
