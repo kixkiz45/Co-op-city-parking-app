@@ -424,6 +424,12 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .street-focus { margin: 12px 0; color: white; background: #1749bb; border-color: #1749bb; }
 .street-focus:hover:not(:disabled) { background: #113b9b; }
 
+/* M1 second opinion beside the blend's recommendation. */
+.second-opinion { margin: 0.4rem 0; }
+.second-opinion .tag {
+  display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent); letter-spacing: 0.02em;
+}
 .trip-first { grid-column: 1 / -1; background: white; border: 1px solid #d3dce9; border-top: 4px solid #1749bb; border-radius: 12px; }
 .trip-first .card { border: 0; box-shadow: none; }
 .trip-first .where { border-top: 1px solid #dce3ed; border-radius: 0 0 12px 12px; }
@@ -670,13 +676,17 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 
 @media(min-width:960px){
   .curb-sidebar > .card {padding:12px;flex:none;margin:0;}
-  .curb-sidebar .cmp {font-size:.8rem;width:100%;}
-  .curb-sidebar .cmp thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-  .curb-sidebar .cmp tbody {display:block;}
-  .curb-sidebar .cmp tr {display:grid;grid-template-columns:65px 1fr;gap:3px 8px;padding:7px 0;border-bottom:1px solid var(--line);}
-  .curb-sidebar .cmp th,.curb-sidebar .cmp td {padding:0;border:0;text-align:left;}
-  .curb-sidebar .cmp th {grid-row:span 2;}
-  .curb-sidebar .cmp th span {display:block;}
+}
+.model-label {display:none;}
+@media(min-width:960px), (max-width:520px){
+  .cmp {font-size:.8rem;width:100%;}
+  .cmp thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+  .cmp tbody {display:block;}
+  .cmp tr {display:grid;grid-template-columns:65px 1fr;gap:3px 8px;padding:7px 0;border-bottom:1px solid var(--line);}
+  .cmp th,.cmp td {padding:0;border:0;text-align:left;}
+  .cmp th {grid-row:span 3;}
+  .cmp .model-label {display:inline;}
+  .cmp th span {display:block;}
 }
 .departure-watch {margin:8px 0;padding:12px 14px;background:#f6f8fc;color:#1b304e;border:1px solid #d5deeb;border-radius:9px;}
 .departure-watch>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}

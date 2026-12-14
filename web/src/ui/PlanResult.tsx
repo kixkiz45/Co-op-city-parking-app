@@ -6,6 +6,12 @@ import { clockTime } from "../domain/time";
 import { BAND_META, STATUS_META, pct } from "./meta";
 import { ModeLabel } from "./ModeLabel";
 
+function modelProbability(p: number) {
+  if (p >= 0.995) return ">99%";
+  if (p < 0.005) return "<1%";
+  return pct(p);
+}
+
 export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BAND_META }) {
   const m = BAND_META[band];
   return (
@@ -62,6 +68,18 @@ function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUt
         </p>
       ) : null}
 
+      {plan.secondOpinion ? (
+        <p className="second-opinion small" data-testid="second-opinion" data-segment={plan.secondOpinion.segment} data-agrees={plan.secondOpinion.agrees}>
+          <span className="tag">Trained model</span>{" "}
+          {plan.secondOpinion.agrees ? (
+            <>Agrees: <strong>{segmentName(plan.secondOpinion.segment)}</strong> at {modelProbability(plan.secondOpinion.p)}.</>
+          ) : (
+            <>Would try <strong>{segmentName(plan.secondOpinion.segment)}</strong> ({modelProbability(plan.secondOpinion.p)}) instead.</>
+          )}{" "}
+          <span className="muted">M1 estimates arrival availability using six months of synthetic parking history.</span>
+        </p>
+      ) : null}
+
       <ul className="reasons" aria-label="Why">
         {plan.reasons.map((r) => (
           <li key={r}>{r}</li>
@@ -110,7 +128,7 @@ function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUt
         <ul className="small">
           <li>Evidence cutoff {clockTime(startUtc, plan.cutoffT)}: only counts received by then were used.</li>
           <li>Feed so far: {plan.ingestLog.accepted} accepted, {plan.ingestLog.duplicate} duplicates dropped, {plan.ingestLog.rejected} impossible counts rejected, {plan.ingestLog.older_than_current} late records kept from overriding newer ones.</li>
-          <li>Model {plan.modelVersion}. Likelihood bands: high ≥ 70%, medium ≥ 40%, low below 40%.</li>
+          <li>Model {plan.modelVersion}{plan.secondOpinion ? `; second opinion ${plan.secondOpinion.modelVersion}` : ""}. Likelihood bands: high ≥ 70%, medium ≥ 40%, low below 40%.</li>
           {plan.abstained.length ? <li>No estimate for: {plan.abstained.map((s) => segmentName(s.segment)).join(", ")}.</li> : null}
           <li>Synthetic percentages describe the simulator, not Co-op City.</li>
         </ul>
@@ -127,7 +145,7 @@ function ComparisonsView({ plan, startUtc }: { plan: ArrivalPlan; startUtc: stri
       <ModeLabel mode="arrival_forecast" />
       <table className="cmp" data-testid="comparisons">
         <thead>
-          <tr><th scope="col">Arrive</th><th scope="col">Best side</th><th scope="col">Likelihood</th></tr>
+          <tr><th scope="col">Arrive</th><th scope="col">Best side</th><th scope="col">Likelihood</th><th scope="col">Trained model</th></tr>
         </thead>
         <tbody>
           {plan.comparisons.map((c) => (
@@ -135,6 +153,7 @@ function ComparisonsView({ plan, startUtc }: { plan: ArrivalPlan; startUtc: stri
               <th scope="row">{c.minutesFromNow === 0 ? "Now" : `+${c.minutesFromNow} min`} <span className="muted">({clockTime(startUtc, c.targetT)})</span></th>
               <td>{c.best ? segmentName(c.best.segment) : "None within walk"}</td>
               <td>{c.best ? <BandBadge p={c.best.p} band={c.best.band} /> : <BandBadge p={null} band="unknown" />}</td>
+              <td className="muted"><span className="model-label">Trained model · </span>{c.m1Best ? `${c.m1Best.segment === c.best?.segment ? "Same" : segmentName(c.m1Best.segment)} · ${modelProbability(c.m1Best.p)}` : "–"}</td>
             </tr>
           ))}
         </tbody>

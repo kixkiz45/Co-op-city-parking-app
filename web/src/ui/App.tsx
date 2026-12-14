@@ -33,6 +33,7 @@ import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from ".
 import { LiveSummary } from "./LiveSummary";
 import { clock12, ruleText, closedLabel, closures, dayNotice, momentOf } from "../domain/curbRules";
 import { weatherAt } from "../domain/weather";
+import { dayInfo } from "../domain/model";
 import { WhereAreYou } from "./WhereAreYou";
 import { ParkedCard } from "./ParkedCard";
 import { loadParked, saveParked, type ParkedCar } from "../domain/parked";
@@ -132,7 +133,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
   const [alertSub, setAlertSub] = useState<AlertSubscription | null>(null);
-  const planCtx = useMemo(() => ({ fixture, geometry: data.geometry, baseline: data.baseline }), [fixture, data]);
+  const planCtx = useMemo(() => {
+    const rulesBySide = Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []]));
+    const m1 = { weights: data.model.weights, modelVersion: data.model.model_version, day: dayInfo(fixture.clock.start_utc, rulesBySide) };
+    return { fixture, geometry: data.geometry, baseline: data.baseline, m1 };
+  }, [fixture, data]);
   const [settings, setSettings] = useState<PlanSettings>({
     building: fixture.demo.building_id,
     etaMin: fixture.demo.eta_min,
@@ -183,11 +188,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const plan = useMemo(
     () =>
       planArrival(
-        { fixture, geometry: data.geometry, baseline: data.baseline },
+        planCtx,
         { asOf: minute, targetT: Math.min(duration - 60, minute + settings.etaMin * 60), building: settings.building, walkToleranceM: settings.walkToleranceM, entry: settings.entry, driveS },
         ing,
       ),
-    [fixture, data, minute, settings, ing, duration, driveS],
+    [planCtx, minute, settings, ing, duration, driveS],
   );
 
   useEffect(() => {

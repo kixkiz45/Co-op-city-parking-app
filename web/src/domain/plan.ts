@@ -9,6 +9,7 @@ import { segmentName } from "./labels";
 import { ingest, observedStatus, type IngestResult, type ObservedStatus } from "./observations";
 import { clockTime } from "./time";
 import { blockingNow, closedLabel, momentOf } from "./curbRules";
+import { m1Features, m1Predict, type DayInfo } from "./model";
 
 export const WALK_WEIGHT_PER_M = 1 / 1000; // 0.1 probability per 100 m of walking
 export const DETOUR_WEIGHT_PER_S = 1 / 2000; // 0.02 per 40 s road of extra driving
@@ -52,6 +53,8 @@ export interface SideAssessment {
   forecast: Forecast;
   band: Band;
   score: number | null;
+  /** M1's probability for the same side and moment, when the trained model is loaded. */
+  m1P: number | null;
 }
 
 export interface Comparison {
@@ -59,6 +62,17 @@ export interface Comparison {
   targetT: number;
   best?: { segment: SegmentId; p: number; band: Band };
   abstained: number;
+  /** M1's pick for the same moment, when the trained model is loaded. */
+  m1Best?: { segment: SegmentId; p: number; band: Band };
+}
+
+/** What M1, the trained model, would recommend instead (a second opinion beside the blend). */
+export interface SecondOpinion {
+  segment: SegmentId;
+  p: number;
+  band: Band;
+  agrees: boolean;
+  modelVersion: string;
 }
 
 export interface Fallback {
@@ -84,6 +98,7 @@ export interface ArrivalPlan {
   codes: string[];
   fallback: Fallback;
   comparisons: Comparison[];
+  secondOpinion?: SecondOpinion;
   ingestLog: IngestResult["log"];
   modelVersion: string;
   cutoffT: number;
@@ -93,6 +108,8 @@ export interface PlanContext {
   fixture: Pick<ScenarioFixture, "observations" | "capacities" | "clock">;
   geometry: Pick<GeometryFixture, "walk_m" | "detour_s" | "fallback_facilities"> & Partial<Pick<GeometryFixture, "segments">>;
   baseline: BaselineFixture;
+  /** M1 weights and what it knows about the scenario's day; omit to plan with the blend alone. */
+  m1?: { weights: Record<string, number>; modelVersion: string; day: DayInfo };
 }
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -122,6 +139,7 @@ function assess(ctx: PlanContext, ing: IngestResult, input: PlanInput, targetT: 
       forecast: f,
       band: band(f.p),
       score: f.p === null || driveS === null || closedBy ? null : f.p - walkM * WALK_WEIGHT_PER_M - travelPenalty,
+      m1P: ctx.m1 ? m1Predict(ctx.m1.weights, m1Features(ctx.m1.day, segment, input.asOf, reachT, latest)) : null,
     };
   });
 }
@@ -130,6 +148,14 @@ function rankEligible(sides: SideAssessment[]): SideAssessment[] {
   return sides
     .filter((s) => s.withinWalk && s.score !== null)
     .sort((a, b) => b.score! - a.score! || a.walkM - b.walkM || a.segment.localeCompare(b.segment));
+}
+
+/** M1's ranking: same walk, drive and rule filters and the same travel penalty, with M1's probability. */
+function rankByM1(sides: SideAssessment[]): SideAssessment[] {
+  const score = (s: SideAssessment) => s.m1P! - (s.score === null ? 0 : s.forecast.p! - s.score);
+  return sides
+    .filter((s) => s.withinWalk && s.score !== null && s.m1P !== null)
+    .sort((a, b) => score(b) - score(a) || a.walkM - b.walkM || a.segment.localeCompare(b.segment));
 }
 
 /** Best side right now: the h=0 ranking, restricted to sides whose last count was open. */
@@ -199,12 +225,15 @@ export function planArrival(ctx: PlanContext, input: PlanInput, ing?: IngestResu
 
   const comparisons: Comparison[] = COMPARISON_MIN.map((m) => {
     const t = input.asOf + m * 60;
-    const r = rankEligible(assess(ctx, ingested, input, t));
+    const all = assess(ctx, ingested, input, t);
+    const r = rankEligible(all);
+    const m1 = ctx.m1 ? rankByM1(all)[0] : undefined;
     return {
       minutesFromNow: m,
       targetT: t,
       best: r[0] ? { segment: r[0].segment, p: r[0].forecast.p!, band: r[0].band } : undefined,
       abstained: sides.filter((s) => s.withinWalk).length - r.length,
+      m1Best: m1 ? { segment: m1.segment, p: m1.m1P!, band: band(m1.m1P) } : undefined,
     };
   });
 
@@ -239,8 +268,13 @@ export function planArrival(ctx: PlanContext, input: PlanInput, ing?: IngestResu
     codes.push("fallback");
   }
 
+  const m1Top = ctx.m1 ? rankByM1(sides)[0] : undefined;
+  const secondOpinion: SecondOpinion | undefined = m1Top
+    ? { segment: m1Top.segment, p: m1Top.m1P!, band: band(m1Top.m1P), agrees: m1Top.segment === best?.segment, modelVersion: ctx.m1!.modelVersion }
+    : undefined;
+
   return {
-    input, sides, ranked, abstained, best, alternate, nearTie, bestNow, differsFromNow, reasons, codes, fallback, comparisons,
+    input, sides, ranked, abstained, best, alternate, nearTie, bestNow, differsFromNow, reasons, codes, fallback, comparisons, secondOpinion,
     ingestLog: ingested.log, modelVersion: best?.forecast.model_version ?? sides[0]!.forecast.model_version, cutoffT: input.asOf,
   };
 }

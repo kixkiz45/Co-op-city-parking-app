@@ -1,0 +1,4156 @@
+{
+ "kind": "golden_m1_cases",
+ "tolerance": 1e-09,
+ "cases": [
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h7",
+    "weekday|h7",
+    "A-in|school|h7",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-in|obs:g0|h15",
+    "obs:g0|age2"
+   ],
+   "p": 0.9910008030580679
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h7",
+    "weekday|h7",
+    "A-in|school|h7",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-in|obs:g0|h30",
+    "obs:g0|age2"
+   ],
+   "p": 0.9925654138308482
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h8",
+    "weekday|h8",
+    "A-in|school|h8",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-in|obs:g0|h60",
+    "obs:g0|age2"
+   ],
+   "p": 0.8663761031747684
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h7",
+    "weekday|h7",
+    "A-out|school|h7",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.9661146583518538
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h7",
+    "weekday|h7",
+    "A-out|school|h7",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.9727864613509604
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h8",
+    "weekday|h8",
+    "A-out|school|h8",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.9815928963767665
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h7",
+    "weekday|h7",
+    "B-in|school|h7",
+    "obs:free|h15",
+    "obs:g1|h15",
+    "B-in|obs:g1|h15",
+    "obs:g1|age1"
+   ],
+   "p": 0.9991686184537075
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h7",
+    "weekday|h7",
+    "B-in|school|h7",
+    "obs:free|h30",
+    "obs:g1|h30",
+    "B-in|obs:g1|h30",
+    "obs:g1|age1"
+   ],
+   "p": 0.9992234556843516
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h8",
+    "weekday|h8",
+    "B-in|school|h8",
+    "obs:free|h60",
+    "obs:g1|h60",
+    "B-in|obs:g1|h60",
+    "obs:g1|age1"
+   ],
+   "p": 0.2441537191224374
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h7",
+    "weekday|h7",
+    "B-out|school|h7",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "B-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9884364906708177
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h7",
+    "weekday|h7",
+    "B-out|school|h7",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "B-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9784062277873171
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h8",
+    "weekday|h8",
+    "B-out|school|h8",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "B-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.5297871854787867
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h7",
+    "weekday|h7",
+    "C-in|school|h7",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "C-in|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.992394431769543
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h7",
+    "weekday|h7",
+    "C-in|school|h7",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "C-in|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.9940205542200314
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h8",
+    "weekday|h8",
+    "C-in|school|h8",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "C-in|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.9882612296897963
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h7",
+    "weekday|h7",
+    "C-out|school|h7",
+    "obs:free|h15",
+    "obs:g2|h15",
+    "C-out|obs:g2|h15",
+    "obs:g2|age1"
+   ],
+   "p": 0.9997431676101434
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h7",
+    "weekday|h7",
+    "C-out|school|h7",
+    "obs:free|h30",
+    "obs:g2|h30",
+    "C-out|obs:g2|h30",
+    "obs:g2|age1"
+   ],
+   "p": 0.9996181764230524
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h8",
+    "weekday|h8",
+    "C-out|school|h8",
+    "obs:free|h60",
+    "obs:g2|h60",
+    "C-out|obs:g2|h60",
+    "obs:g2|age1"
+   ],
+   "p": 0.998896329989679
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h7",
+    "weekday|h7",
+    "D-in|school|h7",
+    "obs:free|h15",
+    "obs:g2|h15",
+    "D-in|obs:g2|h15",
+    "obs:g2|age1"
+   ],
+   "p": 0.9998215957330429
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h7",
+    "weekday|h7",
+    "D-in|school|h7",
+    "obs:free|h30",
+    "obs:g2|h30",
+    "D-in|obs:g2|h30",
+    "obs:g2|age1"
+   ],
+   "p": 0.9997642917475305
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h8",
+    "weekday|h8",
+    "D-in|school|h8",
+    "obs:free|h60",
+    "obs:g2|h60",
+    "D-in|obs:g2|h60",
+    "obs:g2|age1"
+   ],
+   "p": 0.9983673225619234
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 26100,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h7",
+    "weekday|h7",
+    "D-out|school|h7",
+    "D-out|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999966940057771
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 27000,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h7",
+    "weekday|h7",
+    "D-out|school|h7",
+    "D-out|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999926245037917
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 25200,
+   "target_t": 28800,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h8",
+    "weekday|h8",
+    "D-out|school|h8",
+    "D-out|closed",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999800302108711
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h17",
+    "weekday|h17",
+    "A-in|school|h17",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-in|obs:g0|h15",
+    "obs:g0|age2"
+   ],
+   "p": 0.37212763619192346
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h17",
+    "weekday|h17",
+    "A-in|school|h17",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-in|obs:g0|h30",
+    "obs:g0|age2"
+   ],
+   "p": 0.41811167158469426
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|school|h18",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-in|obs:g0|h60",
+    "obs:g0|age2"
+   ],
+   "p": 0.5041299060759007
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h17",
+    "weekday|h17",
+    "A-out|school|h17",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.9817169746366041
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h17",
+    "weekday|h17",
+    "A-out|school|h17",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.9853633240513345
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|school|h18",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.9843490663035038
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h17",
+    "weekday|h17",
+    "B-in|school|h17",
+    "B-in|meter",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-in|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.48639585849820033
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h17",
+    "weekday|h17",
+    "B-in|school|h17",
+    "B-in|meter",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-in|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.4959500885711755
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|school|h18",
+    "B-in|meter",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-in|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.43431188198225684
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h17",
+    "weekday|h17",
+    "B-out|school|h17",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.21420372812559002
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h17",
+    "weekday|h17",
+    "B-out|school|h17",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.22770599707370312
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|school|h18",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.9711928097676846
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h17",
+    "weekday|h17",
+    "C-in|school|h17",
+    "C-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9978584893910105
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h17",
+    "weekday|h17",
+    "C-in|school|h17",
+    "C-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.995600696337365
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|school|h18",
+    "C-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.987273994157558
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h17",
+    "weekday|h17",
+    "C-out|school|h17",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "C-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.5124024553847457
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h17",
+    "weekday|h17",
+    "C-out|school|h17",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "C-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.5389683118343066
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|school|h18",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "C-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.0727847016806893
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h17",
+    "weekday|h17",
+    "D-in|school|h17",
+    "D-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9258134575845642
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h17",
+    "weekday|h17",
+    "D-in|school|h17",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.8891925703544069
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|school|h18",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9692269652694375
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 62100,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h17",
+    "weekday|h17",
+    "D-out|school|h17",
+    "D-out|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999116273810357
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 63000,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h17",
+    "weekday|h17",
+    "D-out|school|h17",
+    "D-out|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.999802866058344
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 61200,
+   "target_t": 64800,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|school|h18",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9967863849438862
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|school|h18",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-in|obs:g0|h15",
+    "obs:g0|age2"
+   ],
+   "p": 0.3980875612309423
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|school|h18",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-in|obs:g0|h30",
+    "obs:g0|age2"
+   ],
+   "p": 0.445005885812233
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h19",
+    "weekday|h19",
+    "A-in|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-in|obs:g0|h60",
+    "obs:g0|age2"
+   ],
+   "p": 0.39739288684708896
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|school|h18",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "A-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.9774843134980675
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|school|h18",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "A-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.9819593080617648
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h19",
+    "weekday|h19",
+    "A-out|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "A-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.981704047048837
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|school|h18",
+    "B-in|meter",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-in|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.42569194076152955
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|school|h18",
+    "B-in|meter",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-in|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.43506382885879974
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h19",
+    "weekday|h19",
+    "B-in|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-in|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.3067473632837169
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|school|h18",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.9646019911338289
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|school|h18",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.9671855058211957
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h19",
+    "weekday|h19",
+    "B-out|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.45175803890515714
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|school|h18",
+    "C-in|meter",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "C-in|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.46702791957823653
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|school|h18",
+    "C-in|meter",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "C-in|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.5274997212416879
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h19",
+    "weekday|h19",
+    "C-in|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "C-in|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.41835741913358426
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|school|h18",
+    "obs:free|h15",
+    "obs:g1|h15",
+    "C-out|obs:g1|h15",
+    "obs:g1|age1"
+   ],
+   "p": 0.5222902157311111
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|school|h18",
+    "obs:free|h30",
+    "obs:g1|h30",
+    "C-out|obs:g1|h30",
+    "obs:g1|age1"
+   ],
+   "p": 0.38897328891029714
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h19",
+    "weekday|h19",
+    "C-out|school|h19",
+    "obs:free|h60",
+    "obs:g1|h60",
+    "C-out|obs:g1|h60",
+    "obs:g1|age1"
+   ],
+   "p": 0.1750862681640398
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|school|h18",
+    "D-in|meter",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "D-in|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.58328660840619
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|school|h18",
+    "D-in|meter",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "D-in|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.5928500608296629
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h19",
+    "weekday|h19",
+    "D-in|school|h19",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "D-in|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.9253602559378834
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 65700,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|school|h18",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9991302372991496
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 66600,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|school|h18",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9980616733073837
+  },
+  {
+   "scenario_id": "sim01-normal-weekday",
+   "as_of_t": 64800,
+   "target_t": 68400,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h19",
+    "weekday|h19",
+    "D-out|school|h19",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.838374097914333
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h8",
+    "weekday|h8",
+    "A-in|school|h8",
+    "A-in|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-in|obs:g3|h15",
+    "obs:g3|age2"
+   ],
+   "p": 0.9999451706449237
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|school|h9",
+    "A-in|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-in|obs:g3|h30",
+    "obs:g3|age2"
+   ],
+   "p": 0.9997188412771941
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|school|h9",
+    "A-in|closed",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-in|obs:g3|h60",
+    "obs:g3|age2"
+   ],
+   "p": 0.999409594270382
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h8",
+    "weekday|h8",
+    "A-out|school|h8",
+    "obs:stale|h15"
+   ],
+   "p": 0.9989281749185075
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|school|h9",
+    "obs:stale|h30"
+   ],
+   "p": 0.9987636689252227
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|school|h9",
+    "obs:stale|h60"
+   ],
+   "p": 0.9987646193581352
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h8",
+    "weekday|h8",
+    "B-in|school|h8",
+    "B-in|closed",
+    "obs:free|h15",
+    "obs:g1|h15",
+    "B-in|obs:g1|h15",
+    "obs:g1|age1"
+   ],
+   "p": 0.6143820847251049
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|school|h9",
+    "B-in|closed",
+    "B-in|meter",
+    "obs:free|h30",
+    "obs:g1|h30",
+    "B-in|obs:g1|h30",
+    "obs:g1|age1"
+   ],
+   "p": 0.9745946039664086
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|school|h9",
+    "B-in|closed",
+    "B-in|meter",
+    "obs:free|h60",
+    "obs:g1|h60",
+    "B-in|obs:g1|h60",
+    "obs:g1|age1"
+   ],
+   "p": 0.9589485001718719
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h8",
+    "weekday|h8",
+    "B-out|school|h8",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.07049961320136112
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|school|h9",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.8381856601867667
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|school|h9",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.8555943474651573
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h8",
+    "weekday|h8",
+    "C-in|school|h8",
+    "C-in|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999922683458838
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|school|h9",
+    "C-in|closed",
+    "C-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998567591746848
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|school|h9",
+    "C-in|closed",
+    "C-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9997836442207588
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h8",
+    "weekday|h8",
+    "C-out|school|h8",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999424753799072
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|school|h9",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.99989322286892
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|school|h9",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9997901714628575
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h8",
+    "weekday|h8",
+    "D-in|school|h8",
+    "D-in|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999853296875933
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|school|h9",
+    "D-in|closed",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999945696416427
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|school|h9",
+    "D-in|closed",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999925094436981
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 31500,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h8",
+    "weekday|h8",
+    "D-out|school|h8",
+    "D-out|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999946077908288
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 32400,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|school|h9",
+    "D-out|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999806213648336
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 30600,
+   "target_t": 34200,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|school|h9",
+    "D-out|closed",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999678308348962
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|school|h9",
+    "A-in|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-in|obs:g3|h15",
+    "obs:g3|age2"
+   ],
+   "p": 0.9998834647251136
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|school|h9",
+    "A-in|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-in|obs:g3|h30",
+    "obs:g3|age2"
+   ],
+   "p": 0.9997188412771941
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h10",
+    "weekday|h10",
+    "A-in|school|h10",
+    "A-in|closed",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-in|obs:g3|h60",
+    "obs:g3|age2"
+   ],
+   "p": 0.9999900195260673
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|school|h9",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999728720807097
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|school|h9",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999380468407909
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h10",
+    "weekday|h10",
+    "A-out|school|h10",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9996708671821504
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|school|h9",
+    "B-in|closed",
+    "B-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "B-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9991836412802987
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|school|h9",
+    "B-in|closed",
+    "B-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "B-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9983874103135042
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h10",
+    "weekday|h10",
+    "B-in|school|h10",
+    "B-in|closed",
+    "B-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "B-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.999980646540204
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|school|h9",
+    "obs:full|h15",
+    "obs:g0|h15",
+    "B-out|obs:g0|h15",
+    "obs:g0|age1"
+   ],
+   "p": 0.8272597912044479
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|school|h9",
+    "obs:full|h30",
+    "obs:g0|h30",
+    "B-out|obs:g0|h30",
+    "obs:g0|age1"
+   ],
+   "p": 0.8381856601867667
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h10",
+    "weekday|h10",
+    "B-out|school|h10",
+    "obs:full|h60",
+    "obs:g0|h60",
+    "B-out|obs:g0|h60",
+    "obs:g0|age1"
+   ],
+   "p": 0.8322837688454455
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|school|h9",
+    "C-in|closed",
+    "C-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999304253010203
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|school|h9",
+    "C-in|closed",
+    "C-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998567591746848
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h10",
+    "weekday|h10",
+    "C-in|school|h10",
+    "C-in|closed",
+    "C-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999924627829626
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|school|h9",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999506369981226
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|school|h9",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.99989322286892
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h10",
+    "weekday|h10",
+    "C-out|school|h10",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999262746405759
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|school|h9",
+    "D-in|closed",
+    "D-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999965081311986
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|school|h9",
+    "D-in|closed",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999945696416427
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h10",
+    "weekday|h10",
+    "D-in|school|h10",
+    "D-in|closed",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999802227797976
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|school|h9",
+    "D-out|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999913136583081
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|school|h9",
+    "D-out|closed",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999806213648336
+  },
+  {
+   "scenario_id": "sim08-street-cleaning",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h10",
+    "weekday|h10",
+    "D-out|school|h10",
+    "D-out|closed",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999851783976286
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-in|obs:g3|h15",
+    "obs:g3|age2"
+   ],
+   "p": 0.9978965693953987
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h9",
+    "weekday|h9",
+    "A-in|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-in|obs:g3|h30",
+    "obs:g3|age2"
+   ],
+   "p": 0.9949393658755585
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h10",
+    "weekday|h10",
+    "A-in|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-in|obs:g3|h60",
+    "obs:g3|age2"
+   ],
+   "p": 0.9991866293933704
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998455769177341
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h9",
+    "weekday|h9",
+    "A-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9996473951971964
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h10",
+    "weekday|h10",
+    "A-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9988402727145912
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "B-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9959401049635123
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h9",
+    "weekday|h9",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "B-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9920056201762125
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h10",
+    "weekday|h10",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "B-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9997822227487847
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|holiday",
+    "obs:partial|h15"
+   ],
+   "p": 0.9616851661870085
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h9",
+    "weekday|h9",
+    "B-out|holiday",
+    "obs:partial|h30"
+   ],
+   "p": 0.9599299061279764
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h10",
+    "weekday|h10",
+    "B-out|holiday",
+    "obs:partial|h60"
+   ],
+   "p": 0.946099602555656
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.999610668505896
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h9",
+    "weekday|h9",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9991987131883546
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h10",
+    "weekday|h10",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998499602128007
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9997781861050039
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h9",
+    "weekday|h9",
+    "C-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9995202904899259
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h10",
+    "weekday|h10",
+    "C-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9994803316838131
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998527129711647
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h9",
+    "weekday|h9",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9997709657633285
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h10",
+    "weekday|h10",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9989903788637721
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 33300,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.999086067965634
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 34200,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h9",
+    "weekday|h9",
+    "D-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9979633494898127
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 32400,
+   "target_t": 36000,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h10",
+    "weekday|h10",
+    "D-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9986372814599
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h17",
+    "weekday|h17",
+    "A-in|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-in|obs:g3|h15",
+    "obs:g3|age2"
+   ],
+   "p": 0.9950185977476043
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-in|obs:g3|h30",
+    "obs:g3|age2"
+   ],
+   "p": 0.9821993619179943
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-in|obs:g3|h60",
+    "obs:g3|age2"
+   ],
+   "p": 0.9633272780826099
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h17",
+    "weekday|h17",
+    "A-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998587968907664
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9995259482969727
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9987310047091199
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h17",
+    "weekday|h17",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:stale|h15"
+   ],
+   "p": 0.9253706155747777
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:stale|h30"
+   ],
+   "p": 0.9309361979811336
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|holiday",
+    "B-in|meter",
+    "obs:stale|h60"
+   ],
+   "p": 0.9309856879317073
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h17",
+    "weekday|h17",
+    "B-out|holiday",
+    "obs:free|h15",
+    "obs:g1|h15",
+    "B-out|obs:g1|h15",
+    "obs:g1|age1"
+   ],
+   "p": 0.4981900079062799
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|holiday",
+    "obs:free|h30",
+    "obs:g1|h30",
+    "B-out|obs:g1|h30",
+    "obs:g1|age1"
+   ],
+   "p": 0.9575064435868834
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|holiday",
+    "obs:free|h60",
+    "obs:g1|h60",
+    "B-out|obs:g1|h60",
+    "obs:g1|age1"
+   ],
+   "p": 0.9416464670882151
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h17",
+    "weekday|h17",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9985616510480855
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9939755115567207
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|holiday",
+    "C-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9909276482189541
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h17",
+    "weekday|h17",
+    "C-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "C-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9964525058621899
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "C-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9474102013876097
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "C-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9016381278402602
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h17",
+    "weekday|h17",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9800700417325465
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9400408593141526
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|holiday",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9191326280223482
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 63900,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h17",
+    "weekday|h17",
+    "D-out|holiday",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9268886623179943
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 64800,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|holiday",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.40173286871203323
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "as_of_t": 63000,
+   "target_t": 66600,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|holiday",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.2880035744009464
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h17",
+    "weekday|h17",
+    "A-in|school|h17",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-in|obs:g3|h15",
+    "obs:g3|age2"
+   ],
+   "p": 0.9947321961374762
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|school|h18",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-in|obs:g3|h30",
+    "obs:g3|age2"
+   ],
+   "p": 0.9886781011737089
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "A-in",
+   "features": [
+    "bias",
+    "A-in|weekday|h18",
+    "weekday|h18",
+    "A-in|school|h18",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-in|obs:g3|h60",
+    "obs:g3|age2"
+   ],
+   "p": 0.9765104543502625
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h17",
+    "weekday|h17",
+    "A-out|school|h17",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "A-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.999984382142986
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|school|h18",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "A-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999558851508082
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "A-out",
+   "features": [
+    "bias",
+    "A-out|weekday|h18",
+    "weekday|h18",
+    "A-out|school|h18",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "A-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9998818231331233
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h17",
+    "weekday|h17",
+    "B-in|school|h17",
+    "B-in|meter",
+    "obs:unknown|h15"
+   ],
+   "p": 0.8526187840708003
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|school|h18",
+    "B-in|meter",
+    "obs:unknown|h30"
+   ],
+   "p": 0.8191012173863429
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "B-in",
+   "features": [
+    "bias",
+    "B-in|weekday|h18",
+    "weekday|h18",
+    "B-in|school|h18",
+    "B-in|meter",
+    "obs:unknown|h60"
+   ],
+   "p": 0.8191012173863429
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h17",
+    "weekday|h17",
+    "B-out|school|h17",
+    "obs:unknown|h15"
+   ],
+   "p": 0.4767966782659814
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|school|h18",
+    "obs:unknown|h30"
+   ],
+   "p": 0.9891421528821007
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "B-out",
+   "features": [
+    "bias",
+    "B-out|weekday|h18",
+    "weekday|h18",
+    "B-out|school|h18",
+    "obs:unknown|h60"
+   ],
+   "p": 0.9891421528821007
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h17",
+    "weekday|h17",
+    "C-in|school|h17",
+    "C-in|meter",
+    "obs:stale|h15"
+   ],
+   "p": 0.9598583009570761
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|school|h18",
+    "C-in|meter",
+    "obs:stale|h30"
+   ],
+   "p": 0.9274309619882802
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "C-in",
+   "features": [
+    "bias",
+    "C-in|weekday|h18",
+    "weekday|h18",
+    "C-in|school|h18",
+    "C-in|meter",
+    "obs:stale|h60"
+   ],
+   "p": 0.9274827680702126
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h17",
+    "weekday|h17",
+    "C-out|school|h17",
+    "obs:stale|h15"
+   ],
+   "p": 0.9405645818427698
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|school|h18",
+    "obs:stale|h30"
+   ],
+   "p": 0.5293711466314108
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "C-out",
+   "features": [
+    "bias",
+    "C-out|weekday|h18",
+    "weekday|h18",
+    "C-out|school|h18",
+    "obs:stale|h60"
+   ],
+   "p": 0.5295629780320396
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h17",
+    "weekday|h17",
+    "D-in|school|h17",
+    "D-in|meter",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-in|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9258134575845642
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|school|h18",
+    "D-in|meter",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-in|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9775003742723191
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "D-in",
+   "features": [
+    "bias",
+    "D-in|weekday|h18",
+    "weekday|h18",
+    "D-in|school|h18",
+    "D-in|meter",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-in|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9692269652694375
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 64500,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h17",
+    "weekday|h17",
+    "D-out|school|h17",
+    "D-out|closed",
+    "obs:free|h15",
+    "obs:g3|h15",
+    "D-out|obs:g3|h15",
+    "obs:g3|age1"
+   ],
+   "p": 0.9999116273810357
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 65400,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|school|h18",
+    "obs:free|h30",
+    "obs:g3|h30",
+    "D-out|obs:g3|h30",
+    "obs:g3|age1"
+   ],
+   "p": 0.9980616733073837
+  },
+  {
+   "scenario_id": "sim04-observer-blocked",
+   "as_of_t": 63600,
+   "target_t": 67200,
+   "segment_id": "D-out",
+   "features": [
+    "bias",
+    "D-out|weekday|h18",
+    "weekday|h18",
+    "D-out|school|h18",
+    "obs:free|h60",
+    "obs:g3|h60",
+    "D-out|obs:g3|h60",
+    "obs:g3|age1"
+   ],
+   "p": 0.9967863849438862
+  }
+ ],
+ "weather": [
+  {
+   "date": "2026-01-01",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 41
+  },
+  {
+   "date": "2026-01-04",
+   "kind": "rain",
+   "start_h": 13.048537375620072,
+   "hours": 5.907458518006024,
+   "temp_f": 42
+  },
+  {
+   "date": "2026-01-07",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 32
+  },
+  {
+   "date": "2026-01-10",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 27
+  },
+  {
+   "date": "2026-01-13",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 35
+  },
+  {
+   "date": "2026-01-16",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 34
+  },
+  {
+   "date": "2026-01-19",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 39
+  },
+  {
+   "date": "2026-01-22",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 39
+  },
+  {
+   "date": "2026-01-25",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 32
+  },
+  {
+   "date": "2026-01-28",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 36
+  },
+  {
+   "date": "2026-01-31",
+   "kind": "snow",
+   "start_h": 5.7838919550558785,
+   "hours": 2.6631673170249996,
+   "temp_f": 29
+  },
+  {
+   "date": "2026-02-03",
+   "kind": "rain",
+   "start_h": 11.909203659692139,
+   "hours": 5.256635189209192,
+   "temp_f": 36
+  },
+  {
+   "date": "2026-02-06",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 36
+  },
+  {
+   "date": "2026-02-09",
+   "kind": "rain",
+   "start_h": 10.377843015366125,
+   "hours": 2.9284513619059,
+   "temp_f": 36
+  },
+  {
+   "date": "2026-02-12",
+   "kind": "snow",
+   "start_h": 5.100994562802953,
+   "hours": 4.842104714327434,
+   "temp_f": 31
+  },
+  {
+   "date": "2026-02-15",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 25
+  },
+  {
+   "date": "2026-02-18",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 35
+  },
+  {
+   "date": "2026-02-21",
+   "kind": "rain",
+   "start_h": 6.727895544667263,
+   "hours": 3.7339575803816842,
+   "temp_f": 37
+  },
+  {
+   "date": "2026-02-24",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 34
+  },
+  {
+   "date": "2026-02-27",
+   "kind": "rain",
+   "start_h": 12.564367802755442,
+   "hours": 2.6027928864205023,
+   "temp_f": 40
+  },
+  {
+   "date": "2026-03-02",
+   "kind": "rain",
+   "start_h": 6.955819299440918,
+   "hours": 3.3300781045109034,
+   "temp_f": 39
+  },
+  {
+   "date": "2026-03-05",
+   "kind": "rain",
+   "start_h": 14.940195605398912,
+   "hours": 2.6121946536040923,
+   "temp_f": 45
+  },
+  {
+   "date": "2026-03-08",
+   "kind": "rain",
+   "start_h": 11.27613252906849,
+   "hours": 5.907403763096227,
+   "temp_f": 54
+  },
+  {
+   "date": "2026-03-11",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 46
+  },
+  {
+   "date": "2026-03-14",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 50
+  },
+  {
+   "date": "2026-03-17",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 55
+  },
+  {
+   "date": "2026-03-20",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 41
+  },
+  {
+   "date": "2026-03-23",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 51
+  },
+  {
+   "date": "2026-03-26",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 53
+  },
+  {
+   "date": "2026-03-29",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 55
+  },
+  {
+   "date": "2026-04-01",
+   "kind": "rain",
+   "start_h": 12.556249279390613,
+   "hours": 3.4871222495276015,
+   "temp_f": 61
+  },
+  {
+   "date": "2026-04-04",
+   "kind": "rain",
+   "start_h": 16.56414374547603,
+   "hours": 2.781711379186163,
+   "temp_f": 60
+  },
+  {
+   "date": "2026-04-07",
+   "kind": "rain",
+   "start_h": 5.00483871787219,
+   "hours": 5.769050679329666,
+   "temp_f": 57
+  },
+  {
+   "date": "2026-04-10",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 50
+  },
+  {
+   "date": "2026-04-13",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 55
+  },
+  {
+   "date": "2026-04-16",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 65
+  },
+  {
+   "date": "2026-04-19",
+   "kind": "rain",
+   "start_h": 17.16011396163958,
+   "hours": 4.1839988842839375,
+   "temp_f": 61
+  },
+  {
+   "date": "2026-04-22",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 67
+  },
+  {
+   "date": "2026-04-25",
+   "kind": "rain",
+   "start_h": 4.043708107696148,
+   "hours": 3.6340691243021865,
+   "temp_f": 51
+  },
+  {
+   "date": "2026-04-28",
+   "kind": "rain",
+   "start_h": 4.915983483810123,
+   "hours": 5.189418679967275,
+   "temp_f": 43
+  },
+  {
+   "date": "2026-05-01",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 68
+  },
+  {
+   "date": "2026-05-04",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 65
+  },
+  {
+   "date": "2026-05-07",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 65
+  },
+  {
+   "date": "2026-05-10",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 55
+  },
+  {
+   "date": "2026-05-13",
+   "kind": "rain",
+   "start_h": 13.231726676334802,
+   "hours": 2.5857846462822636,
+   "temp_f": 63
+  },
+  {
+   "date": "2026-05-16",
+   "kind": "rain",
+   "start_h": 7.708910708155599,
+   "hours": 6.578196385409683,
+   "temp_f": 68
+  },
+  {
+   "date": "2026-05-19",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 65
+  },
+  {
+   "date": "2026-05-22",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 68
+  },
+  {
+   "date": "2026-05-25",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 59
+  },
+  {
+   "date": "2026-05-28",
+   "kind": "rain",
+   "start_h": 6.852542434920906,
+   "hours": 5.219083319709171,
+   "temp_f": 57
+  },
+  {
+   "date": "2026-05-31",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 57
+  },
+  {
+   "date": "2026-06-03",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 85
+  },
+  {
+   "date": "2026-06-06",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 77
+  },
+  {
+   "date": "2026-06-09",
+   "kind": "rain",
+   "start_h": 6.660696023958735,
+   "hours": 4.1515401925717015,
+   "temp_f": 73
+  },
+  {
+   "date": "2026-06-12",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 74
+  },
+  {
+   "date": "2026-06-15",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 77
+  },
+  {
+   "date": "2026-06-18",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 66
+  },
+  {
+   "date": "2026-06-21",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 73
+  },
+  {
+   "date": "2026-06-24",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 76
+  },
+  {
+   "date": "2026-06-27",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 73
+  },
+  {
+   "date": "2026-06-30",
+   "kind": "rain",
+   "start_h": 4.3823968477445305,
+   "hours": 2.023290987846849,
+   "temp_f": 71
+  },
+  {
+   "date": "2026-07-03",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 65
+  },
+  {
+   "date": "2026-07-06",
+   "kind": "rain",
+   "start_h": 9.228646839714202,
+   "hours": 6.626678798231296,
+   "temp_f": 76
+  },
+  {
+   "date": "2026-07-09",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 81
+  },
+  {
+   "date": "2026-07-12",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 83
+  },
+  {
+   "date": "2026-07-15",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 81
+  },
+  {
+   "date": "2026-07-18",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 91
+  },
+  {
+   "date": "2026-07-21",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 87
+  },
+  {
+   "date": "2026-07-24",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 78
+  },
+  {
+   "date": "2026-07-27",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 80
+  },
+  {
+   "date": "2026-07-30",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 79
+  },
+  {
+   "date": "2026-08-02",
+   "kind": "rain",
+   "start_h": 6.869552126521739,
+   "hours": 3.518180314269557,
+   "temp_f": 72
+  },
+  {
+   "date": "2026-08-05",
+   "kind": "rain",
+   "start_h": 10.0202783715431,
+   "hours": 2.898263290982868,
+   "temp_f": 76
+  },
+  {
+   "date": "2026-08-08",
+   "kind": "rain",
+   "start_h": 14.068895541303391,
+   "hours": 5.861432204266748,
+   "temp_f": 81
+  },
+  {
+   "date": "2026-08-11",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 83
+  },
+  {
+   "date": "2026-08-14",
+   "kind": "rain",
+   "start_h": 18.244630329485517,
+   "hours": 4.264955120353989,
+   "temp_f": 76
+  },
+  {
+   "date": "2026-08-17",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 86
+  },
+  {
+   "date": "2026-08-20",
+   "kind": "rain",
+   "start_h": 11.36138533015037,
+   "hours": 3.460329513029137,
+   "temp_f": 90
+  },
+  {
+   "date": "2026-08-23",
+   "kind": "rain",
+   "start_h": 11.373260115332414,
+   "hours": 6.724028531381919,
+   "temp_f": 84
+  },
+  {
+   "date": "2026-08-26",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 84
+  },
+  {
+   "date": "2026-08-29",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 83
+  },
+  {
+   "date": "2026-09-01",
+   "kind": "rain",
+   "start_h": 11.886232247128646,
+   "hours": 4.7680657857854385,
+   "temp_f": 75
+  },
+  {
+   "date": "2026-09-04",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 72
+  },
+  {
+   "date": "2026-09-07",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 70
+  },
+  {
+   "date": "2026-09-10",
+   "kind": "rain",
+   "start_h": 5.877054073229374,
+   "hours": 3.3763570487935795,
+   "temp_f": 66
+  },
+  {
+   "date": "2026-09-13",
+   "kind": "rain",
+   "start_h": 5.66302020124931,
+   "hours": 4.8170216850139695,
+   "temp_f": 62
+  },
+  {
+   "date": "2026-09-16",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 59
+  },
+  {
+   "date": "2026-09-19",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 67
+  },
+  {
+   "date": "2026-09-22",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 81
+  },
+  {
+   "date": "2026-09-25",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 73
+  },
+  {
+   "date": "2026-09-28",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 74
+  },
+  {
+   "date": "2026-10-01",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 67
+  },
+  {
+   "date": "2026-10-04",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 68
+  },
+  {
+   "date": "2026-10-07",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 56
+  },
+  {
+   "date": "2026-10-10",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 58
+  },
+  {
+   "date": "2026-10-13",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 58
+  },
+  {
+   "date": "2026-10-16",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 50
+  },
+  {
+   "date": "2026-10-19",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 53
+  },
+  {
+   "date": "2026-10-22",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 69
+  },
+  {
+   "date": "2026-10-25",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 60
+  },
+  {
+   "date": "2026-10-28",
+   "kind": "rain",
+   "start_h": 15.818114495670429,
+   "hours": 3.2101866695775243,
+   "temp_f": 63
+  },
+  {
+   "date": "2026-10-31",
+   "kind": "rain",
+   "start_h": 8.090062717878027,
+   "hours": 5.871017268284049,
+   "temp_f": 66
+  },
+  {
+   "date": "2026-11-03",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 48
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "rain",
+   "start_h": 7.901052142082335,
+   "hours": 6.596962330761016,
+   "temp_f": 50
+  },
+  {
+   "date": "2026-11-09",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 47
+  },
+  {
+   "date": "2026-11-12",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 53
+  },
+  {
+   "date": "2026-11-15",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 62
+  },
+  {
+   "date": "2026-11-18",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 45
+  },
+  {
+   "date": "2026-11-21",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 37
+  },
+  {
+   "date": "2026-11-24",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 40
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 63
+  },
+  {
+   "date": "2026-11-30",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 57
+  },
+  {
+   "date": "2026-12-03",
+   "kind": "rain",
+   "start_h": 7.382846271969129,
+   "hours": 3.235381395654258,
+   "temp_f": 43
+  },
+  {
+   "date": "2026-12-06",
+   "kind": "rain",
+   "start_h": 8.341317616090237,
+   "hours": 5.6094005094855675,
+   "temp_f": 37
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 41
+  },
+  {
+   "date": "2026-12-12",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 47
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 36
+  },
+  {
+   "date": "2026-12-18",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 28
+  },
+  {
+   "date": "2026-12-21",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 31
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "rain",
+   "start_h": 8.748330960337626,
+   "hours": 5.283607938997193,
+   "temp_f": 38
+  },
+  {
+   "date": "2026-12-27",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 41
+  },
+  {
+   "date": "2026-12-30",
+   "kind": "dry",
+   "start_h": 0,
+   "hours": 0,
+   "temp_f": 42
+  }
+ ]
+}

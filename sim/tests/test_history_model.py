@@ -38,7 +38,7 @@ def test_features_see_the_posted_rules_and_the_count():
     loop = Loop.load()
     wed = history_day((date(2026, 11, 18) - date(2026, 6, 1)).days)
     r = run(loop, wed)
-    f = features(r, "B-in", 9 * 3600, 10 * 3600, None)
+    f = features(r.info, "B-in", 9 * 3600, 10 * 3600, None)
     assert "B-in|closed" in f  # Wednesday sweep, 9:30-11
     assert "obs:unknown|h60" in f
 

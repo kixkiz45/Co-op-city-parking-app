@@ -192,6 +192,16 @@ async function main() {
       return text.replace(/\s+/g, " ").slice(0, 90);
     });
 
+    await journey("Trained model: M1 gives a second opinion beside the recommendation", ["FR-02", "model"], { viewports: ["desktop"] }, async (page) => {
+      await open(page, "?scenario=sim05-now-vs-arrival");
+      const op = page.getByTestId("second-opinion");
+      const text = await op.innerText();
+      expectTrue(/Trained model/.test(text) && /\d+%/.test(text), `no second opinion: ${text}`);
+      const cells = await page.getByTestId("comparisons").locator("tbody td:last-child").allInnerTexts();
+      expectTrue(cells.length === 4 && cells.every((c) => /\d+%/.test(c)), `comparison column missing: ${cells}`);
+      return text.replace(/\s+/g, " ").slice(0, 90);
+    });
+
     await journey("Holiday: on Veterans Day the sweeper and the school zone are off", ["FR-02", "data-real", "SIM-09"], {}, async (page) => {
       await open(page, "?scenario=sim09-holiday");
       const notice = await page.getByTestId("day-notice").innerText();
