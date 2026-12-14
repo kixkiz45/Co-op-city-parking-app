@@ -68,6 +68,14 @@
    "file": "scenarios/sim08-street-cleaning.json",
    "seed": 20261118,
    "event_digest": "sha256:136fe8f9c8a8bffeba74a2529c15ccc618c6237f13de7b3d3478288cb5a15ca3"
+  },
+  {
+   "scenario_id": "sim09-holiday",
+   "sim_ref": "SIM-09",
+   "name": "Holiday Wednesday (Veterans Day)",
+   "file": "scenarios/sim09-holiday.json",
+   "seed": 20261119,
+   "event_digest": "sha256:397287048475385303ebe3937e55ab088d05f46c6c094f374022b6df9bc01ef5"
   }
  ]
 }

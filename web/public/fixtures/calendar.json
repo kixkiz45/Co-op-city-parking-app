@@ -1,0 +1,257 @@
+{
+ "label": "NYC calendar for the curb rules: alternate side parking (ASP) suspensions, meter holidays and public-school closures.",
+ "sources": {
+  "asp": "NYC DOT 2026 alternate side parking suspension calendar (dates as reported by PIX11, 2026). Holiday names were added from the usual observance on each date.",
+  "meters": "NYC DOT: parking meters are not in effect on the six major legal holidays (New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, Christmas). From general knowledge, not re-checked against a DOT page.",
+  "schools": "NYC Public Schools 2026-27 calendar. Entries with verified false follow the usual DOE pattern and still need checking against the published calendar."
+ },
+ "asp_coverage": {
+  "from": "2026-01-01",
+  "to": "2026-12-31"
+ },
+ "asp_suspended": [
+  {
+   "date": "2026-01-01",
+   "name": "New Year's Day",
+   "meters_suspended": true
+  },
+  {
+   "date": "2026-01-06",
+   "name": "Three Kings' Day"
+  },
+  {
+   "date": "2026-01-19",
+   "name": "Martin Luther King Jr. Day"
+  },
+  {
+   "date": "2026-02-12",
+   "name": "Lincoln's Birthday"
+  },
+  {
+   "date": "2026-02-16",
+   "name": "Presidents' Day"
+  },
+  {
+   "date": "2026-02-17",
+   "name": "Lunar New Year"
+  },
+  {
+   "date": "2026-02-18",
+   "name": "Ash Wednesday"
+  },
+  {
+   "date": "2026-03-03",
+   "name": "Purim"
+  },
+  {
+   "date": "2026-03-20",
+   "name": "Eid al-Fitr"
+  },
+  {
+   "date": "2026-03-21",
+   "name": "Eid al-Fitr"
+  },
+  {
+   "date": "2026-04-02",
+   "name": "Holy Thursday and Passover"
+  },
+  {
+   "date": "2026-04-03",
+   "name": "Good Friday and Passover"
+  },
+  {
+   "date": "2026-04-08",
+   "name": "Passover"
+  },
+  {
+   "date": "2026-04-09",
+   "name": "Holy Thursday (Orthodox) and Passover"
+  },
+  {
+   "date": "2026-04-10",
+   "name": "Good Friday (Orthodox)"
+  },
+  {
+   "date": "2026-05-14",
+   "name": "Solemnity of the Ascension"
+  },
+  {
+   "date": "2026-05-22",
+   "name": "Shavuot"
+  },
+  {
+   "date": "2026-05-23",
+   "name": "Shavuot"
+  },
+  {
+   "date": "2026-05-25",
+   "name": "Memorial Day",
+   "meters_suspended": true
+  },
+  {
+   "date": "2026-05-27",
+   "name": "Eid al-Adha"
+  },
+  {
+   "date": "2026-05-28",
+   "name": "Eid al-Adha"
+  },
+  {
+   "date": "2026-06-19",
+   "name": "Juneteenth"
+  },
+  {
+   "date": "2026-07-03",
+   "name": "Independence Day (observed)"
+  },
+  {
+   "date": "2026-07-04",
+   "name": "Independence Day",
+   "meters_suspended": true
+  },
+  {
+   "date": "2026-07-23",
+   "name": "Tisha B'Av"
+  },
+  {
+   "date": "2026-08-15",
+   "name": "Feast of the Assumption"
+  },
+  {
+   "date": "2026-09-07",
+   "name": "Labor Day",
+   "meters_suspended": true
+  },
+  {
+   "date": "2026-09-12",
+   "name": "Rosh Hashanah"
+  },
+  {
+   "date": "2026-09-13",
+   "name": "Rosh Hashanah"
+  },
+  {
+   "date": "2026-09-21",
+   "name": "Yom Kippur"
+  },
+  {
+   "date": "2026-09-26",
+   "name": "Succoth"
+  },
+  {
+   "date": "2026-09-27",
+   "name": "Succoth"
+  },
+  {
+   "date": "2026-10-03",
+   "name": "Shemini Atzereth"
+  },
+  {
+   "date": "2026-10-04",
+   "name": "Simchas Torah"
+  },
+  {
+   "date": "2026-10-12",
+   "name": "Columbus Day / Indigenous Peoples' Day"
+  },
+  {
+   "date": "2026-11-01",
+   "name": "All Saints' Day"
+  },
+  {
+   "date": "2026-11-03",
+   "name": "Election Day"
+  },
+  {
+   "date": "2026-11-08",
+   "name": "Diwali"
+  },
+  {
+   "date": "2026-11-11",
+   "name": "Veterans Day"
+  },
+  {
+   "date": "2026-11-26",
+   "name": "Thanksgiving",
+   "meters_suspended": true
+  },
+  {
+   "date": "2026-12-08",
+   "name": "Immaculate Conception"
+  },
+  {
+   "date": "2026-12-25",
+   "name": "Christmas Day",
+   "meters_suspended": true
+  }
+ ],
+ "school_years": [
+  {
+   "first_day": "2025-09-04",
+   "last_day": "2026-06-26",
+   "verified": false
+  },
+  {
+   "first_day": "2026-09-10",
+   "last_day": "2027-06-28",
+   "verified": true
+  }
+ ],
+ "school_closed": [
+  {
+   "from": "2026-09-21",
+   "to": "2026-09-21",
+   "name": "Yom Kippur",
+   "verified": false
+  },
+  {
+   "from": "2026-10-12",
+   "to": "2026-10-12",
+   "name": "Indigenous Peoples' Day",
+   "verified": false
+  },
+  {
+   "from": "2026-11-03",
+   "to": "2026-11-03",
+   "name": "Election Day (remote learning)",
+   "verified": true
+  },
+  {
+   "from": "2026-11-11",
+   "to": "2026-11-11",
+   "name": "Veterans Day",
+   "verified": false
+  },
+  {
+   "from": "2026-11-26",
+   "to": "2026-11-27",
+   "name": "Thanksgiving recess",
+   "verified": false
+  },
+  {
+   "from": "2026-12-24",
+   "to": "2027-01-01",
+   "name": "Winter recess",
+   "verified": true
+  },
+  {
+   "from": "2027-02-15",
+   "to": "2027-02-19",
+   "name": "Midwinter recess",
+   "verified": false
+  },
+  {
+   "from": "2027-03-26",
+   "to": "2027-03-26",
+   "name": "Good Friday",
+   "verified": true
+  },
+  {
+   "from": "2027-04-22",
+   "to": "2027-04-30",
+   "name": "Spring recess",
+   "verified": true
+  }
+ ],
+ "contract_version": "1.0.0"
+}

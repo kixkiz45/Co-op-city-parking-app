@@ -135,6 +135,9 @@ def build_all(out_dir: Path = FIXTURE_DIR, with_reports: bool = True) -> dict:
     # Scenery for the 3D view, derived from OpenStreetMap by tools/osm/build_site.py.
     site = json.loads((CONFIG_DIR / "site.json").read_text())
     write_json(out_dir / "site.json", {**site, "contract_version": CONTRACT_VERSION})
+    # Holidays, meter holidays and school closures (config/nyc_calendar.json).
+    calendar = json.loads((CONFIG_DIR / "nyc_calendar.json").read_text())
+    write_json(out_dir / "calendar.json", {**calendar, "contract_version": CONTRACT_VERSION})
     baseline = baseline_fixture(loop, CONTRACT_VERSION)
     write_json(out_dir / "baseline.json", baseline)
     fixtures = {}

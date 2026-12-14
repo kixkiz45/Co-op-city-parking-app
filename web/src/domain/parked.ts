@@ -1,6 +1,7 @@
 /**
  * "I parked here": when the posted signs say the car has to move, and when to remind the driver.
- * Pure functions of (rules, scenario clock), so seeking the clock replays the same reminders.
+ * Pure functions of (rules, scenario clock, NYC calendar), so seeking the clock replays the same reminders.
+ * Holidays that suspend street cleaning or meters skip that day's deadline.
  * Scenario t is seconds after the scenario's local midnight and may run past the first day.
  */
 import type { CurbRule } from "../contract/types";
@@ -32,7 +33,8 @@ export interface Reminder {
 }
 
 const DAY = 86400;
-const LOOKAHEAD_DAYS = 8;
+/** Two weeks and a day, so a skipped holiday still finds the next week's rule. */
+const LOOKAHEAD_DAYS = 15;
 /** Evening-before nudge for next-morning rules, and the last call before any deadline. */
 const EVENING_HHMM = "20:00";
 const LAST_CALL_S = 3600;
@@ -42,18 +44,17 @@ export function currentDeadline(deadlines: readonly MoveDeadline[], asOf: number
   return deadlines.find((d) => asOf < d.endT) ?? null;
 }
 
-const isWeekend = (d: string) => d === "Sat" || d === "Sun";
-
 /** Each rule's next moment the car has to be gone, earliest first. Angle parking and bus stops never move a parked car. */
-export function moveDeadlines(rules: readonly CurbRule[], startUtc: string, parkedT: number, schoolDay: (weekday: string) => boolean = (d) => !isWeekend(d)): MoveDeadline[] {
+export function moveDeadlines(rules: readonly CurbRule[], startUtc: string, parkedT: number): MoveDeadline[] {
   const out: MoveDeadline[] = [];
   const day0 = Math.floor(parkedT / DAY) * DAY;
   for (const r of rules) {
     if (r.kind !== "sweeping" && r.kind !== "school_no_standing" && r.kind !== "metered") continue;
     for (let k = 0; k < LOOKAHEAD_DAYS; k++) {
       const dayStart = day0 + k * DAY;
-      const weekday = momentOf(startUtc, dayStart + 12 * 3600).weekday;
-      const applies = r.kind === "school_no_standing" ? schoolDay(weekday) : r.days.includes(weekday);
+      const day = momentOf(startUtc, dayStart + 12 * 3600);
+      const applies =
+        r.kind === "school_no_standing" ? day.schoolDay : r.days.includes(day.weekday) && !(r.kind === "sweeping" ? day.aspSuspended : day.metersSuspended);
       if (!applies) continue;
       const from = dayStart + localHHMMToT(r.start);
       const to = dayStart + localHHMMToT(r.end);

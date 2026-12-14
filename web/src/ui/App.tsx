@@ -24,7 +24,7 @@ import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
-import { clock12, ruleText, closedLabel, closures, momentOf } from "../domain/curbRules";
+import { clock12, ruleText, closedLabel, closures, dayNotice, momentOf } from "../domain/curbRules";
 import { weatherAt } from "../domain/weather";
 import { WhereAreYou } from "./WhereAreYou";
 import { ParkedCard } from "./ParkedCard";
@@ -308,6 +308,11 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           </label>
         </div>
         </div>
+        {dayNotice(moment) ? (
+          <p className="notice small day-notice" data-testid="day-notice" role="status">
+            {dayNotice(moment)}
+          </p>
+        ) : null}
         {mode === "last_observed" ? (
           <p className="notice small" data-testid="live-off">
             Synthetic feed demo: aggregate counts per side only, never individual cars. Live tracking, phone location and external alerts are off.

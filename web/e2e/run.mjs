@@ -201,6 +201,15 @@ async function main() {
       return text.replace(/\s+/g, " ").slice(0, 90);
     });
 
+    await journey("Holiday: on Veterans Day the sweeper and the school zone are off", ["FR-02", "data-real", "SIM-09"], {}, async (page) => {
+      await open(page, "?scenario=sim09-holiday");
+      const notice = await page.getByTestId("day-notice").innerText();
+      expectTrue(/suspended today \(Veterans Day\)/.test(notice), `no holiday notice: ${notice}`);
+      const on = await page.getByTestId("rules-D-out").locator(".rule-on").count();
+      expectTrue(on === 0, "the school zone is marked in force on a school holiday");
+      return notice.slice(0, 90);
+    });
+
     await journey("Where are you: a place, a map tap or GPS sets the start and the route", ["FR-02", "VIS-01"], {}, async (page) => {
       await open(page);
       const where = page.getByTestId("where");
@@ -258,16 +267,15 @@ async function main() {
     });
 
     await journey("I parked here: street-cleaning reminder the night before, then I'm leaving", ["FR-07(demo)", "data-real"], {}, async (page) => {
-      await open(page, "?scenario=sim01-normal-weekday");
+      // SIM-08 is a Wednesday; Loop North's outside curb is swept Thursday morning (Tuesday's Wednesday sweep would fall on Veterans Day).
+      await open(page, "?scenario=sim08-street-cleaning");
       await page.getByLabel("Scenario time").fill("59400");
-      await page.getByTestId("parked-side").selectOption("D-in");
+      await page.getByTestId("parked-side").selectOption("B-out");
       await page.getByRole("button", { name: "Yes, I parked here" }).click();
       const moveBy = await page.getByTestId("move-by").innerText();
-      expectTrue(/2-hour meter runs out/.test(moveBy), `expected the meter limit first: "${moveBy}"`);
+      expectTrue(/Move by Thu 9:30 AM/.test(moveBy), `expected Thursday's sweep: "${moveBy}"`);
       await page.getByLabel("Scenario time").fill("72600");
       const inbox = await page.getByTestId("parked-reminders").innerText();
-      const later = await page.getByTestId("move-by").innerText();
-      expectTrue(/Move by Wed 9:30 AM/.test(later), `after the meter closes the sweep should matter: "${later}"`);
       expectTrue(/Tomorrow: street cleaning 9:30 AM/.test(inbox), `no evening-before sweep reminder: "${inbox}"`);
       await page.reload();
       await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
