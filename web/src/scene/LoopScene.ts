@@ -27,7 +27,7 @@ const MAX_PEOPLE = 220;
 export type GraphicsMode = "auto" | "low" | "medium" | "high";
 /** Rocketbox characters drawn at each quality level (0 = best). Everyone else is a simple figure. */
 export function detailedPeople(quality: number, phone: boolean): number {
-  if (quality === 0) return phone ? 20 : 40;
+  if (quality === 0) return phone ? 16 : 30;
   if (quality === 1) return 12;
   return 0;
 }
