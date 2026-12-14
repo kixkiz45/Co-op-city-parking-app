@@ -147,7 +147,7 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
     const phase = li * 1.71;
     const travelled = t * lane.speed + lane.phase + lane.speed * 0.7 * (Math.sin(t/13 + phase) - Math.sin(phase));
     const first = Math.floor(travelled / lane.gap) + 1;
-    for (let s = travelled - first * lane.gap, k = 0; s < lane.len + lane.gap * .16 && out.length < max; s += lane.gap, k++) {
+    for (let s = travelled - first * lane.gap, k = 0; s < lane.len + lane.gap * .16; s += lane.gap, k++) {
       const car = first - k;
       if (unit(li, car) >= keep) continue;
       const position = s + (unit(li + 101, car) - 0.5) * lane.gap * 0.32;
@@ -156,6 +156,11 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
       out.push({ ...along(lane, position), key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
     }
   });
+  // A crowded scene must not starve streets near the end of the map file.
+  if (out.length > max) {
+    out.sort((a,b) => unit(19,a.key) - unit(19,b.key));
+    out.length = max;
+  }
   return out;
 }
 
