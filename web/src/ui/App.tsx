@@ -1,6 +1,5 @@
 import { NoticeRail } from "./Noticeboard";
-import { ArrivalGuide, Portrait, type Expression } from "./ArrivalGuide";
-import { TwoDrivers } from "./TwoDrivers";
+import { ArrivalGuide, CoraCard, type Expression } from "./ArrivalGuide";
 import { CommunityBrief, CurbTicker } from "./CommunityBrief";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
@@ -106,8 +105,8 @@ export function App() {
       {error ? <p role="alert" className="card error">{error}</p> : null}
       {data && fixture ? <Demo key={fixture.scenario.scenario_id} data={data} fixture={fixture} /> : !error ? <div className="layout"><p className="card">Loading synthetic scenario…</p></div> : null}
       <footer className="muted small">
-        Phase D demonstration. Roads A–D and Buildings 1–4 are a schematic, not a survey or an address. No accounts, location, cameras or outbound
-        messages. Every recommendation is a suggestion, never a reservation.
+        Section 5 parking prototype. Rooftop views simulate curb activity. The Bartow snapshot comes from NYC DOT.
+        Parking forecasts are estimates. Confirm posted signs when you arrive.
       </footer>
     </div>
   );
@@ -293,7 +292,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <CurbTicker streets={nearby} at={clockTime(start,targetT)} onSelect={street=>{setSelectedStreet(street);setAllStreets(true);}}/>
         <nav className="trip-links" aria-label="Parking sections">
           <a href="#trip-map">Map</a><a href="#street-parking">Street parking</a>
-          <a href="#curb-signs">Curb signs</a><a href="#two-drivers">Two-driver demo</a><a href="#community">Community</a>
+          <a href="#curb-signs">Curb signs</a><a href="#community">Community</a>
         </nav>
       </div>
       <section className="trip-first" aria-label="Trip settings">
@@ -309,6 +308,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         />
       </section>
       <aside className="curb-sidebar" aria-label="Curb details">
+        <div className="curb-tools-card">
         <div className="curb-summary">
           <span>{selected ? "Selected curb" : "Recommended curb"}</span>
           {activeCurb ? <>
@@ -318,7 +318,6 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <p>{activeCurb.closedBy ?? (activeCurb.forecast.p === null ? "No arrival estimate" : pct(activeCurb.forecast.p) + " simulated chance")}</p>
           </> : <h2>No curb within your walk has a usable estimate</h2>}
         </div>
-        <button className="guide-launch" onClick={openGuide}><Portrait expression={expression}/><span>Cora · Arrival guide <b>Ask about your trip ↗</b></span></button>
         <section className="curb-signs">
           <h3>Posted signs <small>NYC DOT</small></h3>
           {activeCurb ? <>
@@ -331,6 +330,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           </> : <p>Select a curb on the map to see its signs.</p>}
         </section>
         <div ref={setToolsHost} /><NoticeRail/>
+        </div>
+        <CoraCard expression={expression} openGuide={openGuide}/>
       </aside>
       <div className="col-map stage" id="trip-map">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
@@ -396,18 +397,33 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             }}
           />
         ) : null}
+        <div className="map-actions" id="after-parking">
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic · Section 5 street parking</summary>
           <Schematic2D spaces={outerSpaces} parkingTime={mode==="arrival_forecast"?targetT:minute} geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
         </details>
+        <details><summary>Follow an arrival</summary><WatchArrival
+          car={exampleCar}
+          live={exampleCar ? snapshot.vehicles.get(exampleCar.vehicleId) : undefined}
+          t={second}
+          startUtc={start}
+          building={settings.building}
+          watching={watching}
+          onWatch={startWatching}
+          onStop={stopWatching}
+        />
+        </details><details><summary>Parking reminder</summary><ParkedCard parked={parked} suggested={plan.best?.segment ?? null} rules={rules} asOf={minute} startUtc={start} onChange={setParked} />
+        </details><details><summary>Arrival alerts</summary><AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
+        </details>
+        </div>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
         <div className="forecast-stack">
-          <PlanResult expression={expression} onGuide={openGuide} plan={plan} startUtc={start} onShow={showOnMap} />
-          <Comparisons plan={plan} startUtc={start} />
+          <PlanResult plan={plan} startUtc={start} onShow={showOnMap} />
         </div>
+        <div className="street-stack">
         <section className="card street-directory" id="street-parking">
           <h2>Section 5 street parking</h2>
           <p>Simulated openings at {clockTime(start,targetT)}, sorted by straight-line distance to your destination. Confirm posted restrictions on each street.</p>
@@ -442,25 +458,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>
+          <Comparisons plan={plan} startUtc={start} />
+        </div>
       </div>
-      <TwoDrivers onNotice={notify}/>
       <CommunityBrief/>
-      <ArrivalGuide quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
-      <section className="after-parking" id="after-parking">
-        <h2>Arrival and parking</h2>
-        <WatchArrival
-          car={exampleCar}
-          live={exampleCar ? snapshot.vehicles.get(exampleCar.vehicleId) : undefined}
-          t={second}
-          startUtc={start}
-          building={settings.building}
-          watching={watching}
-          onWatch={startWatching}
-          onStop={stopWatching}
-        />
-        <ParkedCard parked={parked} suggested={plan.best?.segment ?? null} rules={rules} asOf={minute} startUtc={start} onChange={setParked} />
-        <AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
-      </section>
+      <ArrivalGuide geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+
       <div className="col-wide" id="curb-signs">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} rules={rules} moment={moment} />
       </div>

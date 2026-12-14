@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
+import { CameraDesk } from "./CameraDesk";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
 import { fixedWeather, type WeatherKind } from "../domain/weather";
@@ -54,6 +55,7 @@ function savedGraphics(): GraphicsMode {
 export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
+  const [monitorActive,setMonitorActive]=useState(false);
   const [ready, setReady] = useState(false);
   const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
   const [weatherChoice, setWeatherChoice] = useState<"auto" | WeatherKind>("auto");
@@ -122,7 +124,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   function seek(t: number | undefined) { if (t !== undefined) onSeek(t); }
   const tools = <section className="map-navigation" aria-label="Map controls">
     <h3>Explore the map</h3>
-    <div className="camera-pair">
+    <fieldset className="camera-controls" disabled={monitorActive}><div className="camera-pair">
       <button disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
       <button disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
     </div>
@@ -142,7 +144,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
         </optgroup>)}
       </select>
     </label>
-    <div className="scene-settings">
+    </fieldset><div className="scene-settings">
         <label className="inline small graphics">
           Graphics{" "}
           <select
@@ -184,10 +186,11 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
       <figcaption>
         <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
       </figcaption>
+      {ready && scene.current && <CameraDesk scene={scene.current} onActive={setMonitorActive}/>}
       <div className={`scene-wrap${onPickPoint ? " picking" : ""}`}>
         {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
-        {hud ? (
+        {hud && !monitorActive ? (
           <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
             <strong style={{ color: hud.color }}>{hud.value}</strong>
             <span>{hud.label}</span>
@@ -198,7 +201,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
             {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
           </div>
         ) : null}
-        <div className="scene-legend" aria-hidden="true">
+        <div hidden={monitorActive} className="scene-legend" aria-hidden="true">
           {LEGEND[mode].map(([c, t]) => (
             <span key={t}><i style={{ background: c }} />{t}</span>
           ))}

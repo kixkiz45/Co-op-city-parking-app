@@ -1,3 +1,4 @@
+import { CurbCamera } from "./curbCamera";
 import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
 import { PassengerFleet, passengerLength } from "./passengerFleet";
@@ -130,6 +131,11 @@ export class LoopScene {
   private readonly bestPin: THREE.Group;
   private readonly openPads: THREE.InstancedMesh;
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
+  readonly monitor:CurbCamera;
+  trafficSpeedScale=1;
+  trafficDensityScale=1;
+  private trafficSeconds=0;
+  private monitorDt=0;
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
   private readonly parkedFleet = new PassengerFleet(MAX_CARS);
@@ -327,6 +333,7 @@ export class LoopScene {
       tail: inst(g.tail, tailMat, false),
     };
     this.neighborhood = neighborhoodSpaces(site, geo.g,this.lanes);
+    this.monitor=new CurbCamera(this.scene,host,site,this.neighborhood,person);
     this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
     this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
@@ -402,7 +409,7 @@ export class LoopScene {
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", (e) => (this.down = { x: e.clientX, y: e.clientY }));
     el.addEventListener("pointerup", (e) => {
-      if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 6) this.pick(e);
+      if (this.monitor.index<0 && this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 6) this.pick(e);
       this.down = null;
     });
 
@@ -1111,8 +1118,9 @@ export class LoopScene {
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
-    for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 1.1 * night;
-    this.streetField.strength.value=.925*night;
+    const streetlightOutput = 0.75;
+    for (const mat of this.nightGlow) mat.emissiveIntensity = streetlightOutput * (0.05 + 1.1 * night);
+    this.streetField.strength.value= streetlightOutput * .925 * night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }
@@ -1209,6 +1217,22 @@ export class LoopScene {
     const eye: Vec2 = [curb[0] - (dx / l) * 55, curb[1] - (dy / l) * 55];
     this.moveCamera(v3(eye, 38), v3(curb, 0), !this.reducedMotion);
     this.host.dataset.focus = seg;
+  }
+
+  selectMonitor(index:number){
+    const mount=this.monitor.mounts[index];
+    this.monitor.select(-1);
+    this.controls.enabled=true;
+    this.controls.minDistance=25;
+    if(mount){
+      this.controls.minDistance=1;
+      this.moveCamera(mount.eye,v3(mount.bay.at,.6),false);
+      this.camera.layers.disable(1);
+      this.camera.zoom=Math.max(1,mount.eye.distanceTo(v3(mount.bay.at))/65);
+      this.camera.updateProjectionMatrix();
+      this.controls.enabled=false;this.monitor.select(index);
+    }else this.resetCamera();
+    this.lastStreetMinute=-2;
   }
 
   private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
@@ -1322,6 +1346,7 @@ export class LoopScene {
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
+      if(space===this.monitor.bay)continue;
       let row=rows.get(space.street);
       if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
       if (spaceOpen(space,minute*60)) {
@@ -1444,7 +1469,8 @@ export class LoopScene {
   }
 
   private tick() {
-    const dt = Math.min(0.05, this.timer.getDelta());
+    this.monitorDt=Math.min(1,this.timer.getDelta());
+    const dt = Math.min(0.05, this.monitorDt);
     const t = this.timer.elapsedTime;
     this.updateAmbient(this.reducedMotion ? 0 : t);
     this.precip.update(dt, this.camera.position, this.reducedMotion);
@@ -1595,7 +1621,8 @@ export class LoopScene {
     const one = new THREE.Vector3(1, 1, 1);
     const pos = new THREE.Vector3();
     const color = new THREE.Color();
-    const cars = this.showTraffic ? trafficAt(this.lanes, t, level, MAX_THROUGH) : [];
+    this.trafficSeconds+=Math.max(0,t-this.lastAmbient)*this.trafficSpeedScale;
+    const cars = this.showTraffic ? trafficAt(this.lanes, this.trafficSeconds, level*this.trafficDensityScale, MAX_THROUGH) : [];
     const [body] = this.through;
     const [red, blue] = this.lightBars;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -1646,6 +1673,7 @@ export class LoopScene {
     this.balls.count = game.balls.length;
     this.balls.instanceMatrix.needsUpdate = true;
     const dt = Math.min(0.1, Math.max(0, t - this.lastAmbient));
+    this.monitor.frame(this.monitorDt,this.camera,cars,folk);
     this.lastAmbient = t;
     this.crowd?.update(folk, this.camera, dt, this.reducedMotion);
     const detailed = this.crowd?.detailed;
@@ -1824,6 +1852,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.monitor.dispose();
     this.streetField.dispose();
     this.precip.dispose();
     this.crowd?.dispose();

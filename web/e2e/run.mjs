@@ -261,6 +261,7 @@ async function main() {
       // SIM-08 is a Wednesday; Loop North's outside curb is swept Thursday morning (Tuesday's Wednesday sweep would fall on Veterans Day).
       await open(page, "?scenario=sim08-street-cleaning");
       await page.getByLabel("Scenario time").fill("59400");
+      await page.getByText("Parking reminder",{exact:true}).click();
       await page.getByTestId("parked-side").selectOption("B-out");
       await page.getByRole("button", { name: "Yes, I parked here" }).click();
       const moveBy = await page.getByTestId("move-by").innerText();
@@ -270,6 +271,7 @@ async function main() {
       expectTrue(/Tomorrow: street cleaning 9:30 AM/.test(inbox), `no evening-before sweep reminder: "${inbox}"`);
       await page.reload();
       await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
+      await page.getByText("Parking reminder",{exact:true}).click();
       await page.getByTestId("move-by").waitFor({ timeout: 15000 });
       await page.getByRole("button", { name: "I'm leaving now" }).click();
       await page.getByText("Did you just park?").waitFor();
@@ -341,6 +343,7 @@ async function main() {
 
     await journey("Reduced motion: watch my arrival still resolves", ["VIS-04", "VIS-07", "AT-04", "NFR-03"], { reducedMotion: true }, async (page) => {
       await open(page);
+      await page.getByText("Follow an arrival",{exact:true}).click();
       await page.getByRole("button", { name: /Watch my arrival/ }).click();
       // Reduced motion watches at 10x: about 150 scenario seconds (15 s) to park; leave headroom for slow CI.
       await page.getByTestId("watch-status").getByText(/Parked on|Gave up/).waitFor({ timeout: 45000 });
@@ -352,6 +355,7 @@ async function main() {
       expectTrue((await page.getByTestId("fallback").getAttribute("class")).includes("urgent"), "fallback not raised");
       await page.getByText("Set exact arrival", {exact:true}).click();
       await page.getByLabel("Minutes from now").fill("60");
+      await page.getByText("Arrival alerts",{exact:true}).click();
       await page.getByRole("button", { name: /Alert me/ }).click();
       await page.getByLabel("Scenario time").fill("72600");
       await page.getByTestId("alert-inbox").locator("li").first().waitFor({ timeout: 5000 });
@@ -381,18 +385,16 @@ async function main() {
       await chat.getByRole("button",{name:"What’s my backup?"}).click();
       await chat.locator(".cora-line.cora").first().waitFor();
       await chat.getByLabel("Close arrival guide").click();
-      const lab=page.locator("#two-drivers");
-      await lab.getByText("Head to Loop North",{exact:true}).click();
-      const link=await lab.locator("a").getAttribute("href");
-      const viewer=await page.context().browser().newPage();
-      try {
-        await viewer.goto(link);
-        const second=viewer.locator("#two-drivers article").nth(1);
-        await second.getByText(/Loop East/).waitFor();
-        await lab.getByText("Park on Loop East instead",{exact:true}).click();
-        await second.getByText(/Loop North/).waitFor();
-      } finally {await viewer.close();}
-      return "Cora answered; independent viewer updated after both driver decisions";
+      expectTrue(await page.locator("#two-drivers").count()===0,"QA controls exposed in the resident app");
+      const room=await (await page.request.post(BASE+"api/driver-rooms")).json();
+      const url=BASE+"api/driver-rooms/"+room.id;
+      for(const [revision,action] of ["heading","elsewhere"].entries()){
+        const write=await page.request.patch(url,{headers:{Authorization:"Bearer "+room.key},data:{revision,action}});
+        expectTrue(write.ok(),"decision was not saved");
+        const shared=await (await page.request.get(url)).json();
+        expectTrue(shared.action===action && shared.revision===revision+1,"driver decision did not propagate");
+      }
+      return "Cora answered and the coordination service propagated both decisions";
     });
     await journey("Every scenario loads with a synthetic label", ["FR-01", "NFR-01"], { viewports: ["desktop"] }, async (page) => {
       await open(page);
