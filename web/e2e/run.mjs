@@ -174,7 +174,7 @@ async function main() {
       expectTrue(after - before >= 3 && pace >= 0.5 && pace <= 3, `clock moved ${after - before} s in ${wall.toFixed(1)} s; expected real time`);
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
       expectTrue(cars > 20, `only ${cars} cars drawn`);
-      await page.getByRole("button", { name: /Pause/ }).click();
+      await page.getByRole("region", {name:"Scenario playback"}).getByRole("button", { name: /Pause/ }).click();
       const lit = Number(await page.getByTestId("scene-3d").getAttribute("data-open-spaces"));
       expectTrue(lit > 0, "no open curb spaces lit up");
       return `+${after - before} s in ${wall.toFixed(1)} s (real time), ${cars} cars, ${lit} open spaces lit`;
@@ -308,7 +308,7 @@ async function main() {
       await page.waitForTimeout(1500);
       // A slow runner may not have drawn a frame yet; the clock must still move once frames come.
       await page.waitForFunction((b) => document.querySelector("[data-testid=scenario-clock]")?.innerText !== b, before, { timeout: 10000, polling: 100 }).catch(() => {});
-      await page.getByRole("button", { name: /Pause/ }).click();
+      await page.getByRole("region", {name:"Scenario playback"}).getByRole("button", { name: /Pause/ }).click();
       const after = await page.getByTestId("scenario-clock").innerText();
       expectTrue(before !== after, "clock did not advance");
       expectTrue(after.includes("scenario clock, not live"), "clock not labelled");

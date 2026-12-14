@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Street = {space:{street:string};open:number};
 export function CurbTicker({streets,at,onSelect}:{streets:Street[];at:string;onSelect:(street:string)=>void}){
@@ -23,6 +23,25 @@ const briefs=[
   ["Markets","S&P 500 daily closing level.","Federal Reserve Bank of St. Louis","https://fred.stlouisfed.org/series/SP500"],
   ["Digital assets","Bitcoin traded at $47,734.61.","Coinbase Exchange · Dec 13, 2026, 9:48 PM ET","https://exchange.coinbase.com/trade/BTC-USD"],
 ];
-export function CommunityBrief(){return <section className="card community-brief" id="community"><h2>Neighborhood bulletin</h2>
-  <div>{briefs.map(([topic,title,source,href])=><a key={topic} href={href} target="_blank" rel="noreferrer"><small>{topic}</small><strong>{title}</strong><span>{source} ↗</span></a>)}</div>
+export function CommunityBrief(){
+  const panel=useRef<HTMLElement>(null);
+  const [readings,setReadings]=useState<Record<string,{title:string;source:string}>>({});
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function refresh(){
+      try{
+        const r=await fetch("/api/community-readings",{signal:controller.signal});
+        if(r.ok && r.headers.get("content-type")?.includes("application/json"))setReadings(await r.json());
+      }catch{ /* Dated local entries remain available offline. */ }
+    }
+    let timer:ReturnType<typeof setInterval>;
+    const observer=new IntersectionObserver(entries=>{
+      if(!entries.some(e=>e.isIntersecting))return;
+      void refresh();timer=setInterval(()=>void refresh(),15*60*1000);observer.disconnect();
+    });
+    if(panel.current)observer.observe(panel.current);
+    return ()=>{observer.disconnect();clearInterval(timer);controller.abort();};
+  },[]);
+  return <section ref={panel} className="card community-brief" id="community"><h2>Neighborhood bulletin</h2>
+  <div>{briefs.map(([topic,title,source,href])=><a key={topic} href={href} target="_blank" rel="noreferrer"><small>{topic}</small><strong>{readings[topic!]?.title??title}</strong><span>{readings[topic!]?.source??source} ↗</span></a>)}</div>
 </section>;}

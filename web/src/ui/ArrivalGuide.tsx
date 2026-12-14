@@ -33,12 +33,19 @@ export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose}:{plan:
   const [expression,setExpression]=useState<Expression>("welcome");
   const [question,setQuestion]=useState(""),[reply,setReply]=useState("");
   useEffect(()=>{if(open){dialog.current?.showModal();}else {dialog.current?.close();setReply("");setExpression("welcome");}return ()=>clearTimeout(timer.current);},[open]);
-  useEffect(()=>{if(notices.length)setExpression("discovery");},[notices]);
+  useEffect(()=>{
+    if(notices[0]){
+      clearTimeout(timer.current);
+      setReply(notices[0]);
+      setExpression("discovery");
+    }
+  },[notices]);
   function ask(q:string){
     if(!q.trim())return;
     clearTimeout(timer.current);setQuestion("");setExpression("thinking");setReply("Checking your trip…");
     const result=answer(q,plan,streets,at);
-    timer.current=setTimeout(()=>{setExpression("pointing");setReply(result);},650);
+    const found=streets.some(({space,open})=>open>0 && q.toLowerCase().includes(space.street.toLowerCase()));
+    timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply(result);},650);
   }
   return <dialog className="guide-dialog" ref={dialog} onClose={onClose} aria-labelledby="guide-title">
     <header><span>CO-OP CITY PARKING</span><button autoFocus onClick={onClose} aria-label="Close arrival guide">×</button></header>
