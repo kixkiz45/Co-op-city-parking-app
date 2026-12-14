@@ -21,7 +21,7 @@ interface Props {
   moment?: Moment;
 }
 
-function RuleChips({ rules, moment }: { rules: readonly CurbRule[]; moment?: Moment }) {
+export function RuleChips({ rules, moment }: { rules: readonly CurbRule[]; moment?: Moment }) {
   if (!rules.length) return <span className="muted small">No signs on record</span>;
   const on = new Set(moment ? blockingNow(rules, moment) : []);
   const sweep = moment ? nextSweepIn(rules, moment) : null;
