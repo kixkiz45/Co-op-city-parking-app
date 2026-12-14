@@ -823,10 +823,10 @@ export class LoopScene {
     const night = 1 - d.day;
     const isDay = d.day > 0.25;
     // Sun by day, a cool moon by night, so the scene keeps shape and shadows after dark.
-    const dir = isDay ? d.dir : new THREE.Vector3(-0.35, 0.8, 0.45).normalize();
-    this.sun.position.copy(dir.multiplyScalar(400));
+    const dir = isDay ? d.dir : d.moonDir;
+    this.sun.position.copy(dir).multiplyScalar(400);
     this.sun.color.set(isDay ? new THREE.Color(0xfff1dc).lerp(new THREE.Color(0xffa060), d.golden) : new THREE.Color(0x9fb6ff));
-    this.sun.intensity = isDay ? 0.6 + 2.6 * d.day : 0.55;
+    this.sun.intensity = isDay ? 0.6 + 2.6 * d.day : 0.55 * Math.max(0, d.moonDir.y);
     this.hemi.color.set(0xdfeeff).lerp(new THREE.Color(0x4a5a8a), night * 0.8);
     this.hemi.groundColor.set(0x4a5a3a).lerp(new THREE.Color(0x1a1f28), night);
     this.hemi.intensity = 0.35 + 0.9 * d.day;

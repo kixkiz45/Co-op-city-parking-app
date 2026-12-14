@@ -14,6 +14,7 @@ export interface Daylight {
   elev: number;
   /** Direction toward the sun in scene space (x east, y up, z south). */
   dir: THREE.Vector3;
+  moonDir: THREE.Vector3;
   /** 0 at night, 1 in full day. */
   day: number;
   /** 0 outside dusk/dawn, peaks near sunrise and sunset. */
@@ -36,7 +37,10 @@ export function daylight(secondsOfDay: number): Daylight {
   const dir = new THREE.Vector3(Math.cos(az) * flat, Math.sin(elev), Math.sin(az) * flat).normalize();
   const day = smooth(-0.1, 0.16, elev);
   const golden = smooth(-0.14, 0.0, elev) * (1 - smooth(0.05, 0.3, elev));
-  return { elev, dir, day, golden };
+  // A synthetic evening moon rises in the east and crosses south around midnight.
+  const lunarAngle = (h - 18) * Math.PI / 12;
+  const moonDir = new THREE.Vector3(Math.cos(lunarAngle), 0.8 * Math.sin(lunarAngle), 0.6 * Math.sin(lunarAngle));
+  return { elev, dir, moonDir, day, golden };
 }
 
 const C = (hex: number) => new THREE.Color(hex);
@@ -60,6 +64,7 @@ export class SkyDome {
   private readonly geo: THREE.SphereGeometry;
   readonly environment: THREE.Texture;
   private readonly sunDisc: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+  private readonly moon: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   private readonly clouds: THREE.MeshBasicMaterial;
   private readonly stars: THREE.Points;
 
@@ -77,6 +82,18 @@ export class SkyDome {
     this.sunDisc = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.00465, 24, 12),
       new THREE.MeshBasicMaterial({color: 0xfff2cc, fog: false, toneMapped: false}));
     this.group.add(this.sunDisc);
+    const lunarSurface = new THREE.SphereGeometry(radius * 0.006, 48, 32);
+    const normals = lunarSurface.getAttribute("normal");
+    const shades = [];
+    for (let i = 0; i < normals.count; i++) {
+      const x = normals.getX(i), y = normals.getY(i), z = normals.getZ(i);
+      const maria = Math.sin(9*x + 2*y) * Math.cos(7*y - 4*z) + 0.4*Math.sin(17*z + 5*x);
+      const shade = 0.81 + 0.13*maria;
+      shades.push(shade, shade * 0.97, shade * 0.91);
+    }
+    lunarSurface.setAttribute("color", new THREE.Float32BufferAttribute(shades, 3));
+    this.moon = new THREE.Mesh(lunarSurface, new THREE.MeshBasicMaterial({vertexColors:true, fog:false, toneMapped:false}));
+    this.group.add(this.moon);
     this.clouds = new THREE.MeshBasicMaterial({
       map: sky, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false, toneMapped: false,
     });
@@ -98,6 +115,8 @@ export class SkyDome {
   }
 
   set(d: Daylight) {
+    this.moon.visible = d.moonDir.y > 0;
+    this.moon.position.copy(d.moonDir).multiplyScalar(this.geo.parameters.radius * 0.93);
     this.sunDisc.visible = d.elev > 0;
     this.sunDisc.position.copy(d.dir).multiplyScalar(this.geo.parameters.radius * 0.96);
     this.sunDisc.material.color.set(0xfff7e1).lerp(new THREE.Color(0xffa35b), d.golden);
