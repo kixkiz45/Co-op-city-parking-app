@@ -112,7 +112,7 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
         }}>School buses · 2:26 PM</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => {
           scene.current?.flyTo("D-in");
-        }}>Parking beside P.S. 160</button>
+        }}>School-facing angled row</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.flyTo("C-out")}>
           Back-in angle parking
         </button>

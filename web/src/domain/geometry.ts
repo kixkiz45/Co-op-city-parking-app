@@ -49,9 +49,9 @@ export class LoopGeometry {
     const s = this.segment(seg);
     return s.from_s + ((slot + 0.5) * (s.to_s - s.from_s)) / s.capacity;
   }
-  /** Posted "back-in angle parking only" (NYC DOT signs): cars sit at 45 degrees, nose to the street. */
+  /** D-in is the resident-described school-facing layout. Other angled rows come from posted signs. */
   parksAngled(seg: SegmentId): boolean {
-    return !!this.segment(seg).curb_rules?.rules.some((r) => r.kind === "angle_back_in");
+    return seg === "D-in" || !!this.segment(seg).curb_rules?.rules.some((r) => r.kind === "angle_back_in");
   }
   slotPoint(seg: SegmentId, slot: number): Vec2 {
     const s = this.segment(seg);

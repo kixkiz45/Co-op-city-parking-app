@@ -353,6 +353,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <ul>{cleaningRecords[cleaningStreet].map((r,i) => <li key={i}>{r.from} to {r.to}, {r.side} side · {r.days.join(", ")} {clock12(r.start)}–{clock12(r.end)}</li>)}</ul>
           </details>
           <details><summary>Parking and cleaning near P.S. 160</summary>
+            <p>The simulated inside row uses the school-facing angled layout described by a resident.</p>
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>

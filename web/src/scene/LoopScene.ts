@@ -627,7 +627,12 @@ export class LoopScene {
         const ss = s.from_s + (k * (s.to_s - s.from_s)) / s.capacity;
         const m = new THREE.Mesh(tickGeo, paint);
         m.position.copy(v3(this.geo.pointAt(s.road_id, ss, this.geo.sideOffset(seg)), 0.25));
-        m.rotation.y = this.geo.heading(s.road_id);
+        if (this.geo.parksAngled(seg)) {
+          const offset = this.geo.sideOffset(seg);
+          m.position.copy(v3(this.geo.pointAt(s.road_id, ss, offset - Math.sign(offset) * 1.1), 0.26));
+          m.rotation.y = this.geo.parkedHeading(seg) + Math.PI / 2;
+          m.scale.z = 2;
+        } else m.rotation.y = this.geo.heading(s.road_id);
         this.scene.add(m);
       }
     }
