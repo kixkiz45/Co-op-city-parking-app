@@ -29,6 +29,7 @@ it("keeps the four calibrated roof cameras framed on distinct residential bays",
   for(const m of mounts){
     expect(streetCoverage(site,m.bay.street)(...m.bay.at)).toBe(true);
     const pitch=Math.atan2(m.eye.y-m.aim.y,Math.hypot(m.eye.x-m.aim.x,m.eye.z-m.aim.z))*180/Math.PI;
-    expect(pitch).toBeGreaterThan(20);expect(pitch).toBeLessThan(60);
+    expect(m.eye.y).toBeGreaterThan(60);
+    expect(pitch).toBeGreaterThan(15);expect(pitch).toBeLessThan(40);
   }
 });

@@ -184,11 +184,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
 
   return (
     <figure className="scene3d" aria-label="3D view of the loop">
-      <figcaption>
-        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
-      </figcaption>
-      {ready && scene.current && <CameraDesk scene={scene.current} onActive={setMonitorActive}/>}
-      <div className={`scene-wrap${onPickPoint ? " picking" : ""}`}>
+      <div className={`scene-wrap${monitorActive ? " monitoring" : ""}${onPickPoint ? " picking" : ""}`}>
         {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
         {hud && !monitorActive ? (
@@ -208,6 +204,10 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
           ))}
         </div>
       </div>
+      <figcaption>
+        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
+      </figcaption>
+      {ready && scene.current && <CameraDesk scene={scene.current} onActive={setMonitorActive}/>}
       {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
       <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. Canopy: NYC Parks and The Nature Conservancy. People: Microsoft Rocketbox (MIT).</p>
     </figure>

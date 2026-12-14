@@ -5,7 +5,7 @@ const ClipDetector=lazy(()=>import("./ClipDetector"));
 type RoadCount={vol:string;yr:string;m:string;d:string;hh:string;mm:string};
 const archive:RoadCount={vol:"68",yr:"2014",m:"9",d:"5",hh:"10",mm:"15"};
 export function CameraDesk({scene,onActive}:{scene:LoopScene;onActive:(active:boolean)=>void}){
-  const requested=new URLSearchParams(location.search).get("camera");
+  const requested=new URLSearchParams(location.search).get("camera")?.replace("hunter-roof","hunter-tower");
   const initial=scene.monitor.mounts.findIndex(m=>m.label.toLowerCase().replaceAll(" ","-")===requested);
   const [index,setIndex]=useState(initial),[open,setOpen]=useState(initial>=0),[clip,setClip]=useState(false);
   const [time,setTime]=useState(0),[paused,setPaused]=useState(false);
@@ -15,7 +15,7 @@ export function CameraDesk({scene,onActive}:{scene:LoopScene;onActive:(active:bo
   useEffect(()=>{
     if(initial<0)return;
     scene.selectMonitor(initial);onActive(true);
-    requestAnimationFrame(()=>document.getElementById("curb-cameras")?.scrollIntoView({block:"start"}));
+    requestAnimationFrame(()=>document.querySelector(".scene-wrap")?.scrollIntoView({block:"start"}));
   },[scene,initial,onActive]);
   useEffect(()=>{
     if(!open)return;

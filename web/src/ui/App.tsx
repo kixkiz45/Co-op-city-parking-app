@@ -288,25 +288,6 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
-      <div className="workspace-heading">
-        <CurbTicker streets={nearby} at={clockTime(start,targetT)} onSelect={street=>{setSelectedStreet(street);setAllStreets(true);}}/>
-        <nav className="trip-links" aria-label="Parking sections">
-          <a href="#trip-map">Map</a><a href="#street-parking">Street parking</a>
-          <a href="#curb-signs">Curb signs</a><a href="#community">Community</a>
-        </nav>
-      </div>
-      <section className="trip-first" aria-label="Trip settings">
-        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
-        <WhereAreYou
-          origin={origin}
-          landmarks={places}
-          anchor={data.site.anchor}
-          picking={picking}
-          onPicking={startPicking}
-          onChange={setOrigin}
-          bestDriveS={plan.best?.driveS ?? null}
-        />
-      </section>
       <aside className="curb-sidebar" aria-label="Curb details">
         <div className="curb-tools-card">
         <div className="curb-summary">
@@ -335,20 +316,6 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
       </aside>
       <div className="col-map stage" id="trip-map">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
-        <div className="stage-bar">
-        <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
-          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab mode-${m}`} onClick={() => setMode(m)}>
-              {MODE_LABEL[m]}
-            </button>
-          ))}
-        </div>
-        <div className="view-toggle">
-          <label className="inline">
-            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
-          </label>
-        </div>
-        </div>
         {dayNotice(moment) ? (
           <p className="notice small day-notice" data-testid="day-notice" role="status">
             {dayNotice(moment)}
@@ -397,6 +364,20 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             }}
           />
         ) : null}
+        <div className="stage-bar">
+        <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
+          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab mode-${m}`} onClick={() => setMode(m)}>
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+        <div className="view-toggle">
+          <label className="inline">
+            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
+          </label>
+        </div>
+        </div>
         <div className="map-actions" id="after-parking">
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic · Section 5 street parking</summary>
@@ -419,6 +400,25 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
+      <div className="workspace-heading">
+        <CurbTicker streets={nearby} at={clockTime(start,targetT)} onSelect={street=>{setSelectedStreet(street);setAllStreets(true);}}/>
+        <nav className="trip-links" aria-label="Parking sections">
+          <a href="#trip-map">Map</a><a href="#street-parking">Street parking</a>
+          <a href="#curb-signs">Curb signs</a><a href="#community">Community</a>
+        </nav>
+      </div>
+      <section className="trip-first" aria-label="Trip settings">
+        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
+        <WhereAreYou
+          origin={origin}
+          landmarks={places}
+          anchor={data.site.anchor}
+          picking={picking}
+          onPicking={startPicking}
+          onChange={setOrigin}
+          bestDriveS={plan.best?.driveS ?? null}
+        />
+      </section>
       <div className="col-plan">
         <div className="forecast-stack">
           <PlanResult plan={plan} startUtc={start} onShow={showOnMap} />

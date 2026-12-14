@@ -1,6 +1,6 @@
 import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
-import { CurbCamera } from "./curbCamera";
+import { CurbCamera, curbFieldOfView } from "./curbCamera";
 import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
 import { PassengerFleet, passengerLength } from "./passengerFleet";
@@ -1372,7 +1372,7 @@ export class LoopScene {
       transform.updateMatrix();
       this.neighborhoodCars.place(space.seed,transform.matrix);
       const bay=this.monitor.bay;
-      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<220)this.monitor.parked.push(space);
+      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<440)this.monitor.parked.push(space);
     }
     this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
@@ -1412,7 +1412,7 @@ export class LoopScene {
     this.camera.aspect = w / h;
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
     const mount=this.monitor.mounts[this.monitor.index];
-    this.camera.fov = mount ? (w/h<.9?73:57) : (w/h<.9?55:38);
+    this.camera.fov = mount ? curbFieldOfView(mount,this.camera.aspect) : (w/h<.9?55:38);
     this.camera.updateProjectionMatrix();
   }
 

@@ -12,11 +12,17 @@ type Mount = {label:string; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.
 // Survey-frame metres. Each lens sits just outside a street-facing parapet,
 // 2.5 m above its mapped roof. The view is across the road and level in roll.
 const placements=[
-  {label:"Parkway tower 1",roof:[-101.62,71.4,124.0],space:522654},
-  {label:"Parkway tower 2",roof:[127.89,72.5,-215.22],space:2222961},
-  {label:"Hunter roof 1",roof:[-99.78,13.5,453.49],space:1437369},
-  {label:"Hunter roof 2",roof:[-122.21,11.5,393.79],space:1871379},
+  {label:"Parkway tower 1",roof:[17.61,89.6,136.75],space:598676},
+  {label:"Parkway tower 2",roof:[66.42,66.6,-216.25],space:2586514},
+  {label:"Hunter tower 1",roof:[49.7,66.4,379.97],space:1375317},
+  {label:"Hunter tower 2",roof:[-120.22,71.4,164.5],space:3285408},
 ] as const;
+
+// Keep roughly one residential block in frame regardless of rooftop setback.
+export function curbFieldOfView(mount:Mount,aspect:number){
+  const halfBlockWidth=80;
+  return THREE.MathUtils.radToDeg(2*Math.atan(halfBlockWidth/(aspect*mount.eye.distanceTo(mount.aim))));
+}
 
 export function cameraMounts(spaces:NeighborhoodSpace[]):Mount[] {
   return placements.flatMap(({label,roof,space})=>{
@@ -89,7 +95,7 @@ export class CurbCamera {
     for(const m of this.mounts)this.staged.add(m.bay);
     // An object behind a facade cannot be observed by this camera.
     this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
-      if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<310))return [];
+      if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<500))return [];
       return building.footprint.map(([x,y],i)=>{
         const end=building.footprint[(i+1)%building.footprint.length]!;
         return {x,y,dx:end[0]-x,dy:end[1]-y,roof:building.height_m};
@@ -128,16 +134,16 @@ export class CurbCamera {
       return t>0 && t<1 && u>=0 && u<=1 && eye.y+(1.6-eye.y)*t<edge.roof;
     });
   }
-  private calibrate(aspect:number,fov:number){
+  private calibrate(aspect:number){
     this.coverage.clear();this.coverageAspect=aspect;
     this.mounts.forEach((m,i)=>{
-      const sensor=new THREE.PerspectiveCamera(fov,aspect,1,4000);
+      const sensor=new THREE.PerspectiveCamera(curbFieldOfView(m,aspect),aspect,1,4000);
       sensor.position.copy(m.eye);sensor.lookAt(m.aim);sensor.updateMatrixWorld();
       for(const bay of this.spaces){
         const [x,y]=bay.at;
         if(bay.street!==m.bay.street||!this.masks[i]!(x,y)||this.blocked(i,x,y))continue;
         const p=new THREE.Vector3(x,1.6,-y).project(sensor);
-        if(Math.abs(p.x)>.98||Math.abs(p.y)>.98||Math.abs(p.z)>1||m.eye.distanceTo(new THREE.Vector3(x,1.6,-y))>230)continue;
+        if(Math.abs(p.x)>.98||Math.abs(p.y)>.98||Math.abs(p.z)>1||m.eye.distanceTo(new THREE.Vector3(x,1.6,-y))>440)continue;
         const sources=this.coverage.get(bay)??[];sources.push(i);this.coverage.set(bay,sources);
       }
     });
@@ -146,7 +152,7 @@ export class CurbCamera {
   frame(dt:number,camera:THREE.PerspectiveCamera,cars:Track[],people:Track[]){
     const bay=this.bay;if(!bay)return;
     if(!this.paused)this.elapsed+=dt;
-    if(this.coverageAspect!==camera.aspect)this.calibrate(camera.aspect,camera.fov);
+    if(this.coverageAspect!==camera.aspect)this.calibrate(camera.aspect);
     const phase=this.phaseAt(this.index),second=Math.floor(this.elapsed);
     if(second!==this.lastSample){
       this.lastSample=second;
@@ -181,7 +187,7 @@ export class CurbCamera {
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
     const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
-      if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>220)return;
+      if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
       if(this.blocked(this.index,px,py))return;
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
       for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
