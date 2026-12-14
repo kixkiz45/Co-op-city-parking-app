@@ -4,6 +4,7 @@ import type { NeighborhoodSpace } from "../domain/neighborhood";
 import { streetCoverage } from "../domain/cameraCoverage";
 import { CameraNetwork, type BayChange } from "../domain/cameraNetwork";
 import { spaceOpen } from "../domain/neighborhood";
+import {along,offsetLine,polyline} from "../domain/traffic";
 import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
@@ -25,12 +26,47 @@ export function cameraMounts(spaces:NeighborhoodSpace[]):Mount[] {
   });
 }
 
+/** Connect each bay to the adjoining travel lane, following bends at either end. */
+function curbManeuver(site:SiteFixture,bay:NeighborhoodSpace){
+  let nearest=Infinity,center=new THREE.Vector2(),tangent=new THREE.Vector2(1,0);
+  let road=site.roads.find(r=>r.name===bay.street)!;
+  for(const candidate of site.roads.filter(r=>r.name===bay.street)){
+    for(let i=1;i<candidate.line.length;i++){
+      const [ax,ay]=candidate.line[i-1]!,[bx,by]=candidate.line[i]!,dx=bx-ax,dy=by-ay;
+      const length=Math.hypot(dx,dy);if(!length)continue;
+      const t=THREE.MathUtils.clamp(((bay.at[0]-ax)*dx+(bay.at[1]-ay)*dy)/(length*length),0,1);
+      const x=ax+t*dx,y=ay+t*dy,d=Math.hypot(x-bay.at[0],y-bay.at[1]);
+      if(d<nearest){nearest=d;center.set(x,y);tangent.set(dx/length,dy/length);road=candidate;}
+    }
+  }
+  const reverse=!road.oneway && (bay.at[0]-center.x)*tangent.y-(bay.at[1]-center.y)*tangent.x<0;
+  const pts=offsetLine(reverse?[...road.line].reverse():road.line,road.width_m/4);
+  const path={pts,...polyline(pts)};
+  let origin=0;nearest=Infinity;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1]!,b=pts[i]!,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+    if(!len)continue;
+    const t=THREE.MathUtils.clamp(((bay.at[0]-a[0])*dx+(bay.at[1]-a[1])*dy)/(len*len),0,1);
+    const d=Math.hypot(a[0]+t*dx-bay.at[0],a[1]+t*dy-bay.at[1]);
+    if(d<nearest){nearest=d;origin=path.cum[i-1]!+t*len;}
+  }
+  return (phase:number)=>{
+    if(phase>=14&&phase<19)return null;
+    const travel=phase<7||phase>=26?0:phase<14?(phase-7)**1.7:-((26-phase)**1.7);
+    const lane=along(path,THREE.MathUtils.clamp(origin+travel,0,path.len));
+    const blend=THREE.MathUtils.smoothstep(Math.abs(travel),0,7);
+    const turn=Math.atan2(Math.sin(lane.heading-bay.heading),Math.cos(lane.heading-bay.heading));
+    return {x:THREE.MathUtils.lerp(bay.at[0],lane.x,blend),y:THREE.MathUtils.lerp(bay.at[1],lane.y,blend),heading:bay.heading+blend*turn};
+  };
+}
+
 export class CurbCamera {
   readonly mounts:Mount[];
   index=-1;
   elapsed=0;
   paused=false;
   private overlay=document.createElement("canvas");
+  private readonly maneuvers:ReturnType<typeof curbManeuver>[];
   readonly network=new CameraNetwork();
   readonly staged=new Set<NeighborhoodSpace>();
   onChange?: (change:BayChange)=>void;
@@ -48,6 +84,7 @@ export class CurbCamera {
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
     this.mounts=cameraMounts(spaces);
+    this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
     this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
     for(const m of this.mounts)this.staged.add(m.bay);
     // An object behind a facade cannot be observed by this camera.
@@ -123,20 +160,18 @@ export class CurbCamera {
       }
     }
     this.fleet.reset();
-    let x=0,y=0;
+    let x=Infinity,y=Infinity,heading=bay.heading;
     this.mounts.forEach((m,i)=>{
       const phase=this.phaseAt(i);
       const space=m.bay,dx=Math.cos(space.heading),dy=Math.sin(space.heading);
-      const displacement=phase<7?0:phase<14?(phase-7)**1.7:phase<19?Infinity:phase<26?-((26-phase)**1.7):0;
-      const side=Number.isFinite(displacement)?Math.min(3,Math.abs(displacement)*.4):0;
-      const px=space.at[0]+displacement*dx-side*dy,py=space.at[1]+displacement*dy+side*dx;
-      if(Number.isFinite(displacement)){
-        const pose=new THREE.Object3D();pose.position.set(px,.22,-py);pose.rotation.y=space.heading;pose.updateMatrix();
-        this.fleet.place(space.seed+Math.floor((this.elapsed+13)/32),pose.matrix);
+      const car=this.maneuvers[i]!(phase);
+      if(car){
+        const pose=new THREE.Object3D();pose.position.set(car.x,.22,-car.y);pose.rotation.y=car.heading;pose.updateMatrix();
+        this.fleet.place(space.seed+Math.floor((this.elapsed+(i-this.anchor+4)%4*7+13)/32),pose.matrix);
       }
       const person=this.people[i]!;person.visible=phase<6;
       person.position.set(space.at[0]+dy*(7-phase),.23,-space.at[1]+dx*(7-phase));
-      if(i===this.index){x=px;y=py;}
+      if(i===this.index&&car){x=car.x;y=car.y;heading=car.heading;}
     });
     this.fleet.finish();
     if(this.elapsed-this.lastDraw<.12&&!this.paused)return;
@@ -163,7 +198,7 @@ export class CurbCamera {
     for(const s of this.parked)if(s.street===bay.street)mark(s.at[0],s.at[1],s.heading,"");
     for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"V"+c.key);
     for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"P"+p.key,true);
-    mark(x,y,bay.heading,phase<7||phase>=26?"PARKED":"MOVING");
+    if(Number.isFinite(x)&&inside(x,y))mark(x,y,heading,phase<7||phase>=26?"PARKED":"MOVING");
     const person=this.people[this.index]!;
     if(person.visible)mark(person.position.x,-person.position.z,0,"WALKING",true);
   }
