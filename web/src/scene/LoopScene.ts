@@ -4,6 +4,7 @@
  */
 import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
 import { homeGeometry, isOutskirtsHome } from "./homes";
+import { crossing, railHeight, riverSurface, addWaterfront, addRailBridge } from "./riverBridge";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -115,6 +116,11 @@ export class LoopScene {
   private readonly parkedFleet = { pickup: fleetMesh("pickup", MAX_CARS), van: fleetMesh("van", MAX_CARS) };
   private readonly trafficFleet = { bus: fleetMesh("bus", MAX_THROUGH), boxTruck: fleetMesh("boxTruck", MAX_THROUGH) };
   private readonly neighborhood: NeighborhoodSpace[];
+  private waterfront: Vec2[] = [];
+  private readonly water = riverSurface();
+  private readonly visibleOuterSpaces: NeighborhoodSpace[] = [];
+  private readonly outerPads: THREE.InstancedMesh;
+  private readonly outerLabels = new Map<string,THREE.Sprite>();
   private readonly neighborhoodCars: THREE.InstancedMesh[];
   private lastStreetMinute = -2;
   private readonly through: THREE.InstancedMesh[] = [];
@@ -281,6 +287,9 @@ export class LoopScene {
       tail: inst(g.tail, tailMat, false),
     };
     this.neighborhood = neighborhoodSpaces(site, geo.g);
+    this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
+    this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
     this.neighborhoodCars = Object.values(this.carParts).map(part => {
       const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.neighborhood.length);
       mesh.castShadow = part.castShadow;
@@ -436,7 +445,7 @@ export class LoopScene {
 
   /** The Hutchinson River and the Northeast Corridor, from OpenStreetMap, with a train on a synthetic timetable. */
   private buildRiverAndRail() {
-    const water = new THREE.MeshStandardMaterial({ color: 0x2f6688, roughness: 0.12, metalness: 0.35 });
+    const water = this.water;
     const bank = new THREE.MeshStandardMaterial({ color: 0x8f8a6a, roughness: 1 });
     // The river is a terrain layer. At grazing angles depth precision cannot
     // reliably separate it from the ground, even a few centimetres above it.
@@ -453,12 +462,22 @@ export class LoopScene {
       m.receiveShadow = true;
       this.scene.add(m);
     }
+    this.waterfront=addWaterfront(this.scene,this.site,water);
+    addRailBridge(this.scene,this.site);
+    const railLabel=labelSprite("Rail bridge · Hutchinson River","#fff","rgba(34,47,64,.92)",9);
+    railLabel.position.copy(v3(crossing,18));
+    this.scene.add(railLabel);
     const ballast = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(41, "#6d655c", 0.12, 128, 2), 0.3), roughness: 1 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.35, metalness: 0.8 });
     this.railTracks = tracks(this.site);
     for (const t of this.railTracks) {
-      this.scene.add(new THREE.Mesh(ribbon(t.pts, 4.2, 0.22), ballast));
-      for (const d of [-0.72, 0.72]) this.scene.add(new THREE.Mesh(ribbon(offsetLine(t.pts, d), 0.12, 0.42), steel));
+      for (const off of [0,-0.72,0.72]) {
+        const rail=off!==0;
+        const geometry=ribbon(rail?offsetLine(t.pts,off):t.pts,rail?.12:4.2,rail?.42:.22);
+        const pos=geometry.getAttribute("position");
+        for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+railHeight(t.pts[Math.floor(i/2)]![0]));
+        this.scene.add(new THREE.Mesh(geometry,rail?steel:ballast));
+      }
     }
     // A plain silver commuter-style train: body, a dark window band and a yellow-nosed lead car.
     const body = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.35, metalness: 0.6 });
@@ -475,6 +494,11 @@ export class LoopScene {
       const line = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN_M - 0.4, 0.25, 3.14), stripe);
       line.position.y = 2.2;
       car.add(shell, windows, line);
+      const frames = new THREE.MeshStandardMaterial({color:0xa3aab0,metalness:.5,roughness:.46});
+      for(let x=-10;x<=10;x+=2){
+        const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,.94,3.18),frames);
+        frame.position.set(x,3.1,0);car.add(frame);
+      }
       if (k === 0) {
         const front = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.0, 3.12), nose);
         front.position.set(CAR_LEN_M / 2 + 0.1, 2.3, 0);
@@ -564,7 +588,7 @@ export class LoopScene {
       const p = poses[k];
       car.visible = !!p;
       if (!p) return;
-      car.position.set(p.x, 0.42, -p.y);
+      car.position.set(p.x, railHeight(p.x)+0.42, -p.y);
       car.rotation.y = p.heading;
     });
     this.host.dataset.trainCars = String(poses.length);
@@ -840,7 +864,7 @@ export class LoopScene {
       ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
       ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) =>
+    const blocked = (x: number, y: number) => pointInRing(x,y,this.waterfront) ||
       this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
       this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
       [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
@@ -986,12 +1010,21 @@ export class LoopScene {
       return;
     }
     const targets = [...[...this.curbs.values()].flatMap((c) => [c.lane, c.edge]), ...[...this.meters.values()].filter((m) => m.visible)];
-    const seg = this.raycaster.intersectObjects(targets)[0]?.object.userData.segment as SegmentId | undefined;
+    const hit = this.raycaster.intersectObjects([...targets,this.outerPads,...this.outerLabels.values()].filter(o=>o.visible))[0];
+    if (hit?.object === this.outerPads && hit.instanceId !== undefined) {
+      const space=this.visibleOuterSpaces[hit.instanceId];
+      if(space)this.focusPoint(space.at);
+      return;
+    }
+    if(hit?.object.userData.streetPoint){this.focusPoint(hit.object.userData.streetPoint);return;}
+    const seg = hit?.object.userData.segment as SegmentId | undefined;
     if (seg) this.onPick(seg);
   }
 
   resetCamera(animate = false) {
     const bounds = new THREE.Box3();
+    for(const space of this.neighborhood) bounds.expandByPoint(v3(space.at));
+    bounds.expandByPoint(v3(crossing));
     for (const building of this.geo.g.buildings) bounds.expandByPoint(v3(building.center));
     for (const building of this.site.buildings.filter(isOutskirtsHome))
       for (const p of building.footprint) bounds.expandByPoint(v3(p));
@@ -1016,6 +1049,8 @@ export class LoopScene {
   }
 
   private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
+    this.controls.maxPolarAngle=Math.PI/2-.006;
+    this.camera.zoom=1;this.camera.updateProjectionMatrix();
     if (animate) {
       this.intro = { from: this.camera.position.clone(), to, aimFrom: this.controls.target.clone(), aimTo: aim, t: 0 };
     } else {
@@ -1036,16 +1071,34 @@ export class LoopScene {
     this.moveCamera(target.clone().add(new THREE.Vector3(35,27,52)), target, false);
   }
 
+  skyView(moon: boolean) {
+    const seconds=(moon?21:15)*3600;
+    const d=daylight(seconds);
+    const direction=moon?d.moonDir:d.dir;
+    const eye=new THREE.Vector3(-85,115,170);
+    // OrbitControls permits a horizon view. Frame the disc directly for this preset.
+    this.intro=null;
+    this.camera.zoom=3;this.camera.updateProjectionMatrix();
+    this.controls.maxPolarAngle=Math.PI;
+    this.camera.position.copy(eye);
+    this.controls.target.copy(eye).addScaledVector(direction,130);
+    this.controls.update();
+    return seconds;
+  }
+
   previewTrain() {
     const track = this.railTracks[0];
     if (!track) return;
-    let nearest = 0;
-    track.pts.forEach((p,i) => {
-      if (Math.hypot(...p) < Math.hypot(...track.pts[nearest]!)) nearest = i;
-    });
-    const seconds = 12 * 3600 + (track.cum[nearest]! + CAR_LEN_M / 2) / TRAIN_SPEED_M_S;
-    const pose = trainAt(this.railTracks,seconds)[0];
-    if (pose) this.focusPoint([pose.x,pose.y]);
+    let distance=0, best=Infinity;
+    for(let i=1;i<track.pts.length;i++) {
+      const a=track.pts[i-1]!, b=track.pts[i]!, dx=b[0]-a[0],dy=b[1]-a[1];
+      const k=THREE.MathUtils.clamp(((crossing[0]-a[0])*dx+(crossing[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+      const gap=Math.hypot(a[0]+k*dx-crossing[0],a[1]+k*dy-crossing[1]);
+      if(gap<best){best=gap;distance=track.cum[i-1]!+k*Math.hypot(dx,dy);}
+    }
+    const seconds=12*3600+(distance+CAR_LEN_M*1.5)/TRAIN_SPEED_M_S;
+    const aim=v3(crossing,6);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(85,38,25)),aim,false);
     return seconds;
   }
 
@@ -1055,9 +1108,17 @@ export class LoopScene {
     this.lastStreetMinute = minute;
     const transform = new THREE.Object3D();
     const color = new THREE.Color();
-    let count = 0;
+    this.visibleOuterSpaces.length=0;
+    let count = 0, openings=0;
+    const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
-      if (spaceOpen(space,minute*60)) continue;
+      let row=rows.get(space.street);
+      if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
+      if (spaceOpen(space,minute*60)) {
+        transform.position.copy(v3(space.at,.35));transform.rotation.y=space.heading;transform.updateMatrix();
+        this.visibleOuterSpaces.push(space);
+        this.outerPads.setMatrixAt(openings++,transform.matrix);row.open++;continue;
+      }
       transform.position.copy(v3(space.at,0.14));
       transform.rotation.y = space.heading;
       transform.updateMatrix();
@@ -1069,10 +1130,26 @@ export class LoopScene {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
+    this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
+    for(const label of this.outerLabels.values())label.visible=false;
+    for(const [street,row] of rows) {
+      const text=street+" · "+row.open+" open";
+      let label=this.outerLabels.get(street);
+      if(label?.userData.text!==text){
+        if(label){this.scene.remove(label);label.material.map?.dispose();label.material.dispose();}
+        label=labelSprite(text,"#ffffff","rgba(13,59,46,0.94)",7);
+        label.userData.text=text;label.userData.streetPoint=row.at;label.position.copy(v3(row.at,10));
+        this.outerLabels.set(street,label);this.scene.add(label);
+      }
+      if(label)label.visible=true;
+    }
+    this.host.dataset.neighborhoodOpen=String(openings);
     this.host.dataset.neighborhoodCars = String(count);
   }
 
   streetView() {
+    this.controls.maxPolarAngle=Math.PI/2-.006;
+    this.camera.zoom=1;this.camera.updateProjectionMatrix();
     // Approach the destination from its street, with the curb in the foreground.
     this.intro = null;
     const first = this.geo.g.buildings.find(b => this.destMarkers.get(b.building_id)?.group.visible)?.faces_road ?? this.geo.g.entries[0]!.first_road;
@@ -1183,6 +1260,12 @@ export class LoopScene {
       }
     }
     this.controls.update();
+    if(!this.reducedMotion)this.water.normalMap!.offset.set(t*.006,t*.012);
+    const altitude=Math.max(0,this.camera.position.y);
+    for(const c of this.callouts.values()) c.sprite.visible=!!c.sprite.userData.hasInfo && altitude<420;
+    const fog=this.scene.fog as THREE.Fog;
+    fog.near=520+altitude;fog.far=1500+altitude*1.8;
+    this.sky.group.scale.setScalar(1.9);
     this.sky.group.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
@@ -1399,7 +1482,8 @@ export class LoopScene {
   private updateCallouts(u: SceneUpdate) {
     for (const [road, c] of this.callouts) {
       const info = u.callouts?.[road];
-      c.sprite.visible = !!info;
+      c.sprite.userData.hasInfo = !!info;
+      c.sprite.visible = !!info && this.camera.position.y<420;
       if (!info) continue;
       const key = JSON.stringify(info);
       if (key === c.key) continue;

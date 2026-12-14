@@ -106,7 +106,7 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
         <button type="button" className="btn" disabled={!ready} onClick={() => {
           const t = scene.current?.previewTrain();
           if (t !== undefined) onSeek(t);
-        }}>Preview train behind towers</button>
+        }}>Train on the river bridge</button>
         <button type="button" className="btn" disabled={!ready || !update.schoolDay} onClick={() => {
           onSeek(14*3600 + 26*60);
           scene.current?.focusPoint(geo.pointAt("D",145,geo.sideOffset("D-out")));
@@ -117,6 +117,8 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.flyTo("C-out")}>
           Back-in angle parking
         </button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(false));}}>Show sun · 3 PM</button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(true));}}>Show moon · 9 PM</button>
         <label className="inline small graphics">
           Graphics{" "}
           <select

@@ -16,7 +16,7 @@ import { Playback } from "./Playback";
 import { Schematic2D } from "./Schematic2D";
 import { SideList } from "./SideList";
 import cleaningRecords from "../domain/neighborhoodCleaning.json";
-import { nearbyOpenings, neighborhoodSpaces } from "../domain/neighborhood";
+import { nearbyOpenings, neighborhoodSpaces, spaceOpen } from "../domain/neighborhood";
 import { Scene3D } from "./Scene3D";
 import { WatchArrival } from "./WatchArrival";
 import { AlertsPanel } from "./AlertsPanel";
@@ -202,9 +202,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [cleaningStreet,setCleaningStreet] = useState<keyof typeof cleaningRecords>("Einstein Loop South");
   const [streetFocus,setStreetFocus] = useState<[number,number]>();
   const outerSpaces = useMemo(() => neighborhoodSpaces(data.site,data.geometry),[data]);
+  const [limitToTrip,setLimitToTrip] = useState(false);
   const nearby = useMemo(() => nearbyOpenings(outerSpaces,
     data.geometry.buildings.find(b => b.building_id === settings.building)!.entrance,
-    targetT, settings.walkToleranceM), [outerSpaces,data,settings.building,targetT,settings.walkToleranceM]);
+    targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,data,settings.building,targetT,settings.walkToleranceM,limitToTrip]);
   const [watching, setWatching] = useState(false);
   const exampleCar = useMemo(
     () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
@@ -254,10 +255,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
 
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
+  const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
       <div className="col-map stage">
-        <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.`} stepKey={`${mode}|${minute}|${settings.building}`} />
+        <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
         <div className="stage-bar">
         <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
           {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
@@ -295,7 +298,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             onSelect={setSelected}
             onUnavailable={onUnavailable}
             caption={mode === "simulation" ? "simulated cars with synthetic ids" : mode === "last_observed" ? "aggregate counts per side, no individual cars" : `likelihood per side at your arrival; purple dashed ghost = arrival preview for ${clockTime(start, targetT)}, a possible outcome, not tracking`}
-            hud={hud}
+            hud={regionalHud}
             onPickPoint={pickPoint}
             update={{
               poses: mode !== "last_observed" ? motion.poses(snapshot, clock.t, !reducedMotion) : null,
@@ -314,31 +317,17 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           />
         ) : null}
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
-          <summary>2D schematic</summary>
-          <Schematic2D geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
+          <summary>2D schematic · Section 5 street parking</summary>
+          <Schematic2D spaces={outerSpaces} parkingTime={mode==="arrival_forecast"?targetT:minute} geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
         </details>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
-        <WhereAreYou
-          origin={origin}
-          landmarks={places}
-          anchor={data.site.anchor}
-          picking={picking}
-          onPicking={startPicking}
-          onChange={setOrigin}
-          bestDriveS={plan.best?.driveS ?? null}
-        />
-        <PlanResult
-          plan={plan}
-          startUtc={start}
-          onShow={showOnMap}
-        />
-        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
         <section className="card">
-          <h2>Parking around your destination</h2>
-          <p>Nearby streets at {clockTime(start,targetT)} · synthetic spaces within {settings.walkToleranceM} m straight-line distance. Posted restrictions on these additional streets are unverified.</p>
+          <h2>Section 5 street parking</h2>
+          <p>Simulated openings at {clockTime(start,targetT)}, sorted by straight-line distance to your destination. Confirm posted restrictions on each street.</p>
+          <label><input type="checkbox" checked={limitToTrip} onChange={e=>setLimitToTrip(e.target.checked)}/> Within my {settings.walkToleranceM} m walking limit</label>
           {nearby.length ? <ul>{nearby.map(({space,open,meters}) => <li key={space.street}>
             <strong>{space.street}</strong> · {open} simulated open · nearest {Math.round(meters)} m
             {use3d && !no3dReason && <button className="btn" onClick={() => {
@@ -357,6 +346,22 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>
+        <WhereAreYou
+          origin={origin}
+          landmarks={places}
+          anchor={data.site.anchor}
+          picking={picking}
+          onPicking={startPicking}
+          onChange={setOrigin}
+          bestDriveS={plan.best?.driveS ?? null}
+        />
+        <PlanResult
+          plan={plan}
+          startUtc={start}
+          onShow={showOnMap}
+        />
+        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
+
         <Comparisons plan={plan} startUtc={start} />
         <WatchArrival
           car={exampleCar}
