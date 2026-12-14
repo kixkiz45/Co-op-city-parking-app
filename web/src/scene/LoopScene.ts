@@ -1,3 +1,4 @@
+import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition } from "./civicBuildings";
 import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
 import { CurbCamera, curbFieldOfView } from "./curbCamera";
@@ -828,7 +829,10 @@ export class LoopScene {
       new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
-      if(b.kind==="school" && b.name==="11x160 Campus")this.flag=schoolFlag(this.scene,b.height_m);
+      if(b.kind==="school" && b.name==="11x160 Campus"){
+        schoolEntrance(this.scene,b.height_m);
+        this.flag=schoolFlag(this.scene,schoolFlagPosition);
+      }
       if (isOutskirtsHome(b)) {
         solid(homeGeometry(b),[cladding[i % cladding.length]!,shingles[i % shingles.length]!]);
         // Put the entrance on a substantial wall facing a mapped footpath.
@@ -882,7 +886,7 @@ export class LoopScene {
         return;
       }
       if (b.name==="United Methodist Church of Co-op City") {
-        solid(extrudeFootprint(b.footprint,b.height_m),[concrete,skins.school[0]!]);
+        churchExterior(this.scene,b.footprint,b.height_m);
         const sign=labelSprite(b.name,"#fff","rgba(45,55,50,.94)",4);
         sign.position.copy(v3([-271,-285],b.height_m+3));this.scene.add(sign);
         return;
@@ -893,10 +897,8 @@ export class LoopScene {
       if (b.building_id === "B1" || b.building_id === "B2") {
         const roofUnits = new THREE.MeshStandardMaterial({ color: 0x8b918f, roughness: 0.82 });
         const grille = new THREE.MeshStandardMaterial({ color: 0x353e40, roughness: 0.8 });
-        const center = this.geo.g.buildings.find(building => building.building_id === b.building_id)!.center;
-        for (let unit = 0; unit < 4; unit++) {
-          const x = center[0] + (unit % 2) * 7;
-          const z = -center[1] + Math.floor(unit / 2) * 12;
+        for (const [x,y] of roofPads(b.footprint,3.2,4)) {
+          const z=-y;
           solid(new THREE.BoxGeometry(4.5, 1.4, 2.5), roofUnits, x, b.height_m + 0.7, z);
           for (const offset of [-1, 1]) {
             solid(new THREE.CylinderGeometry(0.84, 0.84, 0.12, 14), grille, x + offset, b.height_m + 1.44, z);
@@ -905,8 +907,6 @@ export class LoopScene {
       }
       if (b.kind !== "tower") return;
       // Rooftop: a pale parapet band, a bulkhead and a timber water tank on legs.
-      const cx = b.footprint.reduce((s, p) => s + p[0], 0) / b.footprint.length;
-      const cy = b.footprint.reduce((s, p) => s + p[1], 0) / b.footprint.length;
       const H = b.height_m;
       // Recessed shadows and projecting balconies break up the long masonry elevations.
       for (let k = 0; k < b.footprint.length; k++) {
@@ -924,6 +924,9 @@ export class LoopScene {
         }
       }
       solid(extrudeFootprint(b.footprint, 1.2), concrete, 0, H, 0);
+      const platform=roofPads(b.footprint,9.2,1)[0];
+      if(!platform)return;
+      const [cx,cy]=platform;
       solid(new THREE.BoxGeometry(7, 4, 6), concrete, cx - 3, H + 2, -cy + 2);
       solid(new THREE.CylinderGeometry(2.6, 2.6, 5, 16), tankMat, cx + 4, H + 6.5, -cy - 3);
       solid(new THREE.ConeGeometry(2.9, 1.8, 16), tankMat, cx + 4, H + 9.9, -cy - 3);
@@ -945,7 +948,6 @@ export class LoopScene {
       const shops = b.building_id === "B1";
       const c = v3(shops ? mallPoint(34,-55) : b.center);
       const e = v3(shops ? mallPoint(34,-95) : b.entrance);
-      if (!shops) solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
       label.position.set(c.x, H + 16, c.z);
       this.scene.add(label);
@@ -1289,8 +1291,8 @@ export class LoopScene {
   }
 
   showSchoolFlag(){
-    const target=new THREE.Vector3(-65.56,15.2,76.345);
-    this.moveCamera(target.clone().add(new THREE.Vector3(10,6,24)),target,false);
+    const target=schoolFlagPosition.clone().add(new THREE.Vector3(0,3.4,0));
+    this.moveCamera(target.clone().add(new THREE.Vector3(9,4,-22)),target,false);
     this.camera.layers.disable(1);
   }
 
@@ -1320,8 +1322,8 @@ export class LoopScene {
   }
 
   showBollerHomes() {
-    const aim=v3([-252,-307],2);
-    this.moveCamera(aim.clone().add(new THREE.Vector3(59,48,44)),aim,false);
+    const aim=v3([-267,-283],4);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(36,13,-14)),aim,false);
   }
 
   previewTrain(residential=false) {

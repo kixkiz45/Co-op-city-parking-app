@@ -1,9 +1,8 @@
 import * as THREE from "three";
 
-export function schoolFlag(scene:THREE.Scene,roofY:number){
+export function schoolFlag(scene:THREE.Scene,position:THREE.Vector3){
   const mast=new THREE.Group();
-  // Inside the mapped campus footprint, on the wing facing the schoolyard.
-  mast.position.set(-65.56,roofY,76.345);mast.rotation.y=.58;
+  mast.position.copy(position);mast.rotation.y=.58;
   scene.add(mast);
   const metal=new THREE.MeshStandardMaterial({color:0xbfc7ca,metalness:.65,roughness:.33});
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.095,6.4,12),metal);

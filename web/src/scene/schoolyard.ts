@@ -42,8 +42,16 @@ export function schoolyard(scene:THREE.Scene) {
     box(x,3.18,z,2.7,.3,2.5,0xc35839);box(x+2.35,.76,z,3.3,.15,.94,0xd6a13c,-.43);
     for(let i=0;i<5;i++)box(x-1.25,.24+i*.25,z, .22,.1,1,0x415c64);
   }
-  for(let x=0;x<=50;x+=2.5)box(x,.95,0,.065,1.9,.065,0x505b56);
-  box(25,1.75,0,50,.06,.06,0x505b56);
+  for(let x=0;x<=50;x+=2.5)if(x<=20||x>=25)box(x,.95,0,.065,1.9,.065,0x505b56);
+  // Leave a pedestrian opening in the schoolyard fence, with two gates swung inward.
+  for(const [x,width] of [[10,20],[37.5,25]] as const) {
+    for(const h of [.32,1.75])box(x,h,0,width,.065,.065,0x505b56);
+    for(let j=x-width/2+.3;j<x+width/2;j+=.42)box(j,.98,0,.04,1.55,.04,0x56635d);
+  }
+  for(const x of [20,25]){
+    for(const h of [.3,1.75])box(x,h,1.1,.08,.08,2.2,0x414c46);
+    for(let z=.25;z<2.2;z+=.36)box(x,.99,z,.05,1.5,.05,0x56635d);
+  }
   for(let z=0;z<36;z+=2.5)box(50,.95,z,.065,1.9,.065,0x505b56);
   box(50,1.75,18,.06,.06,36,0x505b56);
   for(const z of [17,23,30]){box(33,.55,z,1,.14,3,0x896b4c);box(33.45,.93,z,.12,.72,3,0x896b4c);}
