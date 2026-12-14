@@ -6,6 +6,12 @@ import { clockTime } from "../domain/time";
 import { BAND_META, STATUS_META, pct } from "./meta";
 import { ModeLabel } from "./ModeLabel";
 
+function modelProbability(p: number) {
+  if (p >= 0.995) return ">99%";
+  if (p < 0.005) return "<1%";
+  return pct(p);
+}
+
 export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BAND_META }) {
   const m = BAND_META[band];
   return (
@@ -66,11 +72,11 @@ function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUt
         <p className="second-opinion small" data-testid="second-opinion" data-segment={plan.secondOpinion.segment} data-agrees={plan.secondOpinion.agrees}>
           <span className="tag">Trained model</span>{" "}
           {plan.secondOpinion.agrees ? (
-            <>Agrees: <strong>{segmentName(plan.secondOpinion.segment)}</strong> at {pct(plan.secondOpinion.p)}.</>
+            <>Agrees: <strong>{segmentName(plan.secondOpinion.segment)}</strong> at {modelProbability(plan.secondOpinion.p)}.</>
           ) : (
-            <>Would try <strong>{segmentName(plan.secondOpinion.segment)}</strong> ({pct(plan.secondOpinion.p)}) instead.</>
+            <>Would try <strong>{segmentName(plan.secondOpinion.segment)}</strong> ({modelProbability(plan.secondOpinion.p)}) instead.</>
           )}{" "}
-          <span className="muted">M1, learned from six months of synthetic history; a second opinion, not the recommendation.</span>
+          <span className="muted">M1 estimates arrival availability using six months of synthetic parking history.</span>
         </p>
       ) : null}
 
@@ -147,7 +153,7 @@ function ComparisonsView({ plan, startUtc }: { plan: ArrivalPlan; startUtc: stri
               <th scope="row">{c.minutesFromNow === 0 ? "Now" : `+${c.minutesFromNow} min`} <span className="muted">({clockTime(startUtc, c.targetT)})</span></th>
               <td>{c.best ? segmentName(c.best.segment) : "None within walk"}</td>
               <td>{c.best ? <BandBadge p={c.best.p} band={c.best.band} /> : <BandBadge p={null} band="unknown" />}</td>
-              <td className="muted"><span className="model-label">Trained model · </span>{c.m1Best ? `${c.m1Best.segment === c.best?.segment ? "Same" : segmentName(c.m1Best.segment)} · ${pct(c.m1Best.p)}` : "–"}</td>
+              <td className="muted"><span className="model-label">Trained model · </span>{c.m1Best ? `${c.m1Best.segment === c.best?.segment ? "Same" : segmentName(c.m1Best.segment)} · ${modelProbability(c.m1Best.p)}` : "–"}</td>
             </tr>
           ))}
         </tbody>
