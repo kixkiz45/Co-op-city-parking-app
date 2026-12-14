@@ -1194,7 +1194,7 @@ export class LoopScene {
     }
     const seconds=12*3600+(distance+CAR_LEN_M*1.5)/TRAIN_SPEED_M_S;
     if(residential){
-      const aim=v3([-167,-460],2);
+      const aim=v3([-158,-511],2);
       this.moveCamera(aim.clone().add(new THREE.Vector3(55,114,135)),aim,false);
       return seconds;
     }
