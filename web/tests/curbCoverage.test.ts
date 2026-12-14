@@ -21,15 +21,21 @@ it("does not apply the frontage count to highway vehicles",()=>{
   expect(original.length).toBeGreaterThan(0);expect(measured).toEqual(original);
 });
 
-it("keeps the four calibrated roof cameras framed on distinct residential bays",async()=>{
-  const {cameraMounts}=await import("../src/scene/curbCamera");
+it("keeps the eight calibrated roof cameras framed on distinct residential bays",async()=>{
+  const {cameraMounts,curbFieldOfView,curbFrameWidth}=await import("../src/scene/curbCamera");
   const {neighborhoodSpaces}=await import("../src/domain/neighborhood");
   const mounts=cameraMounts(neighborhoodSpaces(site,geometry),site);
-  expect(mounts).toHaveLength(4);
-  expect(new Set(mounts.map(m=>m.bay.seed)).size).toBe(4);
+  expect(mounts).toHaveLength(8);
+  expect(new Set(mounts.map(m=>m.bay.seed)).size).toBe(8);
   expect(mounts.find(m=>m.bay.street==="Boller Avenue")?.tower).toBe("B10");
   for(const m of mounts){
     expect(streetCoverage(site,m.bay.street)(...m.bay.at)).toBe(true);
+    for(const aspect of [16/9,4/3]){
+      const halfVerticalAngle=curbFieldOfView(aspect)*Math.PI/360;
+      const width=2*m.eye.distanceTo(m.aim)*Math.tan(halfVerticalAngle)*aspect;
+      expect(width).toBeCloseTo(curbFrameWidth(m));
+      expect(width).toBeGreaterThan(225);
+    }
     const pitch=Math.atan2(m.eye.y-m.aim.y,Math.hypot(m.eye.x-m.aim.x,m.eye.z-m.aim.z))*180/Math.PI;
     expect(m.eye.y).toBeGreaterThan(60);
     const roof=site.buildings.find(b=>b.building_id===m.tower)!;

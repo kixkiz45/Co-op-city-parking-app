@@ -1368,7 +1368,7 @@ export class LoopScene {
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
-      if(this.monitor.index>=0 && this.monitor.staged.has(space))continue;
+      if(this.monitor.staged.has(space))continue;
       let row=rows.get(space.street);
       if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
       if (spaceOpen(space,minute*60)) {
@@ -1421,7 +1421,7 @@ export class LoopScene {
     this.camera.aspect = w / h;
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
     const mount=this.monitor.mounts[this.monitor.index];
-    this.camera.fov = mount ? curbFieldOfView(mount,this.camera.aspect) : (w/h<.9?55:38);
+    this.camera.fov = mount ? curbFieldOfView(this.camera.aspect) : (w/h<.9?55:38);
     this.camera.updateProjectionMatrix();
   }
 

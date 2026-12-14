@@ -15,12 +15,25 @@ const placements=[
   {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-208.36,235.90],space:3889058},
   {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.50,126.22],space:598676},
   {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[13.53,148.65],space:576779},
+  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-98.81,316.74],space:2020184},
+  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[51.53,378.36],space:778549},
+  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.64,151.59],space:1454953},
+  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[47.47,363.95],space:951845},
 ] as const;
 
-// Keep roughly one residential block in frame regardless of rooftop setback.
-export function curbFieldOfView(mount:Mount,aspect:number){
-  const halfBlockWidth=80;
-  return THREE.MathUtils.radToDeg(2*Math.atan(halfBlockWidth/(aspect*mount.eye.distanceTo(mount.aim))));
+// Rectilinear simulated lens, 7.2 mm active sensor width and 2.4 mm focal length.
+const sensorWidthMm=7.2;
+const focalLengthMm=2.4;
+const halfHorizontalTangent=sensorWidthMm/(2*focalLengthMm);
+export const curbHorizontalFov=THREE.MathUtils.radToDeg(2*Math.atan(halfHorizontalTangent));
+
+// Three.js accepts a vertical field of view. Preserve the lens width across screen sizes.
+export function curbFieldOfView(aspect:number){
+  return THREE.MathUtils.radToDeg(2*Math.atan(halfHorizontalTangent/aspect));
+}
+
+export function curbFrameWidth(mount:Mount){
+  return 2*mount.eye.distanceTo(mount.aim)*halfHorizontalTangent;
 }
 
 export function cameraMounts(spaces:NeighborhoodSpace[],site:SiteFixture):Mount[] {
@@ -84,7 +97,7 @@ export class CurbCamera {
   private anchor=0;
   private coverageAspect=0;
   private coverage=new Map<NeighborhoodSpace,number[]>();
-  private fleet=new PassengerFleet(4);
+  private fleet=new PassengerFleet(placements.length);
   private people:THREE.Mesh[];
   private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
@@ -121,12 +134,12 @@ export class CurbCamera {
     }
   }
   select(i:number){
-    if(this.index<0 && i>=0)this.restart(i);
     this.index=i;this.lastDraw=-1;
-    this.overlay.hidden=i<0;this.fleet.group.visible=i>=0;
+    this.overlay.hidden=i<0;
     for(const person of this.people)person.visible=false;
   }
-  phaseAt(i:number){return (this.elapsed+(i-this.anchor+4)%4*7)%32;}
+  private phaseOffset(i:number){return (i-this.anchor+this.mounts.length)%this.mounts.length*32/this.mounts.length;}
+  phaseAt(i:number){return (this.elapsed+this.phaseOffset(i))%32;}
   restart(anchor=this.index){this.anchor=anchor;this.elapsed=0;this.paused=false;this.lastDraw=-1;this.lastSample=-1;this.network.reset();}
   get bay(){return this.mounts[this.index]?.bay;}
   private blocked(index:number,x:number,y:number){
@@ -142,7 +155,7 @@ export class CurbCamera {
   private calibrate(aspect:number){
     this.coverage.clear();this.coverageAspect=aspect;
     this.mounts.forEach((m,i)=>{
-      const sensor=new THREE.PerspectiveCamera(curbFieldOfView(m,aspect),aspect,1,4000);
+      const sensor=new THREE.PerspectiveCamera(curbFieldOfView(aspect),aspect,1,4000);
       sensor.position.copy(m.eye);sensor.lookAt(m.aim);sensor.updateMatrixWorld();
       for(const bay of this.spaces){
         const [x,y]=bay.at;
@@ -155,14 +168,19 @@ export class CurbCamera {
   }
   get totalBays(){return this.spaces.length;}
   frame(dt:number,camera:THREE.PerspectiveCamera,cars:Track[],people:Track[]){
-    const bay=this.bay;if(!bay)return;
+    const bay=this.bay;
+    this.fleet.group.visible=this.censusMinute>=0;
+    if(this.censusMinute<0){
+      for(const person of this.people)person.visible=false;
+      return;
+    }
     if(!this.paused)this.elapsed+=dt;
-    if(this.coverageAspect!==camera.aspect)this.calibrate(camera.aspect);
+    const sensorAspect=bay?camera.aspect:16/9;
+    if(this.coverageAspect!==sensorAspect)this.calibrate(sensorAspect);
     const phase=this.phaseAt(this.index),second=Math.floor(this.elapsed);
     if(second!==this.lastSample){
       this.lastSample=second;
       for(const [space,sources] of this.coverage){
-        if(this.censusMinute<0&&!this.staged.has(space))continue;
         const staged=this.mounts.findIndex(m=>m.bay===space);
         const t=staged>=0?this.phaseAt(staged):0;
         const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
@@ -171,20 +189,21 @@ export class CurbCamera {
       }
     }
     this.fleet.reset();
-    let x=Infinity,y=Infinity,heading=bay.heading;
+    let x=Infinity,y=Infinity,heading=bay?.heading??0;
     this.mounts.forEach((m,i)=>{
       const phase=this.phaseAt(i);
       const space=m.bay,dx=Math.cos(space.heading),dy=Math.sin(space.heading);
       const car=this.maneuvers[i]!(phase);
       if(car){
         const pose=new THREE.Object3D();pose.position.set(car.x,.22,-car.y);pose.rotation.y=car.heading;pose.updateMatrix();
-        this.fleet.place(space.seed+Math.floor((this.elapsed+(i-this.anchor+4)%4*7+13)/32),pose.matrix);
+        this.fleet.place(space.seed+Math.floor((this.elapsed+this.phaseOffset(i)+13)/32),pose.matrix);
       }
       const person=this.people[i]!;person.visible=phase<6;
       person.position.set(space.at[0]+dy*(7-phase),.23,-space.at[1]+dx*(7-phase));
       if(i===this.index&&car){x=car.x;y=car.y;heading=car.heading;}
     });
     this.fleet.finish();
+    if(!bay)return;
     if(this.elapsed-this.lastDraw<.12&&!this.paused)return;
     this.lastDraw=this.elapsed;
     const canvas=this.overlay,w=canvas.clientWidth,h=canvas.clientHeight;

@@ -91,6 +91,10 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
 
   useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
 
+  useEffect(()=>{
+    if(mode!=="simulation" && scene.current && scene.current.monitor.index>=0){scene.current.selectMonitor(-1);setMonitorActive(false);}
+  },[mode]);
+
   const isDesktop = useDesktopLayout();
   const jumpGroups = [
     { label: "Places", views: [
@@ -205,7 +209,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
       <figcaption>
         <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
       </figcaption>
-      {ready && scene.current && <CameraDesk scene={scene.current} onActive={setMonitorActive}/>}
+      {mode==="simulation" && ready && scene.current && <CameraDesk buildings={geo.g.buildings} scene={scene.current} onActive={setMonitorActive}/>}
       {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
       <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. Canopy: NYC Parks and The Nature Conservancy. People: Microsoft Rocketbox (MIT).</p>
     </figure>
