@@ -15,7 +15,7 @@ export function streetCoverage(site:SiteFixture,street:string){
     return (x-a[0]-t*dx)**2+(y-a[1]-t*dy)**2<=radius**2;
   });
   };
-  const local=corridor(site.roads.filter(r=>r.name===street&&!isHighway(r.kind)),5);
+  const local=corridor(site.roads.filter(r=>r.name===street&&!isHighway(r.kind)),6.5);
   const highway=corridor(site.roads.filter(r=>isHighway(r.kind)),.5);
   return (x:number,y:number)=>local(x,y)&&!highway(x,y);
 }

@@ -52,7 +52,7 @@ export function CameraDesk({scene,onActive}:{scene:LoopScene;onActive:(active:bo
         for(const [offset,kind] of [[7,"departed"],[26,"parked"]] as const){
           const seconds=cycle*32+offset;
           if(seconds<=last||seconds>now)continue;
-          const event:BayEvent={id:mount.label+"-"+seconds,source:"simulation",street:mount.bay.street,camera:mount.label,kind,seconds,recorded:new Date().toISOString(),refill:kind==="parked"?19:null};
+          const event:BayEvent={id:mount.label+"-"+mount.bay.seed+"-"+seconds,source:"simulation",street:mount.bay.street,camera:mount.label,kind,seconds,recorded:new Date().toISOString(),refill:kind==="parked"?19:null};
           void record(event).then(()=>window.dispatchEvent(new Event("bay-observed"))).catch(()=>setError("Recording unavailable in this browser."));
         }
       }

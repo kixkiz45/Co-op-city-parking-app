@@ -6,40 +6,21 @@ import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
 type Mount = {label:string; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
-export function cameraMounts(site:SiteFixture,spaces:NeighborhoodSpace[]):Mount[] {
-  const mounts:Mount[]=[];
-  for(const [street,kind] of [["Hutchinson River Parkway East","tower"],["Hunter Avenue","low"]] as const){
-    const bays=spaces.filter(s=>s.street===street);
-    const candidates=site.buildings.filter(b=>b.kind===kind).flatMap(b=>{
-      let distance=Infinity, closest:Mount|undefined;
-      for(const bay of bays)for(const [x,y] of b.footprint){
-        const dx=bay.at[0]-x,dy=bay.at[1]-y,d=Math.hypot(dx,dy);
-        if(d<9||d>=distance)continue;
-        distance=d;
-        closest={label:street,bay,eye:new THREE.Vector3(x+dx/d,b.height_m+2.5,-y-dy/d),aim:new THREE.Vector3()};
-      }
-      return closest?[{mount:closest,distance}]:[];
-    }).sort((a,b)=>a.distance-b.distance);
-    const chosen:Mount[]=[];
-    for(const {mount} of candidates){
-      if(chosen.some(c=>c.eye.distanceTo(mount.eye)<35||Math.hypot(c.bay.at[0]-mount.bay.at[0],c.bay.at[1]-mount.bay.at[1])<30))continue;
-      // Aim down the mapped block, keeping the demonstration bay in the near field.
-      const origin=mount.bay.at, sight=new THREE.Vector2(origin[0]-mount.eye.x,origin[1]+mount.eye.z).normalize();
-      let far=origin, best=-Infinity;
-      for(const other of bays){
-        const dx=other.at[0]-origin[0],dy=other.at[1]-origin[1],d=Math.hypot(dx,dy);
-        if(d<10||d>(kind==="tower"?155:65))continue;
-        const score=d+.55*(dx*sight.x+dy*sight.y);
-        if(score>best){best=score;far=other.at;}
-      }
-      const lead=kind==="tower"?.36:.20;
-      mount.aim.set(origin[0]+lead*(far[0]-origin[0]),.65,-origin[1]-lead*(far[1]-origin[1]));
-      chosen.push(mount);mount.label=(kind==="tower"?"Parkway tower":"Hunter roof")+" "+chosen.length;
-      if(chosen.length===2)break;
-    }
-    mounts.push(...chosen);
-  }
-  return mounts;
+// Survey-frame metres. Each lens sits just outside a street-facing parapet,
+// 2.5 m above its mapped roof. The view is across the road and level in roll.
+const placements=[
+  {label:"Parkway tower 1",roof:[-101.62,71.4,124.0],space:522654},
+  {label:"Parkway tower 2",roof:[127.89,72.5,-215.22],space:2222961},
+  {label:"Hunter roof 1",roof:[-99.78,13.5,453.49],space:1437369},
+  {label:"Hunter roof 2",roof:[-122.21,11.5,393.79],space:1871379},
+] as const;
+
+export function cameraMounts(spaces:NeighborhoodSpace[]):Mount[] {
+  return placements.flatMap(({label,roof,space})=>{
+    const bay=spaces.find(s=>s.seed===space);
+    if(!bay)return [];
+    return [{label,bay,eye:new THREE.Vector3(...roof),aim:new THREE.Vector3(bay.at[0],.65,-bay.at[1])}];
+  });
 }
 
 export class CurbCamera {
@@ -52,9 +33,18 @@ export class CurbCamera {
   private person:THREE.Mesh;
   private lastDraw=-1;
   parked:NeighborhoodSpace[]=[];
+  private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
-    this.mounts=cameraMounts(site,spaces);
+    this.mounts=cameraMounts(spaces);
+    // An object behind a facade cannot be observed by this camera.
+    this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
+      if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<310))return [];
+      return building.footprint.map(([x,y],i)=>{
+        const end=building.footprint[(i+1)%building.footprint.length]!;
+        return {x,y,dx:end[0]-x,dy:end[1]-y,roof:building.height_m};
+      });
+    }));
     this.masks=this.mounts.map(m=>streetCoverage(site,m.bay.street));
     this.overlay.className="detector-overlay";this.overlay.hidden=true;host.append(this.overlay);
     this.person=new THREE.Mesh(person,new THREE.MeshStandardMaterial({color:0xbb6147}));this.person.visible=false;
@@ -97,6 +87,15 @@ export class CurbCamera {
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
     const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
       if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>220)return;
+      const eye=this.mounts[this.index]!.eye;
+      const dx=px-eye.x,dy=py+eye.z;
+      if(this.silhouettes[this.index]!.some(edge=>{
+        const det=dx*edge.dy-dy*edge.dx;
+        if(Math.abs(det)<1e-7)return false;
+        const ax=edge.x-eye.x,ay=edge.y+eye.z;
+        const t=(ax*edge.dy-ay*edge.dx)/det,u=(ax*dy-ay*dx)/det;
+        return t>0 && t<1 && u>=0 && u<=1 && eye.y+(1.6-eye.y)*t<edge.roof;
+      }))return;
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
       for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
         const len=ped?.35:2.25,wid=ped?.35:.98;

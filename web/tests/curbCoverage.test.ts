@@ -19,3 +19,16 @@ it("does not apply the frontage count to highway vehicles",()=>{
   const measured=trafficAt(lanes,42,.65,10000,{quarterHour:0,contains:()=>true}).filter(c=>c.highway);
   expect(original.length).toBeGreaterThan(0);expect(measured).toEqual(original);
 });
+
+it("keeps the four calibrated roof cameras framed on distinct residential bays",async()=>{
+  const {cameraMounts}=await import("../src/scene/curbCamera");
+  const {neighborhoodSpaces}=await import("../src/domain/neighborhood");
+  const mounts=cameraMounts(neighborhoodSpaces(site,geometry));
+  expect(mounts).toHaveLength(4);
+  expect(new Set(mounts.map(m=>m.bay.seed)).size).toBe(4);
+  for(const m of mounts){
+    expect(streetCoverage(site,m.bay.street)(...m.bay.at)).toBe(true);
+    const pitch=Math.atan2(m.eye.y-m.aim.y,Math.hypot(m.eye.x-m.aim.x,m.eye.z-m.aim.z))*180/Math.PI;
+    expect(pitch).toBeGreaterThan(20);expect(pitch).toBeLessThan(60);
+  }
+});

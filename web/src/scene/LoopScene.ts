@@ -1401,7 +1401,7 @@ export class LoopScene {
     this.camera.aspect = w / h;
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
     const mount=this.monitor.mounts[this.monitor.index];
-    this.camera.fov = mount ? (w/h<.9?94:78) : (w/h<.9?55:38);
+    this.camera.fov = mount ? (w/h<.9?73:57) : (w/h<.9?55:38);
     this.camera.updateProjectionMatrix();
   }
 
