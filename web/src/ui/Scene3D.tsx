@@ -95,6 +95,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktop.matches);
   const jumpGroups = [
     { label: "Places", views: [
+      ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],
       ["P.S. 160 schoolyard", () => scene.current?.showSchoolyard()],
       ["Loop South shops", () => scene.current?.showMall(false)],
       ["Einstein Post Office", () => scene.current?.showMall(true)],
@@ -204,7 +205,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
         </div>
       </div>
       {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
-      <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. People: Microsoft Rocketbox (MIT).</p>
+      <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. Canopy: NYC Parks and The Nature Conservancy. People: Microsoft Rocketbox (MIT).</p>
     </figure>
   );
 }

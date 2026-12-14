@@ -409,3 +409,17 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
   .brand p { border-left: 1px solid #c5d2e1; padding-left: 16px; }
   .scenario-pick { flex: 0 1 295px; }
 }
+
+.street-directory > label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.street-directory select { max-width: 100%; }
+.street-results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.street-results caption { text-align: left; color: #51647e; font-size: .83rem; padding: 12px 0 6px; }
+.street-results thead { font-size: .8rem; color: #52647b; background: #f3f6fa; }
+.street-results th, .street-results td { padding: 8px; text-align: right; border-bottom: 1px solid #dce3ed; }
+.street-results th:first-child { text-align: left; }
+.street-results td { white-space: nowrap; }
+.street-results label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.street-results input { accent-color: #1749bb; }
+.current-street { background: #edf3ff; }
+.street-focus { margin: 12px 0; color: white; background: #1749bb; border-color: #1749bb; }
+.street-focus:hover:not(:disabled) { background: #113b9b; }

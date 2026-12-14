@@ -1,6 +1,8 @@
 import { PassengerFleet } from "./passengerFleet";
 import { pineTexture } from "./pine";
 import { Pavement } from "./pavement";
+import { addCourtyardPlayground, playBoundary } from "./courtyardPlayground";
+import residentialCanopy from "./residentialCanopy.json";
 import treeInventory from "./section5Trees.json";
 import { addParkwayStop } from "./parkwayStop";
 import { curbBayWidth } from "../domain/streetLayout";
@@ -229,6 +231,7 @@ export class LoopScene {
 
     this.buildGround();
     schoolyard(this.scene);
+    addCourtyardPlayground(this.scene);
     buildEinsteinMall(this.scene);
     this.buildRiverAndRail();
     this.buildCourts();
@@ -930,7 +933,7 @@ export class LoopScene {
     // NYC Parks inventory coordinates use the same local metre frame as the OSM scene.
     const spots = treeInventory.trees.flatMap(row => {
       const [x,y,genus,diameter] = row as [number,number,string,number];
-      if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) ||
+      if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) || pointInRing(x,y,playBoundary) ||
           this.site.buildings.some(b => pointInRing(x,y,b.footprint)) ||
           this.site.roads.some(r => distToLine(x,y,r.line) < r.width_m/2-.3) ||
           this.railTracks.some(t => distToLine(x,y,t.pts) < 2.4) ||
@@ -943,6 +946,13 @@ export class LoopScene {
       return [{x,y,height,width,form:pine?"pine":light?"locust":"plane"}];
     });
     this.host.dataset.mappedTrees=String(spots.length);
+    // These estimated crown centres supplement surveyed street trees on the tower grounds.
+    for (const [x,y,width] of residentialCanopy.crowns as [number,number,number][]) {
+      if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) || pointInRing(x,y,playBoundary) ||
+          distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 5) continue;
+      spots.push({x,y,width,height:width*(1.15+rand()*.4),form:rand()<.32?"locust":"plane"});
+    }
+    this.host.dataset.residentialCrowns = String(spots.length - Number(this.host.dataset.mappedTrees));
     // Ground contact remains visible on devices that disable shadow maps.
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x211b12, transparent: true, opacity: 0.65, depthWrite: false,
@@ -1195,6 +1205,11 @@ export class LoopScene {
   showParkwayFrontage() {
     const target = v3([-192,-120],1.5);
     this.moveCamera(target.clone().add(new THREE.Vector3(-28,36,55)),target,false);
+  }
+
+  showTowerCourtyard() {
+    const target = v3([-96,-224],1.5);
+    this.moveCamera(target.clone().add(new THREE.Vector3(-15,28,26)),target,false);
   }
 
   showSchoolFrontage() {
