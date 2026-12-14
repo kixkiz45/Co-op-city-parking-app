@@ -12,11 +12,12 @@ export function apartmentWindows(seed: number) {
   ctx.fillRect(0,0,1024,1024);
   const lamps = ["#dcc498","#e1d4ba","#c0cddd","#ceae87","#b9c4bf","#d2cabb"];
   for (let floor=0; floor<16; floor++) for (let bay=0; bay<16; bay++) {
-    if (rand()>.31) continue;
+    const warmBay = (bay + floor * 3) % 5 === 0;
+    if (rand()>(warmBay ? .53 : .31)) continue;
     // The brick photograph has four bays and four floors, inset from each tile edge.
     const x=Math.floor(bay/4)*256 + [14,76,137,199][bay%4]!;
     const y=Math.floor(floor/4)*256 + [21,84,147,210][floor%4]!;
-    ctx.fillStyle=lamps[Math.floor(rand()*lamps.length)]!;
+    ctx.fillStyle=warmBay ? "#f4cd99" : lamps[Math.floor(rand()*lamps.length)]!;
     ctx.globalAlpha=.32+.64*rand();
     ctx.fillRect(x,y,42,32);
     ctx.globalAlpha=1;

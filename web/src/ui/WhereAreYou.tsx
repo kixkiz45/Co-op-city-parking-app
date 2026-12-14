@@ -45,7 +45,7 @@ function WhereAreYouView({ origin, landmarks, anchor, picking, onPicking, onChan
 
   return (
     <section className="card where" aria-label="Where are you?" data-testid="where">
-      <h2>Where are you?</h2>
+      <h2>Starting point</h2>
       <div className="where-actions">
         <button type="button" className="btn primary" onClick={useGps} disabled={locating}>
           {locating ? "Locating…" : "Use my location"}
@@ -77,11 +77,9 @@ function WhereAreYouView({ origin, landmarks, anchor, picking, onPicking, onChan
           {bestDriveS != null ? <> · about {fmtDrive(bestDriveS)} to the best side</> : null}{" "}
           <button type="button" className="link" onClick={() => onChange(null)}>Clear</button>
         </p>
-      ) : (
-        <p className="muted small">Say where you are and the answer ranks curbs by how soon you can reach them, before someone else does.</p>
-      )}
+      ) : null}
       {gpsNote ? <p className="notice small" role="status">{gpsNote}</p> : null}
-      <p className="muted small">Location is optional. A GPS fix stays in this browser: it is not stored or sent anywhere.</p>
+      <p className="muted small">Optional · Location stays on this device.</p>
     </section>
   );
 }
