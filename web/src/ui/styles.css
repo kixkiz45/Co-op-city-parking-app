@@ -574,3 +574,8 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .after-parking>* {min-width:0;}
 .after-parking .inline,.after-parking select {max-width:100%;min-width:0;}
 @media(max-width:959px){.after-parking {grid-template-columns:minmax(0,1fr);}.parked .row>label {display:grid;width:100%;}}
+.cora-film {position:relative;}
+.cora-film-controls {position:absolute;bottom:5px;right:6px;display:flex;gap:4px;}
+.cora-film-controls button {background:#142d4dde;color:white;border:1px solid #ffffff65;border-radius:5px;padding:4px 7px;font:600 .72rem var(--font);cursor:pointer;}
+.cora-invite .cora-preview {height:86px;width:100%;margin:5px 0 8px;border-radius:6px;}
+.cora-preview video,.cora-preview img {object-fit:cover;object-position:50% 22%;}

@@ -33,16 +33,38 @@ function answer(question:string, plan:ArrivalPlan, streets:Street[], at:string) 
 }
 
 type ChatLine={from:"you"|"cora";text:string};
-function VideoPortrait({expression,active}:{expression:Expression;active:boolean}){
+const greeting = "Hey! How are you doing? I’m Cora.";
+function VideoPortrait({expression,active,preview=false}:{expression:Expression;active:boolean;preview?:boolean}){
   const [still,setStill]=useState(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [muted,setMuted]=useState(()=>{try{return sessionStorage.getItem("cora-sound")==="off";}catch{return false;}});
+  const video=useRef<HTMLVideoElement>(null), audio=useRef<HTMLAudioElement>(null);
+  const greeted=useRef(false);
   useEffect(()=>{
     const media=matchMedia("(prefers-reduced-motion: reduce)");
     const update=()=>setStill(media.matches);media.addEventListener("change",update);
     return ()=>media.removeEventListener("change",update);
   },[]);
-  const base=import.meta.env.BASE_URL+"neighborhood/"+portraits[expression];
-  return <div className="cora-film" data-expression={expression}>
-    {active&&!still?<video key={base} autoPlay muted playsInline preload="metadata" poster={base+".webp"} src={base+".mp4"} aria-hidden="true"/>:<img src={base+".webp"} alt=""/>}
+  const base=import.meta.env.BASE_URL+"neighborhood/";
+  const clip=base+portraits[expression]+".mp4";
+  const poster=base+(expression==="welcome"?"cora-wave":portraits[expression])+".webp";
+  const welcome=expression==="welcome";
+  useEffect(()=>{
+    if(!active || still || !video.current || (welcome && greeted.current && !preview))return;
+    const player=video.current;
+    void player.play().then(()=>{if(welcome)greeted.current=true;}).catch(()=>{});
+  },[active,still,expression,preview,welcome]);
+  function replay(){
+    const player=still?audio.current:video.current;
+    if(!player)return;
+    player.currentTime=0;void player.play().catch(()=>{});
+  }
+  function toggleSound(){
+    setMuted(!muted);try{sessionStorage.setItem("cora-sound",muted?"on":"off");}catch{}
+  }
+  return <div className={"cora-film"+(preview?" cora-preview":"")} data-expression={expression}>
+    {active&&!still?<video ref={video} key={clip} muted={preview||muted||!welcome} playsInline preload="metadata" poster={poster} src={clip} aria-label={welcome?"Cora waves hello":"Cora "+expression}/>:<img src={poster} alt=""/>}
+    {active&&still&&welcome&&!preview&&<audio ref={audio} preload="none" src={clip}/>}
+    {active&&welcome&&!preview&&<div className="cora-film-controls"><button onClick={replay}>{still?"Hear greeting":"Replay greeting"}</button>{!still&&<button aria-pressed={!muted} onClick={toggleSound}>{muted?"Sound off":"Sound on"}</button>}</div>}
   </div>;
 }
 export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen}:{onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
@@ -81,12 +103,12 @@ export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen}
     timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply("");setLines(prev=>[...prev,{from:"cora" as const,text:result}].slice(-30));},650);
   }
   return <>{!open&&<div className="cora-dock">
-    {intro&&<div className="cora-invite"><button aria-label="Dismiss Cora’s suggestion" onClick={dismissIntro}>×</button><strong>Looking for a space?</strong><p>I can explain your best curb or find a backup.</p><button onClick={onOpen}>Chat with Cora ↗</button></div>}
+    {intro&&<div className="cora-invite"><button aria-label="Dismiss Cora’s suggestion" onClick={dismissIntro}>×</button><VideoPortrait expression="welcome" active preview/><strong>Hi, I’m Cora.</strong><p>I can explain your best curb or find a backup.</p><button onClick={onOpen}>Chat with Cora ↗</button></div>}
     <button className="cora-fab" aria-label="Chat with Cora" onClick={onOpen}><img src={import.meta.env.BASE_URL+"neighborhood/forecast-guide.webp"} alt=""/><b>Cora</b></button>
   </div>}<dialog className="guide-dialog" ref={dialog} onClose={onClose} aria-labelledby="guide-title">
     <header><span>CO-OP CITY PARKING</span><button autoFocus onClick={onClose} aria-label="Close arrival guide">×</button></header>
     <VideoPortrait expression={expression} active={open}/><h2 id="guide-title">Cora <small>Arrival guide</small></h2>
-    <div className="cora-thread" ref={thread} role="log" aria-label="Chat with Cora" aria-live="polite"><p className="cora-line">{answer("Where should I park?",plan,streets,at)}</p>
+    <div className="cora-thread" ref={thread} role="log" aria-label="Chat with Cora" aria-live="polite"><p className="cora-line"><strong>{greeting}</strong><br/>{answer("Where should I park?",plan,streets,at)}</p>
     {lines.map((line,i)=><p key={i} className={"cora-line "+line.from}><small>{line.from==="you"?"You":"Cora"}</small>{line.text}</p>)}{reply&&<p className="cora-line">{reply}</p>}</div>
     <div className="guide-buttons">{["Why this curb?","What’s my backup?","Local events?"].map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}{plan.best&&<button onClick={()=>{onClose();onMap();}}>Locate curb ↗</button>}</div>
     <form onSubmit={e=>{e.preventDefault();ask(question);}}><label htmlFor="guide-question">Ask about your trip</label><div><input id="guide-question" value={question} maxLength={240} onChange={e=>setQuestion(e.target.value)} placeholder="Which curb is closest?"/><button disabled={!question.trim()}>Ask</button></div></form>
