@@ -4,6 +4,7 @@ import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
+import { fixedWeather, type WeatherKind } from "../domain/weather";
 
 const LEGEND: Record<Mode, [string, string][]> = {
   simulation: [["#2ee88a", "Open space"], [COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], [COLOR.closed, "Closed by sign"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
@@ -27,6 +28,7 @@ interface Props {
   onPickPoint?: ((p: [number, number]) => void) | null;
 }
 
+const WEATHER: ["auto" | WeatherKind, string][] = [["auto", "As scheduled"], ["clear", "Clear"], ["cloudy", "Cloudy"], ["rain", "Rain"], ["snow", "Snow"], ["fog", "Fog"]];
 const GRAPHICS_KEY = "coop-graphics";
 const GRAPHICS: [GraphicsMode, string][] = [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
 function savedGraphics(): GraphicsMode {
@@ -44,6 +46,9 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
   const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
+  const [weatherChoice, setWeatherChoice] = useState<"auto" | WeatherKind>("auto");
+  // "As scheduled" follows the synthetic weather for the scenario time; any other choice is a demo override.
+  const weather = weatherChoice === "auto" ? update.weather ?? null : fixedWeather(weatherChoice, update.weather?.tempF);
 
   useEffect(() => {
     if (!host.current) return;
@@ -72,7 +77,7 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
   }, [onPickPoint, ready]);
 
   useEffect(() => {
-    scene.current?.update(update, version);
+    scene.current?.update({ ...update, weather }, version);
   });
 
   return (
@@ -87,6 +92,11 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
           <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
             <strong style={{ color: hud.color }}>{hud.value}</strong>
             <span>{hud.label}</span>
+          </div>
+        ) : null}
+        {weather ? (
+          <div className="scene-weather" data-testid="scene-weather" data-kind={weather.kind}>
+            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
           </div>
         ) : null}
         <div className="scene-legend" aria-hidden="true">
@@ -116,6 +126,16 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
           >
             {GRAPHICS.map(([g, label]) => (
               <option key={g} value={g}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline small graphics">
+          Weather{" "}
+          <select value={weatherChoice} data-testid="weather" onChange={(e) => setWeatherChoice(e.target.value as "auto" | WeatherKind)}>
+            {WEATHER.map(([w, label]) => (
+              <option key={w} value={w}>
                 {label}
               </option>
             ))}

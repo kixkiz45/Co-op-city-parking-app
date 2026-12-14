@@ -270,6 +270,22 @@ async function main() {
       return inbox.replace(/\s+/g, " ").slice(0, 90);
     });
 
+    await journey("Weather: synthetic by default, rain and snow fall when chosen", ["VIS-01", "data-synthetic"], {}, async (page) => {
+      await open(page);
+      const scene = page.getByTestId("scene-3d");
+      const chip = page.getByTestId("scene-weather");
+      expectTrue(/synthetic weather/.test(await chip.innerText()), "weather chip must say it is synthetic");
+      await page.getByTestId("weather").selectOption("rain");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "rain", null, { timeout: 5000 });
+      expectTrue(Number(await scene.getAttribute("data-precipitation")) > 0, "no rain drawn");
+      expectTrue(/rain/i.test(await chip.innerText()), "chip does not say rain");
+      await page.getByTestId("weather").selectOption("snow");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "snow", null, { timeout: 5000 });
+      await page.getByTestId("weather").selectOption("fog");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-precipitation") === "0", null, { timeout: 5000 });
+      return (await chip.innerText()).replace(/\s+/g, " ");
+    });
+
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {
       await open(page);
       const before = await page.getByTestId("scenario-clock").innerText();

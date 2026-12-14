@@ -14,6 +14,8 @@ import { SkyDome, daylight } from "./sky";
 import { type Court, type Lane, type Walk, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { schoolBusesAt } from "./schoolBus";
+import { Precipitation } from "./precipitation";
+import type { Weather } from "../domain/weather";
 import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
@@ -53,6 +55,8 @@ export interface SceneUpdate {
   destination?: BuildingId | null;
   /** Whether the scenario day is a school day (school buses run, the school zone is posted). */
   schoolDay?: boolean;
+  /** Synthetic weather at the scenario time: cloud, rain, snow or fog. */
+  weather?: Weather | null;
   /** Open curb spaces to light up, by slot number. Only the simulation knows these. */
   openSlots?: Record<SegmentId, number[]> | null;
   /** What each street says, by road id, floating above it. */
@@ -135,6 +139,11 @@ export class LoopScene {
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
   private schoolDay = false;
+  private weather: Weather | null = null;
+  private weatherKey = "";
+  private readonly precip = new Precipitation();
+  /** Street asphalt, which darkens and shines when wet. */
+  private asphalt: THREE.MeshStandardMaterial | null = null;
   private readonly schoolBuses: { group: THREE.Group; lights: THREE.Mesh[] }[] = [];
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
@@ -197,6 +206,7 @@ export class LoopScene {
     this.buildRiverAndRail();
     this.buildCourts();
     this.buildSchoolBuses();
+    this.scene.add(this.precip.group);
     this.buildRoads();
     this.buildCurbs();
     this.buildBuildings();
@@ -558,6 +568,7 @@ export class LoopScene {
   private buildRoads() {
     const g = this.geo.g;
     const asphalt = new THREE.MeshStandardMaterial({ map: neighborhoodTexture("asphalt", 6), roughness: 0.92 });
+    this.asphalt = asphalt;
     const highway = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(22, "#2c3035", 0.1, 256, 1), 0.25), roughness: 0.9 });
     const paint = new THREE.MeshStandardMaterial({ color: 0xd4d1c7, roughness: 0.92 });
     const yellow = new THREE.MeshStandardMaterial({ color: 0xd7ac4c, roughness: 0.9 });
@@ -909,7 +920,7 @@ export class LoopScene {
     if (Math.abs(secondsOfDay - this.lastTime) < 30) return;
     this.lastTime = secondsOfDay;
     const d = daylight(secondsOfDay);
-    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d));
+    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover()));
     const night = 1 - d.day;
     const isDay = d.day > 0.25;
     // Sun by day, a cool moon by night, so the scene keeps shape and shadows after dark.
@@ -925,6 +936,52 @@ export class LoopScene {
     for (const f of this.facades) f.emissiveIntensity = 0.08 + 1.25 * night;
     for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
     for (const s of this.lampGlows) s.material.opacity = 0.95 * night;
+    this.applyWeatherLight();
+  }
+
+  /** Takes the synthetic weather: lighting follows on the next time update, precipitation at once. */
+  setWeather(w: Weather | null) {
+    const key = w ? `${w.kind}:${w.intensity.toFixed(2)}` : "";
+    if (key === this.weatherKey) return;
+    this.weatherKey = key;
+    this.weather = w;
+    this.lastTime = Number.NaN;
+    this.applyPrecipitation();
+    this.host.dataset.weather = w?.kind ?? "none";
+  }
+
+  private applyPrecipitation() {
+    const w = this.weather;
+    const falling = w && (w.kind === "rain" || w.kind === "snow") ? w.kind : null;
+    // Low graphics keeps a light sprinkle so the weather still reads; High fills the air.
+    const budget = [1, 0.5, 0.15, 0.08][this.quality] ?? 0.15;
+    this.precip.set(falling, falling ? budget * (0.35 + 0.65 * w!.intensity) : 0);
+    this.host.dataset.precipitation = String(this.precip.drawn);
+  }
+
+  /** How overcast the sky is, 0 (clear) to 1. */
+  private cloudCover(): number {
+    const w = this.weather;
+    if (!w || w.kind === "clear") return 0;
+    return w.kind === "cloudy" ? 0.35 + 0.5 * w.intensity : w.kind === "fog" ? 0.6 : 0.6 + 0.35 * w.intensity;
+  }
+
+  /** Clouds dim the sun and flatten the light; rain wets the road; fog and snow close in the view. */
+  private applyWeatherLight() {
+    const w = this.weather;
+    const k = w?.kind ?? "clear";
+    const i = w?.intensity ?? 0;
+    const cover = this.cloudCover();
+    this.sun.intensity *= 1 - 0.8 * cover;
+    this.hemi.intensity *= 1 - 0.15 * cover;
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = k === "fog" ? 20 : k === "snow" ? 120 : k === "rain" ? 300 - 150 * i : 520;
+    fog.far = k === "fog" ? 180 + 300 * (1 - i) : k === "snow" ? 700 - 350 * i : k === "rain" ? 1300 - 500 * i : 1500;
+    if (this.asphalt) {
+      const wet = k === "rain" ? 0.5 + 0.5 * i : k === "snow" ? 0.3 : 0;
+      this.asphalt.roughness = 0.92 - 0.55 * wet;
+      this.asphalt.color.setScalar(1 - 0.3 * wet);
+    }
   }
 
   // --- interaction ---------------------------------------------------------------------------
@@ -1019,6 +1076,7 @@ export class LoopScene {
     }
     this.resize();
     this.host.dataset.quality = String(this.quality);
+    this.applyPrecipitation();
     this.applyPeople();
   }
 
@@ -1063,6 +1121,7 @@ export class LoopScene {
     const dt = Math.min(0.05, this.timer.getDelta());
     const t = this.timer.elapsedTime;
     this.updateAmbient(this.reducedMotion ? 0 : t);
+    this.precip.update(dt, this.camera.position, this.reducedMotion);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
       const k = 1 - Math.pow(1 - this.intro.t, 3);
@@ -1091,6 +1150,7 @@ export class LoopScene {
 
   // --- per-frame projection -------------------------------------------------------------------
   update(u: SceneUpdate, version: number) {
+    if (u.weather !== undefined) this.setWeather(u.weather);
     if (u.timeOfDay !== undefined) {
       this.sceneT = u.timeOfDay;
       this.schoolDay = !!u.schoolDay;
@@ -1414,6 +1474,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.precip.dispose();
     this.crowd?.dispose();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
