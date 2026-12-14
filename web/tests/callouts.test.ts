@@ -33,7 +33,12 @@ describe("open curb spaces in the 3D view", () => {
 
   test("the forecast callout shows the chance, never a count", () => {
     const callouts = curbCallouts("arrival_forecast", plan, snap, (r) => r);
-    for (const c of Object.values(callouts)) for (const s of c.sides) expect(s.value).toMatch(/^(\d+%|No estimate)$/);
+    for (const side of plan.sides) {
+      const [road, curb] = side.segment.split("-");
+      const value = callouts[road!]!.sides.find(s => s.side === (curb === "in" ? "inside" : "outside"))!.value;
+      if (side.closedBy) expect(value).toBe(side.closedBy);
+      else expect(value).toMatch(/^(\d+%|No estimate)$/);
+    }
   });
 
   test("the live counter over the map is the total of open spaces", () => {

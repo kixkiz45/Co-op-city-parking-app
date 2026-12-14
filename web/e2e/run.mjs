@@ -353,6 +353,7 @@ async function main() {
     await journey("SIM-03 full loop: fallback, and mock alerts stay in-app", ["FR-04", "FR-07(demo)", "AT-05(demo)", "SIM-03"], {}, async (page) => {
       await open(page, "?scenario=sim03-loop-full&no3d=1");
       expectTrue((await page.getByTestId("fallback").getAttribute("class")).includes("urgent"), "fallback not raised");
+      await page.getByLabel("Scenario time").fill("64800");
       await page.getByText("Set exact arrival", {exact:true}).click();
       await page.getByLabel("Minutes from now").fill("60");
       await page.getByText("Arrival alerts",{exact:true}).click();

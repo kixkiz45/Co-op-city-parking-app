@@ -9,7 +9,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r102",
    "status": "full",
-   "p": 0.25744170465620686,
+   "p": 0.0443351420054872,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -20,7 +20,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r102",
    "status": "full",
-   "p": 0.6381200101257855,
+   "p": 0.030788492819916385,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -31,7 +31,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r102",
    "status": "full",
-   "p": 0.8147628986842831,
+   "p": 0.07922018980480133,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -42,7 +42,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r102",
    "status": "full",
-   "p": 0.9279977052854148,
+   "p": 0.15432816524753262,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -53,7 +53,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r102",
    "status": "free",
-   "p": 0.9734684200845563,
+   "p": 0.6324063053523719,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -64,7 +64,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r102",
    "status": "free",
-   "p": 0.9825145251120209,
+   "p": 0.30956161620314954,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -75,7 +75,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r102",
    "status": "free",
-   "p": 0.984605981887262,
+   "p": 0.19477260634038615,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -86,7 +86,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r102",
    "status": "free",
-   "p": 0.9870911078359627,
+   "p": 0.27589735112569364,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -96,8 +96,8 @@
    "horizon_min": 0,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r102",
-   "status": "free",
-   "p": 0.9729824842144763,
+   "status": "full",
+   "p": 0.09882285803149629,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -107,8 +107,8 @@
    "horizon_min": 15,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r102",
-   "status": "free",
-   "p": 0.9822541579903009,
+   "status": "full",
+   "p": 0.1386344437162538,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -118,8 +118,8 @@
    "horizon_min": 30,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r102",
-   "status": "free",
-   "p": 0.9844975549387491,
+   "status": "full",
+   "p": 0.16816500258295505,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -129,8 +129,8 @@
    "horizon_min": 60,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r102",
-   "status": "free",
-   "p": 0.9519979120884192,
+   "status": "full",
+   "p": 0.32938305265375367,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -140,8 +140,8 @@
    "horizon_min": 0,
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r102",
-   "status": "full",
-   "p": 0.11777746025170968,
+   "status": "free",
+   "p": 0.6523257151761076,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -151,8 +151,8 @@
    "horizon_min": 15,
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r102",
-   "status": "full",
-   "p": 0.2588642079932597,
+   "status": "free",
+   "p": 0.3281990228548376,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -162,8 +162,8 @@
    "horizon_min": 30,
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r102",
-   "status": "full",
-   "p": 0.3840183914360541,
+   "status": "free",
+   "p": 0.31153927967833606,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -173,19 +173,19 @@
    "horizon_min": 60,
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r102",
+   "status": "free",
+   "p": 0.3706426112582781,
+   "basis": "recent_and_baseline",
+   "abstain_reason": null
+  },
+  {
+   "scenario_id": "sim05-now-vs-arrival",
+   "as_of_t": 61500,
+   "horizon_min": 0,
+   "segment_id": "C-in",
+   "latest_observation_id": "obs-C-in-r101",
    "status": "full",
-   "p": 0.947617944438105,
-   "basis": "recent_and_baseline",
-   "abstain_reason": null
-  },
-  {
-   "scenario_id": "sim05-now-vs-arrival",
-   "as_of_t": 61500,
-   "horizon_min": 0,
-   "segment_id": "C-in",
-   "latest_observation_id": "obs-C-in-r101",
-   "status": "free",
-   "p": 0.9781948628862138,
+   "p": 0.21221338178875118,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -195,8 +195,8 @@
    "horizon_min": 15,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
-   "status": "free",
-   "p": 0.9850469792567196,
+   "status": "full",
+   "p": 0.12231315273860345,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -206,8 +206,8 @@
    "horizon_min": 30,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
-   "status": "free",
-   "p": 0.9856605938265282,
+   "status": "full",
+   "p": 0.08110665897050108,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -217,8 +217,8 @@
    "horizon_min": 60,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
-   "status": "free",
-   "p": 0.9754590101649028,
+   "status": "full",
+   "p": 0.2624266998951326,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -228,8 +228,8 @@
    "horizon_min": 0,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
-   "status": "free",
-   "p": 0.9778691303314113,
+   "status": "full",
+   "p": 0.07641009494788743,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -239,8 +239,8 @@
    "horizon_min": 15,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
-   "status": "free",
-   "p": 0.984872449955702,
+   "status": "full",
+   "p": 0.05649767231074359,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -250,8 +250,8 @@
    "horizon_min": 30,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
-   "status": "free",
-   "p": 0.9855879130694095,
+   "status": "full",
+   "p": 0.059608987508540115,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -261,8 +261,8 @@
    "horizon_min": 60,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
-   "status": "free",
-   "p": 0.9635975949309173,
+   "status": "full",
+   "p": 0.19109003763348684,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -272,8 +272,8 @@
    "horizon_min": 0,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r102",
-   "status": "free",
-   "p": 0.9678945385699089,
+   "status": "full",
+   "p": 0.06243054912115948,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -283,8 +283,8 @@
    "horizon_min": 15,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r102",
-   "status": "free",
-   "p": 0.8893428894501106,
+   "status": "full",
+   "p": 0.11964368983223375,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -294,8 +294,8 @@
    "horizon_min": 30,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r102",
-   "status": "free",
-   "p": 0.7630709921491224,
+   "status": "full",
+   "p": 0.15471337908888413,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -305,8 +305,8 @@
    "horizon_min": 60,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r102",
-   "status": "free",
-   "p": 0.8126980467836104,
+   "status": "full",
+   "p": 0.5367763544879415,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -350,7 +350,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r101",
    "status": "free",
-   "p": 0.9872761040697452,
+   "p": 0.9399443120978406,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -371,7 +371,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "full",
-   "p": 0.2547441532302484,
+   "p": 0.05782289913527959,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -382,7 +382,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "full",
-   "p": 0.6381200101257855,
+   "p": 0.105155617387982,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -393,7 +393,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "full",
-   "p": 0.8046869711653861,
+   "p": 0.1396757549181834,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -404,7 +404,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "full",
-   "p": 0.7873305161876181,
+   "p": 0.013660976149735831,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -414,8 +414,8 @@
    "horizon_min": 0,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
-   "status": "free",
-   "p": 0.9734684200845563,
+   "status": "full",
+   "p": 0.054513697370313,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -425,8 +425,8 @@
    "horizon_min": 15,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
-   "status": "free",
-   "p": 0.9825145251120209,
+   "status": "full",
+   "p": 0.1344426694451893,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -436,8 +436,8 @@
    "horizon_min": 30,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
-   "status": "free",
-   "p": 0.984605981887262,
+   "status": "full",
+   "p": 0.2190692423936482,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -447,8 +447,8 @@
    "horizon_min": 60,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
-   "status": "free",
-   "p": 0.9870911078359627,
+   "status": "full",
+   "p": 0.07224185266323906,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -458,8 +458,8 @@
    "horizon_min": 0,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
-   "status": "free",
-   "p": 0.7898345494399237,
+   "status": "full",
+   "p": 0.07430928914538937,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -469,8 +469,8 @@
    "horizon_min": 15,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
-   "status": "free",
-   "p": 0.8897925790155681,
+   "status": "full",
+   "p": 0.18027478640174216,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -480,8 +480,8 @@
    "horizon_min": 30,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
-   "status": "free",
-   "p": 0.9138422304721646,
+   "status": "full",
+   "p": 0.28732298838089293,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -491,8 +491,8 @@
    "horizon_min": 60,
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
-   "status": "free",
-   "p": 0.931189845863313,
+   "status": "full",
+   "p": 0.23586571285333402,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -503,7 +503,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r104",
    "status": "full",
-   "p": 0.24759327033904338,
+   "p": 0.12519035950954746,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -514,7 +514,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r104",
    "status": "full",
-   "p": 0.5367574517279228,
+   "p": 0.24130528072463128,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -525,7 +525,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r104",
    "status": "full",
-   "p": 0.8785654666733913,
+   "p": 0.31828712770048684,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -536,7 +536,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r104",
    "status": "full",
-   "p": 0.9634302706940697,
+   "p": 0.02505587037116325,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -546,8 +546,8 @@
    "horizon_min": 0,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r104",
-   "status": "free",
-   "p": 0.9781948628862138,
+   "status": "full",
+   "p": 0.06627746737672591,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -557,8 +557,8 @@
    "horizon_min": 15,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r104",
-   "status": "free",
-   "p": 0.9777426203942343,
+   "status": "full",
+   "p": 0.13692187046357385,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -568,8 +568,8 @@
    "horizon_min": 30,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r104",
-   "status": "free",
-   "p": 0.9749341596987692,
+   "status": "full",
+   "p": 0.24200317088688597,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -579,8 +579,8 @@
    "horizon_min": 60,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r104",
-   "status": "free",
-   "p": 0.96359159676294,
+   "status": "full",
+   "p": 0.15561997927746818,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -590,8 +590,8 @@
    "horizon_min": 0,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r104",
-   "status": "free",
-   "p": 0.9778691303314113,
+   "status": "full",
+   "p": 0.05485083376593851,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -601,8 +601,8 @@
    "horizon_min": 15,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r104",
-   "status": "free",
-   "p": 0.9776528140548757,
+   "status": "full",
+   "p": 0.12869403131900567,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -612,8 +612,8 @@
    "horizon_min": 30,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r104",
-   "status": "free",
-   "p": 0.9642346074948759,
+   "status": "full",
+   "p": 0.17705216816847485,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -623,8 +623,8 @@
    "horizon_min": 60,
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r104",
-   "status": "free",
-   "p": 0.7738967039951368,
+   "status": "full",
+   "p": 0.013245452381192502,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -634,8 +634,8 @@
    "horizon_min": 0,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r104",
-   "status": "full",
-   "p": 0.3280781124450216,
+   "status": "free",
+   "p": 0.5100995875938126,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -645,8 +645,8 @@
    "horizon_min": 15,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r104",
-   "status": "full",
-   "p": 0.5413976417642797,
+   "status": "free",
+   "p": 0.43975620585274067,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -656,8 +656,8 @@
    "horizon_min": 30,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r104",
-   "status": "full",
-   "p": 0.7076988959501819,
+   "status": "free",
+   "p": 0.5853096464098898,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -667,8 +667,8 @@
    "horizon_min": 60,
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r104",
-   "status": "full",
-   "p": 0.9371771279255787,
+   "status": "free",
+   "p": 0.45980187404303496,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -701,7 +701,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r103",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.9390243902439024,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -712,7 +712,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r103",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.2682926829268293,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -733,7 +733,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r107",
    "status": "full",
-   "p": 0.4094006535063872,
+   "p": 0.09270581864094589,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -744,7 +744,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r107",
    "status": "full",
-   "p": 0.6508748818598987,
+   "p": 0.07028564793240635,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -755,7 +755,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r107",
    "status": "full",
-   "p": 0.7132611059075251,
+   "p": 0.017311455829676824,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -766,7 +766,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r107",
    "status": "full",
-   "p": 0.6756409563043824,
+   "p": 0.01333673034889253,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -776,8 +776,8 @@
    "horizon_min": 0,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r107",
-   "status": "full",
-   "p": 0.3997176749085608,
+   "status": "free",
+   "p": 0.565818389677546,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -787,8 +787,8 @@
    "horizon_min": 15,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r107",
-   "status": "full",
-   "p": 0.7116950419768631,
+   "status": "free",
+   "p": 0.3463591245500888,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -798,8 +798,8 @@
    "horizon_min": 30,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r107",
-   "status": "full",
-   "p": 0.856584886230861,
+   "status": "free",
+   "p": 0.16787436689450208,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -809,8 +809,8 @@
    "horizon_min": 60,
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r107",
-   "status": "full",
-   "p": 0.9585257402597724,
+   "status": "free",
+   "p": 0.04704445324503951,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -821,7 +821,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r107",
    "status": "full",
-   "p": 0.36691894146327353,
+   "p": 0.15249475914712096,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -832,7 +832,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r107",
    "status": "full",
-   "p": 0.668248167798669,
+   "p": 0.2125536986841385,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -843,7 +843,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r107",
    "status": "full",
-   "p": 0.8104135197928934,
+   "p": 0.21585150843219486,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -854,7 +854,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r107",
    "status": "full",
-   "p": 0.8985259525139662,
+   "p": 0.07242279985780996,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -865,7 +865,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r107",
    "status": "free",
-   "p": 0.975869911375463,
+   "p": 0.7668045747151366,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -876,7 +876,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r107",
    "status": "free",
-   "p": 0.9838012574027368,
+   "p": 0.41433189855194785,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -887,7 +887,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r107",
    "status": "free",
-   "p": 0.985141827023597,
+   "p": 0.16582378944540394,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -898,7 +898,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r107",
    "status": "free",
-   "p": 0.9872106710470478,
+   "p": 0.05594833356980103,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -908,8 +908,8 @@
    "horizon_min": 0,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
-   "status": "full",
-   "p": 0.3341245967736474,
+   "status": "free",
+   "p": 0.6021354206513956,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -919,8 +919,8 @@
    "horizon_min": 15,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
-   "status": "full",
-   "p": 0.6626215737179147,
+   "status": "free",
+   "p": 0.4037929750248598,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -930,8 +930,8 @@
    "horizon_min": 30,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
-   "status": "full",
-   "p": 0.8221657803080586,
+   "status": "free",
+   "p": 0.24999946134925438,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -941,8 +941,8 @@
    "horizon_min": 60,
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
-   "status": "full",
-   "p": 0.9436720906133311,
+   "status": "free",
+   "p": 0.04942701723987872,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -953,7 +953,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.9634146341463414,
+   "p": 0.1951219512195122,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -964,7 +964,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.8725490196078431,
+   "p": 0.12745098039215685,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -975,7 +975,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.7682926829268293,
+   "p": 0.012195121951219513,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -986,7 +986,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.5121951219512195,
+   "p": 0.024390243902439025,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -997,7 +997,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r107",
    "status": "full",
-   "p": 0.2456506358512398,
+   "p": 0.18243556772482955,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1008,7 +1008,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r107",
    "status": "full",
-   "p": 0.6102007044424456,
+   "p": 0.36802065018973873,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1019,7 +1019,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r107",
    "status": "full",
-   "p": 0.812428210636624,
+   "p": 0.384898372896461,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1030,7 +1030,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r107",
    "status": "full",
-   "p": 0.8944890276079372,
+   "p": 0.11929743063820347,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1041,7 +1041,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r107",
    "status": "free",
-   "p": 0.9741676173900928,
+   "p": 0.9627494875542221,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1052,7 +1052,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r107",
    "status": "free",
-   "p": 0.9828891588881341,
+   "p": 0.7388711022681198,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1063,7 +1063,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r107",
    "status": "free",
-   "p": 0.9847619938940215,
+   "p": 0.38821566529999674,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1074,7 +1074,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r107",
    "status": "free",
-   "p": 0.9167454305185804,
+   "p": 0.08390965228492431,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1095,7 +1095,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r101",
    "status": "free",
-   "p": 0.9770056736197507,
+   "p": 0.597931553098995,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1106,7 +1106,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r101",
    "status": "free",
-   "p": 0.977414754071845,
+   "p": 0.2918997549767336,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1117,7 +1117,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r101",
    "status": "free",
-   "p": 0.9748505581672091,
+   "p": 0.2050880664144376,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1128,7 +1128,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r101",
    "status": "free",
-   "p": 0.9636134949640006,
+   "p": 0.1830406572307448,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1139,7 +1139,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r101",
    "status": "free",
-   "p": 0.9766396333597723,
+   "p": 0.6628487416992952,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1150,7 +1150,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r101",
    "status": "free",
-   "p": 0.9842136786910567,
+   "p": 0.31492880828693043,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1161,7 +1161,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r101",
    "status": "free",
-   "p": 0.9853135752132257,
+   "p": 0.19865731425985012,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1172,7 +1172,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r101",
    "status": "free",
-   "p": 0.9872489932481049,
+   "p": 0.27838625702461534,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1205,7 +1205,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r101",
    "status": "unknown",
-   "p": 0.9878048780487805,
+   "p": 0.1951219512195122,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1216,7 +1216,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r101",
    "status": "unknown",
-   "p": 0.9512195121951219,
+   "p": 0.34146341463414637,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1249,7 +1249,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r101",
    "status": "unknown",
-   "p": 0.4634146341463415,
+   "p": 0.2073170731707317,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1260,7 +1260,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r101",
    "status": "unknown",
-   "p": 0.9878048780487805,
+   "p": 0.35365853658536583,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1271,7 +1271,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
    "status": "free",
-   "p": 0.9754653743252901,
+   "p": 0.795781834863695,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1282,7 +1282,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
    "status": "free",
-   "p": 0.9835845042180722,
+   "p": 0.4164644252111758,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1293,7 +1293,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
    "status": "free",
-   "p": 0.9850515626068059,
+   "p": 0.222164142809792,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1304,7 +1304,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r101",
    "status": "free",
-   "p": 0.9754161944885655,
+   "p": 0.2925047154955063,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1315,7 +1315,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
    "status": "free",
-   "p": 0.9750471254458812,
+   "p": 0.7261477883887206,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1326,7 +1326,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
    "status": "free",
-   "p": 0.9833604041596089,
+   "p": 0.3672252608766727,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1337,7 +1337,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
    "status": "free",
-   "p": 0.9849582386673615,
+   "p": 0.20631019844854126,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1348,7 +1348,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r101",
    "status": "free",
-   "p": 0.9636495604439941,
+   "p": 0.22276494557663926,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1359,7 +1359,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r101",
    "status": "free",
-   "p": 0.9588109329416253,
+   "p": 0.7976125092192792,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1370,7 +1370,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r101",
    "status": "free",
-   "p": 0.8747849997227517,
+   "p": 0.45415648444173445,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1381,7 +1381,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r101",
    "status": "free",
-   "p": 0.7507382689304021,
+   "p": 0.31302914933928283,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1392,7 +1392,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r101",
    "status": "free",
-   "p": 0.8109682693489365,
+   "p": 0.5760617248126536,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1436,7 +1436,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r101",
    "status": "free",
-   "p": 0.987125918820016,
+   "p": 0.9402055932857255,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1457,7 +1457,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "free",
-   "p": 0.9722072670308803,
+   "p": 0.6219235860433466,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1468,7 +1468,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "free",
-   "p": 0.977414754071845,
+   "p": 0.37584036711082885,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1479,7 +1479,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "free",
-   "p": 0.9643058664993631,
+   "p": 0.26835621642151475,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1490,7 +1490,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r105",
    "status": "free",
-   "p": 0.8216911608306814,
+   "p": 0.04111832309742555,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1501,7 +1501,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
    "status": "free",
-   "p": 0.9766396333597723,
+   "p": 0.6355625772070798,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1512,7 +1512,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
    "status": "free",
-   "p": 0.9842136786910567,
+   "p": 0.4184264686587026,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1523,7 +1523,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
    "status": "free",
-   "p": 0.9853135752132257,
+   "p": 0.35598856645052523,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1534,7 +1534,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r105",
    "status": "free",
-   "p": 0.9872489932481049,
+   "p": 0.10117057296874293,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1567,7 +1567,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
    "status": "unknown",
-   "p": 0.9512195121951219,
+   "p": 0.34146341463414637,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1578,7 +1578,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r105",
    "status": "unknown",
-   "p": 0.9390243902439024,
+   "p": 0.24390243902439024,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1611,7 +1611,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r105",
    "status": "unknown",
-   "p": 0.9878048780487805,
+   "p": 0.35365853658536583,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1622,7 +1622,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r105",
    "status": "unknown",
-   "p": 0.9878048780487805,
+   "p": 0.024390243902439025,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1633,7 +1633,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r103",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.08536585365853659,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1644,7 +1644,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r103",
    "status": "stale",
-   "p": 0.9803921568627451,
+   "p": 0.16666666666666666,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1655,7 +1655,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r103",
    "status": "stale",
-   "p": 0.975609756097561,
+   "p": 0.2682926829268293,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1666,7 +1666,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r103",
    "status": "stale",
-   "p": 0.9634146341463414,
+   "p": 0.15853658536585366,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1677,7 +1677,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r103",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.06097560975609756,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1688,7 +1688,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r103",
    "status": "stale",
-   "p": 0.9803921568627451,
+   "p": 0.1568627450980392,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1699,7 +1699,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r103",
    "status": "stale",
-   "p": 0.9634146341463414,
+   "p": 0.1951219512195122,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1710,7 +1710,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r103",
    "status": "stale",
-   "p": 0.7682926829268293,
+   "p": 0.012195121951219513,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1721,7 +1721,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r105",
    "status": "free",
-   "p": 0.9019173716278561,
+   "p": 0.766004975156074,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1732,7 +1732,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r105",
    "status": "free",
-   "p": 0.811053406498355,
+   "p": 0.5497538742783292,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1743,7 +1743,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r105",
    "status": "free",
-   "p": 0.8321725237380522,
+   "p": 0.628586886718927,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1754,7 +1754,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r105",
    "status": "free",
-   "p": 0.9636575232975203,
+   "p": 0.47035377977132625,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1787,7 +1787,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r105",
    "status": "free",
-   "p": 0.9847619938940215,
+   "p": 0.944318175006291,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1798,7 +1798,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r105",
    "status": "free",
-   "p": 0.987125918820016,
+   "p": 0.2950511171892315,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1819,7 +1819,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r109",
    "status": "free",
-   "p": 0.9393711121384147,
+   "p": 0.6191950803359498,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1830,7 +1830,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r109",
    "status": "free",
-   "p": 0.8608874408856924,
+   "p": 0.2866108139682845,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1841,7 +1841,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r109",
    "status": "free",
-   "p": 0.775535209778901,
+   "p": 0.13975232980582203,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1852,7 +1852,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r109",
    "status": "free",
-   "p": 0.704350146008035,
+   "p": 0.03879933070962621,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1863,7 +1863,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r109",
    "status": "free",
-   "p": 0.9775313380817402,
+   "p": 0.6740842211960897,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1874,7 +1874,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r109",
    "status": "free",
-   "p": 0.9825307899045239,
+   "p": 0.33882582905569736,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1885,7 +1885,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r109",
    "status": "free",
-   "p": 0.9873701928889208,
+   "p": 0.1694533432649797,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1896,7 +1896,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r109",
    "status": "free",
-   "p": 0.9895655381377242,
+   "p": 0.0397821333938329,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -1929,7 +1929,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "unknown",
-   "p": 0.9313725490196079,
+   "p": 0.14705882352941177,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1940,7 +1940,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "unknown",
-   "p": 0.9411764705882353,
+   "p": 0.058823529411764705,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1973,7 +1973,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r109",
    "status": "unknown",
-   "p": 0.9901960784313726,
+   "p": 0.0196078431372549,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1984,7 +1984,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r109",
    "status": "unknown",
-   "p": 0.9509803921568627,
+   "p": 0.0196078431372549,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -1995,7 +1995,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
    "status": "stale",
-   "p": 0.9607843137254902,
+   "p": 0.23529411764705882,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2006,7 +2006,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
    "status": "stale",
-   "p": 0.9634146341463414,
+   "p": 0.15853658536585366,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2017,7 +2017,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
    "status": "stale",
-   "p": 0.9705882352941176,
+   "p": 0.08823529411764706,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2028,7 +2028,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r107",
    "status": "stale",
-   "p": 0.9607843137254902,
+   "p": 0.0196078431372549,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2039,7 +2039,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.8725490196078431,
+   "p": 0.12745098039215685,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2050,7 +2050,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.7682926829268293,
+   "p": 0.012195121951219513,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2061,7 +2061,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.6372549019607843,
+   "p": 0.0196078431372549,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2072,7 +2072,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r106",
    "status": "stale",
-   "p": 0.43137254901960786,
+   "p": 0.0196078431372549,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2083,7 +2083,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r109",
    "status": "free",
-   "p": 0.9549064728514647,
+   "p": 0.8583485550662223,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2094,7 +2094,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r109",
    "status": "free",
-   "p": 0.9657191022502443,
+   "p": 0.6327603883803482,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2105,7 +2105,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r109",
    "status": "free",
-   "p": 0.9459409679546221,
+   "p": 0.34855683893673806,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2116,7 +2116,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r109",
    "status": "free",
-   "p": 0.9516818955368471,
+   "p": 0.18685382259077302,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2127,7 +2127,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r109",
    "status": "free",
-   "p": 0.9747273296369493,
+   "p": 0.8852293413646091,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2138,7 +2138,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r109",
    "status": "free",
-   "p": 0.9813630922426055,
+   "p": 0.5221696386030665,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2149,7 +2149,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r109",
    "status": "free",
-   "p": 0.9623592902944454,
+   "p": 0.22267356348011946,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2160,7 +2160,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r109",
    "status": "free",
-   "p": 0.8291148225354201,
+   "p": 0.09356971930669,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2181,7 +2181,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r082",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.4146341463414634,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2192,7 +2192,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r082",
    "status": "stale",
-   "p": 0.9901960784313726,
+   "p": 0.46078431372549017,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2203,7 +2203,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r082",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.5365853658536586,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2214,7 +2214,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r082",
    "status": "stale",
-   "p": 0.9878048780487805,
+   "p": 0.6585365853658537,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2225,7 +2225,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r083",
    "status": "free",
-   "p": 0.9766396333597723,
+   "p": 0.9311626925394134,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2236,7 +2236,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r083",
    "status": "free",
-   "p": 0.9842136786910567,
+   "p": 0.9152152384432086,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2247,7 +2247,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r083",
    "status": "free",
-   "p": 0.9853135752132257,
+   "p": 0.9223810743369557,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2258,7 +2258,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r083",
    "status": "free",
-   "p": 0.9872489932481049,
+   "p": 0.9281770985628142,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2313,7 +2313,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r083",
    "status": "free",
-   "p": 0.9678289368885273,
+   "p": 0.8833987047757033,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2324,7 +2324,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r083",
    "status": "free",
-   "p": 0.9637023388550618,
+   "p": 0.7895117114418795,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2335,7 +2335,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r083",
    "status": "free",
-   "p": 0.9540284838244251,
+   "p": 0.7466061958299458,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2346,7 +2346,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r083",
    "status": "free",
-   "p": 0.9754225401929054,
+   "p": 0.7868124465266276,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2401,7 +2401,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r083",
    "status": "free",
-   "p": 0.9750471254458812,
+   "p": 0.9543055140244512,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2412,7 +2412,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r083",
    "status": "free",
-   "p": 0.9833604041596089,
+   "p": 0.9379609725492872,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2423,7 +2423,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r083",
    "status": "free",
-   "p": 0.9849582386673615,
+   "p": 0.9234860249658757,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2434,7 +2434,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r083",
    "status": "free",
-   "p": 0.9871697069477197,
+   "p": 0.9518894871921313,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2543,7 +2543,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r110",
    "status": "free",
-   "p": 0.8673708351956818,
+   "p": 0.5506760003302404,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2554,7 +2554,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r110",
    "status": "free",
-   "p": 0.7894781940234412,
+   "p": 0.26484936818534566,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2565,7 +2565,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r110",
    "status": "free",
-   "p": 0.722849179980184,
+   "p": 0.1323464465807976,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2576,7 +2576,7 @@
    "segment_id": "A-in",
    "latest_observation_id": "obs-A-in-r110",
    "status": "free",
-   "p": 0.7249624545689063,
+   "p": 0.03900450625786325,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2587,7 +2587,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r110",
    "status": "free",
-   "p": 0.9766396333597723,
+   "p": 0.6355625772070798,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2598,7 +2598,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r110",
    "status": "free",
-   "p": 0.9842136786910567,
+   "p": 0.31492880828693043,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2609,7 +2609,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r110",
    "status": "free",
-   "p": 0.9853135752132257,
+   "p": 0.1567023136756701,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2620,7 +2620,7 @@
    "segment_id": "A-out",
    "latest_observation_id": "obs-A-out-r110",
    "status": "free",
-   "p": 0.9872489932481049,
+   "p": 0.04209867828345215,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2631,7 +2631,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "stale",
-   "p": 0.9390243902439024,
+   "p": 0.24390243902439024,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2642,7 +2642,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "stale",
-   "p": 0.9313725490196079,
+   "p": 0.14705882352941177,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2653,7 +2653,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "stale",
-   "p": 0.926829268292683,
+   "p": 0.07317073170731707,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2664,7 +2664,7 @@
    "segment_id": "B-in",
    "latest_observation_id": "obs-B-in-r109",
    "status": "stale",
-   "p": 0.975609756097561,
+   "p": 0.07317073170731707,
    "basis": "baseline_only",
    "abstain_reason": null
   },
@@ -2675,7 +2675,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r110",
    "status": "free",
-   "p": 0.975869911375463,
+   "p": 0.6582514191415058,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2686,7 +2686,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r110",
    "status": "free",
-   "p": 0.9838012574027368,
+   "p": 0.320536945329465,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2697,7 +2697,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r110",
    "status": "free",
-   "p": 0.985141827023597,
+   "p": 0.16582378944540394,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2708,7 +2708,7 @@
    "segment_id": "B-out",
    "latest_observation_id": "obs-B-out-r110",
    "status": "free",
-   "p": 0.9164818859221936,
+   "p": 0.05594833356980103,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2719,7 +2719,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r110",
    "status": "free",
-   "p": 0.9679785601810571,
+   "p": 0.7209136934213636,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2730,7 +2730,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r110",
    "status": "free",
-   "p": 0.9703956651714001,
+   "p": 0.3768979080711598,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2741,7 +2741,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r110",
    "status": "free",
-   "p": 0.9747422731500894,
+   "p": 0.17061769552620995,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2752,7 +2752,7 @@
    "segment_id": "C-in",
    "latest_observation_id": "obs-C-in-r110",
    "status": "free",
-   "p": 0.9283188511097339,
+   "p": 0.0452436627566399,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2763,7 +2763,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r110",
    "status": "free",
-   "p": 0.9128222911815911,
+   "p": 0.6984923064934806,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2774,7 +2774,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r110",
    "status": "free",
-   "p": 0.749877613020812,
+   "p": 0.34128272852791747,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2785,7 +2785,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r110",
    "status": "free",
-   "p": 0.5853888496077038,
+   "p": 0.17557409159779835,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2796,7 +2796,7 @@
    "segment_id": "C-out",
    "latest_observation_id": "obs-C-out-r110",
    "status": "free",
-   "p": 0.39916604435458086,
+   "p": 0.0463638467986976,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2807,7 +2807,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r110",
    "status": "free",
-   "p": 0.9682931931605869,
+   "p": 0.8355415500951253,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2818,7 +2818,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r110",
    "status": "free",
-   "p": 0.9512629115920275,
+   "p": 0.48602228105393275,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2829,7 +2829,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r110",
    "status": "free",
-   "p": 0.9339653422476148,
+   "p": 0.26213274008450155,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2840,7 +2840,7 @@
    "segment_id": "D-in",
    "latest_observation_id": "obs-D-in-r110",
    "status": "free",
-   "p": 0.9754028505243345,
+   "p": 0.20021125355460087,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2851,7 +2851,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r110",
    "status": "free",
-   "p": 0.9741676173900928,
+   "p": 0.8057502023109986,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2862,7 +2862,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r110",
    "status": "free",
-   "p": 0.9641185391481331,
+   "p": 0.39474307370143297,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2873,7 +2873,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r110",
    "status": "free",
-   "p": 0.9240962655624259,
+   "p": 0.2062184803052095,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },
@@ -2884,7 +2884,7 @@
    "segment_id": "D-out",
    "latest_observation_id": "obs-D-out-r110",
    "status": "free",
-   "p": 0.7642543725321362,
+   "p": 0.09563973366849693,
    "basis": "recent_and_baseline",
    "abstain_reason": null
   },

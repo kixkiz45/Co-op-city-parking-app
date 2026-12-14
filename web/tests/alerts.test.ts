@@ -32,9 +32,10 @@ function flappingContext(stopAfter: number): PlanContext {
 
 describe("mock alerts", () => {
   test("a threshold crossing is delivered once in-app; repeats are suppressed as duplicates", () => {
-    const log = alertLog(ctx("sim03-loop-full"), sub({ createdT: 64800, targetT: 70200, windowEndT: 71400, building: "B2" }), 71400);
+    const log = alertLog(ctx("sim03-loop-full"), sub({ createdT: 64800, targetT: 68400, windowEndT: 72900, building: "B1", walkToleranceM: 250 }), 72900);
     expect(log.length).toBeGreaterThan(0);
     const delivered = log.filter((e) => e.outcome === "delivered");
+    expect(delivered.some(e => e.kind === "below_threshold")).toBe(true);
     const keys = delivered.map((e) => e.dedupeKey);
     expect(new Set(keys).size).toBe(keys.length);
     for (const e of log) expect(e.channel).toBe(ALERT_CHANNEL);
