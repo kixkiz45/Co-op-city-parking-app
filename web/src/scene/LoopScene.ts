@@ -6,6 +6,7 @@ import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain
 import { homeGeometry, isOutskirtsHome } from "./homes";
 import { crossing, railHeight, riverSurface, addWaterfront, addRailBridge } from "./riverBridge";
 import { frontagePoint, frontageLength, frontageHeading, schoolFacingHeading } from "../domain/schoolFrontage";
+import { buildEinsteinMall, mallBoundary, mallPoint } from "./einsteinMall";
 import { schoolyard, yardPoint, yardBoundary } from "./schoolyard";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
@@ -209,6 +210,7 @@ export class LoopScene {
 
     this.buildGround();
     schoolyard(this.scene);
+    buildEinsteinMall(this.scene);
     this.buildRiverAndRail();
     this.buildCourts();
     this.buildSchoolBuses();
@@ -755,7 +757,6 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
-    const storefront = new THREE.MeshStandardMaterial({map: neighborhoodTexture("shop", 19, -4.4), roughness: 0.64});
     const homeWall = new THREE.MeshStandardMaterial({map:neighborhoodTexture("home",1), side:THREE.DoubleSide, roughness:0.89});
     const shingles = [0x444447,0x544c47,0x514c4b].map(color =>
       new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
@@ -789,17 +790,6 @@ export class LoopScene {
       const pool = skins[b.kind];
       const skin = pool[i % pool.length]!;
       solid(extrudeFootprint(b.footprint, b.height_m), [roofMat, skin]);
-      if (b.building_id === "B1") {
-        const frontage = solid(extrudeFootprint(b.footprint, 4.4), [roofMat, storefront]);
-        // A projecting plinth keeps the storefront clear of the upper wall.
-        frontage.geometry.computeVertexNormals();
-        const position = frontage.geometry.getAttribute("position");
-        const normal = frontage.geometry.getAttribute("normal");
-        for (let j = 0; j < position.count; j++) {
-          position.setX(j, position.getX(j) + 0.08 * normal.getX(j));
-          position.setZ(j, position.getZ(j) + 0.08 * normal.getZ(j));
-        }
-      }
       if (b.building_id === "B1" || b.building_id === "B2") {
         const roofUnits = new THREE.MeshStandardMaterial({ color: 0x8b918f, roughness: 0.82 });
         const grille = new THREE.MeshStandardMaterial({ color: 0x353e40, roughness: 0.8 });
@@ -849,8 +839,9 @@ export class LoopScene {
     for (const b of this.geo.g.buildings) {
       const sb = this.site.buildings.find((x) => x.building_id === b.building_id);
       const H = sb?.height_m ?? b.height_m;
-      const c = v3(b.center);
-      const e = v3(b.entrance);
+      const shops = b.building_id === "B1";
+      const c = v3(shops ? mallPoint(34,-55) : b.center);
+      const e = v3(shops ? mallPoint(34,-95) : b.entrance);
       const canopy = solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
       canopy.castShadow = true;
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
@@ -875,7 +866,7 @@ export class LoopScene {
       ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
       ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) => distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 8 || pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
+    const blocked = (x: number, y: number) => pointInRing(x,y,mallBoundary) || distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 8 || pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
       this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
       this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
       [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
@@ -1080,6 +1071,12 @@ export class LoopScene {
   showSchoolFrontage() {
     const aim=v3(frontagePoint(frontageLength*0.53),1.4);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-34,32,9)),aim,false);
+  }
+
+  showMall(north: boolean) {
+    const aim = v3(mallPoint(32,north ? -92 : 0),2.6);
+    const eye = v3(mallPoint(north ? 18 : 16,north ? -117 : 26),6.8);
+    this.moveCamera(eye,aim,false);
   }
 
   showSchoolyard() {

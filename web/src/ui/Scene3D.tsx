@@ -102,6 +102,8 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
       <div className="scene-tools">
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showSchoolyard()}>Zoom to P.S. 160 schoolyard</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(false)}>Loop South shops</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(true)}>Einstein Post Office</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showEarhartHomes()}>Earhart Lane homes</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => {

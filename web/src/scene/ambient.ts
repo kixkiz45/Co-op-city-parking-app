@@ -3,6 +3,7 @@
  * footpaths. It is scenery only. It never parks, never touches the curb model or the snapshot,
  * and every position is a pure function of (layout, time) so it needs no state.
  */
+import { mallPromenades } from "./einsteinMall";
 import type { SiteFixture } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
 
@@ -143,7 +144,14 @@ export interface Walk {
 
 /** People on the footpaths within `radius`: about one per `spacing` metres, each walking back and forth. */
 export function walks(site: SiteFixture, radius = 260, spacing = 45): Walk[] {
-  const out: Walk[] = [];
+  const out: Walk[] = mallPromenades.map((pts, row) => {
+    const {cum,len} = polyline(pts);
+    const people = Array.from({length: 14}, (_, i) => ({
+      start: (i + .35) * 2 * len / 14, speed: .85 + ((i * 7) % 11) / 16,
+      side: .55, key: 900000 + row * 100 + i * 37, jog: false
+    }));
+    return {pts,cum,len,people};
+  });
   site.paths.forEach((p, idx) => {
     if (p.line.length < 2 || !near(p.line, radius)) return;
     const { cum, len } = polyline(p.line);
