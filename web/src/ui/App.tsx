@@ -15,13 +15,15 @@ import { Comparisons, PlanResult } from "./PlanResult";
 import { Playback } from "./Playback";
 import { Schematic2D } from "./Schematic2D";
 import { SideList } from "./SideList";
+import cleaningRecords from "../domain/neighborhoodCleaning.json";
+import { nearbyOpenings, neighborhoodSpaces } from "../domain/neighborhood";
 import { Scene3D } from "./Scene3D";
 import { WatchArrival } from "./WatchArrival";
 import { AlertsPanel } from "./AlertsPanel";
 import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
-import { closedLabel, closures, momentOf } from "../domain/curbRules";
+import { clock12, ruleText, closedLabel, closures, momentOf } from "../domain/curbRules";
 import { WhereAreYou } from "./WhereAreYou";
 import { ParkedCard } from "./ParkedCard";
 import { loadParked, saveParked, type ParkedCar } from "../domain/parked";
@@ -197,6 +199,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   }, [clock]);
 
   const targetT = plan.input.targetT;
+  const [cleaningStreet,setCleaningStreet] = useState<keyof typeof cleaningRecords>("Einstein Loop South");
+  const [streetFocus,setStreetFocus] = useState<[number,number]>();
+  const outerSpaces = useMemo(() => neighborhoodSpaces(data.site,data.geometry),[data]);
+  const nearby = useMemo(() => nearbyOpenings(outerSpaces,
+    data.geometry.buildings.find(b => b.building_id === settings.building)!.entrance,
+    targetT, settings.walkToleranceM), [outerSpaces,data,settings.building,targetT,settings.walkToleranceM]);
   const [watching, setWatching] = useState(false);
   const exampleCar = useMemo(
     () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
@@ -277,6 +285,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         ) : null}
         {use3d && !no3dReason ? (
           <Scene3D
+            focus={streetFocus}
+            onSeek={clock.setT}
             geo={geo}
             site={data.site}
             mode={mode}
@@ -296,6 +306,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
               ghost,
               origin: origin?.at ?? null,
               route,
+              neighborhoodTime: mode === "arrival_forecast" ? targetT : clock.t,
               timeOfDay: clock.t,
               schoolDay: moment.schoolDay,
               destination: settings.building,
@@ -325,6 +336,26 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           onShow={showOnMap}
         />
         <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
+        <section className="card">
+          <h2>Parking around your destination</h2>
+          <p>Nearby streets at {clockTime(start,targetT)} · synthetic spaces within {settings.walkToleranceM} m straight-line distance. Posted restrictions on these additional streets are unverified.</p>
+          {nearby.length ? <ul>{nearby.map(({space,open,meters}) => <li key={space.street}>
+            <strong>{space.street}</strong> · {open} simulated open · nearest {Math.round(meters)} m
+            {use3d && !no3dReason && <button className="btn" onClick={() => {
+              setStreetFocus([...space.at]); document.querySelector(".scene3d")?.scrollIntoView({block:"center"});
+            }}>View curb</button>}
+          </li>)}</ul> : <p>No simulated openings on additional streets within this distance.</p>}
+          <details><summary>Street cleaning by block and side</summary>
+            <label>Street <select aria-label="Street cleaning street" value={cleaningStreet} onChange={e => setCleaningStreet(e.target.value as keyof typeof cleaningRecords)}>
+              {Object.keys(cleaningRecords).sort().map(street => <option key={street}>{street}</option>)}
+            </select></label>
+            <p>Cached NYC DOT signs. Check the posted sign at the space.</p>
+            <ul>{cleaningRecords[cleaningStreet].map((r,i) => <li key={i}>{r.from} to {r.to}, {r.side} side · {r.days.join(", ")} {clock12(r.start)}–{clock12(r.end)}</li>)}</ul>
+          </details>
+          <details><summary>Parking and cleaning near P.S. 160</summary>
+            {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
+          </details>
+        </section>
         <Comparisons plan={plan} startUtc={start} />
         <WatchArrival
           car={exampleCar}

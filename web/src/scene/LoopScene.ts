@@ -2,6 +2,7 @@
  * Three.js view of the loop. Original procedural models only (no external models, textures or
  * basemap). It renders a projection of the shared snapshot and never owns state.
  */
+import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -14,7 +15,7 @@ import { SkyDome, daylight } from "./sky";
 import { type Court, type Lane, type Walk, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { schoolBusesAt } from "./schoolBus";
-import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
+import { CAR_LEN_M, TRAIN_SPEED_M_S, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
 import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, courtTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
@@ -48,6 +49,7 @@ export interface SceneUpdate {
   followId: string | null;
   ghost: { points: Vec2[]; at: Vec2; heading: number } | null;
   /** Scenario seconds after local midnight; sets sun, sky and lights. */
+  neighborhoodTime?: number;
   timeOfDay?: number;
   /** The resident's destination building, drawn with a marker. */
   destination?: BuildingId | null;
@@ -111,6 +113,9 @@ export class LoopScene {
   private readonly walks: Walk[];
   private readonly parkedFleet = { pickup: fleetMesh("pickup", MAX_CARS), van: fleetMesh("van", MAX_CARS) };
   private readonly trafficFleet = { bus: fleetMesh("bus", MAX_THROUGH), boxTruck: fleetMesh("boxTruck", MAX_THROUGH) };
+  private readonly neighborhood: NeighborhoodSpace[];
+  private readonly neighborhoodCars: THREE.InstancedMesh[];
+  private lastStreetMinute = -2;
   private readonly through: THREE.InstancedMesh[] = [];
   private readonly people: THREE.InstancedMesh;
   private showTraffic = true;
@@ -274,6 +279,15 @@ export class LoopScene {
       head: inst(g.head, headMat, false),
       tail: inst(g.tail, tailMat, false),
     };
+    this.neighborhood = neighborhoodSpaces(site, geo.g);
+    this.neighborhoodCars = Object.values(this.carParts).map(part => {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, this.neighborhood.length);
+      mesh.castShadow = part.castShadow;
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      this.scene.add(mesh);
+      return mesh;
+    });
     this.seekRings = new THREE.InstancedMesh(
       new THREE.RingGeometry(2.3, 3.0, 32).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: SEEKING, transparent: true, opacity: 0.9, depthWrite: false }),
@@ -974,6 +988,47 @@ export class LoopScene {
     this.controls.update();
   }
 
+  focusPoint(point: Vec2) {
+    const aim = v3(point, 2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+  }
+
+  previewTrain() {
+    const track = this.railTracks[0];
+    if (!track) return;
+    let nearest = 0;
+    track.pts.forEach((p,i) => {
+      if (Math.hypot(...p) < Math.hypot(...track.pts[nearest]!)) nearest = i;
+    });
+    const seconds = 12 * 3600 + (track.cum[nearest]! + CAR_LEN_M / 2) / TRAIN_SPEED_M_S;
+    const pose = trainAt(this.railTracks,seconds)[0];
+    if (pose) this.focusPoint([pose.x,pose.y]);
+    return seconds;
+  }
+
+  private updateNeighborhood(seconds: number, visible: boolean) {
+    const minute = visible ? Math.floor(seconds/60) : -1;
+    if (minute === this.lastStreetMinute) return;
+    this.lastStreetMinute = minute;
+    const transform = new THREE.Object3D();
+    const color = new THREE.Color();
+    let count = 0;
+    if (visible) for (const space of this.neighborhood) {
+      if (spaceOpen(space,minute*60)) continue;
+      transform.position.copy(v3(space.at,0.14));
+      transform.rotation.y = space.heading;
+      transform.updateMatrix();
+      for (const mesh of this.neighborhoodCars) mesh.setMatrixAt(count,transform.matrix);
+      this.neighborhoodCars[0]!.setColorAt(count++,color.setHex(PAINT[space.seed % PAINT.length]!));
+    }
+    for (const mesh of this.neighborhoodCars) {
+      mesh.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    this.host.dataset.neighborhoodCars = String(count);
+  }
+
   streetView() {
     // Approach the destination from its street, with the curb in the foreground.
     this.intro = null;
@@ -1096,6 +1151,7 @@ export class LoopScene {
       this.schoolDay = !!u.schoolDay;
       this.setTime(u.timeOfDay);
     }
+    this.updateNeighborhood(u.neighborhoodTime ?? this.sceneT,u.poses !== null);
     this.highlight = u.highlight;
     // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
     if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
@@ -1213,10 +1269,14 @@ export class LoopScene {
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
-      const variant = c.key % 15;
-      if (variant < 3 && !c.police) {
+      const variant = c.key % 97;
+      if (variant < 6 && !c.police) {
         const mesh = variant === 0 ? this.trafficFleet.bus : this.trafficFleet.boxTruck;
-        mesh.setMatrixAt(mesh.count++, m);
+        const index = mesh.count++;
+        mesh.setMatrixAt(index, m);
+        const liveries = [0xe0edf1, 0x93b5c8, 0xdfc5a0, 0xabc6b2];
+        mesh.setColorAt(index,color.setHex(liveries[Math.floor(c.key/97) % liveries.length]!));
+        mesh.instanceColor!.needsUpdate = true;
         mesh.instanceMatrix.needsUpdate = true;
         return;
       }

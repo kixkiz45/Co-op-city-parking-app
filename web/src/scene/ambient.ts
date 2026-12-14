@@ -118,13 +118,17 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
   const slots = lanes.reduce((n, l) => n + l.len / l.gap, 0);
   const keep = Math.min(Math.max(0.15, level), max / Math.max(1, slots));
   lanes.forEach((lane, li) => {
-    const travelled = t * lane.speed + lane.phase;
+    // A bounded pace change shared by a lane keeps following vehicles in order.
+    const phase = li * 1.71;
+    const travelled = t * lane.speed + lane.phase + lane.speed * 0.7 * (Math.sin(t/13 + phase) - Math.sin(phase));
     const first = Math.floor(travelled / lane.gap);
     for (let s = travelled - first * lane.gap, k = 0; s < lane.len && out.length < max; s += lane.gap, k++) {
       const car = first - k;
       if (unit(li, car) >= keep) continue;
+      const position = s + (unit(li + 101, car) - 0.5) * lane.gap * 0.32;
+      if (position < 0 || position > lane.len) continue;
       const key = li * 7919 + (((car % 7919) + 7919) % 7919);
-      out.push({ ...along(lane, s), key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
+      out.push({ ...along(lane, position), key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
     }
   });
   return out;
