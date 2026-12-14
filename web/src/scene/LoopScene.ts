@@ -11,7 +11,7 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { type Lane, type Walk, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { type Court, type Lane, type Walk, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { schoolBusesAt } from "./schoolBus";
 import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
@@ -121,6 +121,10 @@ export class LoopScene {
   private crowd: Crowd | null = null;
   private crowdLoading = false;
   private lastAmbient = 0;
+  private courts: Court[] = [];
+  private balls!: THREE.InstancedMesh;
+  /** Police light bars: red and blue halves, flashing in turn. */
+  private lightBars: THREE.InstancedMesh[] = [];
   private railTracks: Track[] = [];
   private readonly destMarkers = new Map<BuildingId, { group: THREE.Group; ring: THREE.Mesh; label: THREE.Sprite; home: boolean }>();
   private readonly ghostCar: THREE.Group;
@@ -191,6 +195,7 @@ export class LoopScene {
 
     this.buildGround();
     this.buildRiverAndRail();
+    this.buildCourts();
     this.buildSchoolBuses();
     this.buildRoads();
     this.buildCurbs();
@@ -238,6 +243,15 @@ export class LoopScene {
     throughPart(g.wheels, tyre);
     throughPart(g.head, headMat);
     throughPart(g.tail, tailMat);
+    for (const [color, z] of [[0xff2020, 0.32], [0x2050ff, -0.32]] as const) {
+      const bar = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.12, 0.6).translate(-0.4, 1.55, z), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.2 }), MAX_THROUGH);
+      bar.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      bar.count = 0;
+      bar.frustumCulled = false;
+      bar.raycast = () => {};
+      this.lightBars.push(bar);
+      this.scene.add(bar);
+    }
     this.lanes = trafficLanes(site, new Set(geo.g.roads.map((r) => r.name)));
     this.walks = walks(site);
     const person = mergeGeometries([
@@ -457,6 +471,18 @@ export class LoopScene {
       this.scene.add(car);
     }
     this.host.dataset.railTracks = String(this.railTracks.length);
+  }
+
+  /** Hoops at both ends of each mapped basketball court, and the balls the players dribble. */
+  private buildCourts() {
+    this.courts = courts(this.site);
+    this.balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd8621f, roughness: 0.7 }), Math.max(1, this.courts.length));
+    this.balls.count = 0;
+    this.balls.frustumCulled = false;
+    this.balls.castShadow = true;
+    this.balls.raycast = () => {};
+    this.scene.add(this.balls);
+    this.host.dataset.courts = String(this.courts.length);
   }
 
   /** Three yellow school buses (see schoolBus.ts), hidden until a run. */
@@ -1178,12 +1204,17 @@ export class LoopScene {
     const color = new THREE.Color();
     const cars = this.showTraffic ? trafficAt(this.lanes, t, level, MAX_THROUGH) : [];
     const [body] = this.through;
+    const [red, blue] = this.lightBars;
+    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+    // Red and blue alternate three times a second (held steady with reduced motion).
+    const redOn = this.reducedMotion || Math.floor(t * 6) % 2 === 0;
+    let police = 0;
     let sedans = 0;
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
       const variant = c.key % 15;
-      if (variant < 3) {
+      if (variant < 3 && !c.police) {
         const mesh = variant === 0 ? this.trafficFleet.bus : this.trafficFleet.boxTruck;
         mesh.setMatrixAt(mesh.count++, m);
         mesh.instanceMatrix.needsUpdate = true;
@@ -1191,16 +1222,23 @@ export class LoopScene {
       }
       const i = sedans++;
       for (const part of this.through) part.setMatrixAt(i, m);
-      body!.setColorAt(i, color.setHex(PAINT[c.key % PAINT.length]!));
+      body!.setColorAt(i, color.setHex(c.police ? 0xf4f6f8 : PAINT[c.key % PAINT.length]!));
+      if (c.police) police++;
+      red!.setMatrixAt(i, c.police && redOn ? m : hidden);
+      blue!.setMatrixAt(i, c.police && (!redOn || this.reducedMotion) ? m : hidden);
     });
-    for (const part of this.through) {
+    for (const part of [...this.through, ...this.lightBars]) {
       part.count = sedans;
       part.instanceMatrix.needsUpdate = true;
     }
     if (body!.instanceColor) body!.instanceColor.needsUpdate = true;
     // Fewer people out late at night.
     const crowd = Math.min(1, 0.15 + level);
-    const folk = peopleAt(this.walks, t, crowd, MAX_PEOPLE);
+    const game = gameAt(this.courts, t, Number.isNaN(this.lastTime) ? 61200 : this.lastTime);
+    const folk = [...peopleAt(this.walks, t, crowd, MAX_PEOPLE - game.players.length), ...game.players];
+    game.balls.forEach((b, i) => this.balls.setMatrixAt(i, m.makeTranslation(b.x, b.h, -b.y)));
+    this.balls.count = game.balls.length;
+    this.balls.instanceMatrix.needsUpdate = true;
     const dt = Math.min(0.1, Math.max(0, t - this.lastAmbient));
     this.lastAmbient = t;
     this.crowd?.update(folk, this.camera, dt, this.reducedMotion);
@@ -1219,6 +1257,8 @@ export class LoopScene {
     this.updateSchoolBuses(this.sceneT, t);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
+    this.host.dataset.players = String(game.players.length);
+    this.host.dataset.police = String(police);
     this.host.dataset.detailedPeople = String(detailed?.size ?? 0);
     this.host.dataset.peopleLoaded = String(this.crowd?.loaded ?? 0);
   }
