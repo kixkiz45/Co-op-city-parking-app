@@ -190,13 +190,22 @@
       "name": "Normal weekday",
       "description": "Morning departures, daytime workers on Einstein Loop North (Road B), evening resident arrivals and a stable overnight loop.",
       "seed": 20261110,
-      "overrides": {},
+      "overrides": {
+        "initial_occupancy": 0.98,
+        "overnight": {
+          "morning_departure_share": 0.25,
+          "midday_departure_share": 0.05
+        },
+        "profile_scale": {
+          "resident_evening": 2.7
+        }
+      },
       "demo": {
-        "now_t": 64800,
+        "now_t": 67500,
         "eta_min": 20,
         "building_id": "B1",
         "walk_tolerance_m": 250,
-        "talking_point": "Play the day: the loop empties in the morning and refills after 17:00."
+        "talking_point": "By 6:45 PM residents have returned and the school-side curb has reopened. Scrub the clock to see how quickly the evening openings fill."
       }
     },
     {
@@ -332,9 +341,9 @@
       "description": "A busier weekday: most of the loop is tight by 17:30, but daytime workers leave Einstein Loop North (Road B) between 17:40 and 18:05. Best side now is not best at arrival.",
       "seed": 20261114,
       "overrides": {
-        "initial_occupancy": 0.95,
+        "initial_occupancy": 0.98,
         "overnight": {
-          "morning_departure_share": 0.35,
+          "morning_departure_share": 0.25,
           "morning_window": [
             "06:00",
             "09:30"
@@ -346,15 +355,15 @@
           ]
         },
         "profile_scale": {
-          "resident_evening": 1.3
+          "resident_evening": 2.7
         }
       },
       "demo": {
-        "now_t": 61500,
+        "now_t": 60900,
         "eta_min": 60,
         "building_id": "B4",
         "walk_tolerance_m": 200,
-        "talking_point": "Leaving work at 17:05, home in an hour: the nearest open side now is on Einstein Loop East, but Einstein Loop North usually opens by 18:05 as daytime parkers leave."
+        "talking_point": "At 4:55 PM the legal curbs are nearly full. Compare the most recent opening with the forecast for 5:55 PM, as daytime workers begin leaving Einstein Loop North."
       }
     },
     {

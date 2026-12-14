@@ -12,7 +12,7 @@ export const playBoundary: Vec2[] = [
 ];
 
 export function addCourtyardPlayground(scene: THREE.Scene) {
-  const rubber = noiseTexture(57,"#52736c",.13,128,1);
+  const rubber = noiseTexture(57,"#af7767",.13,128,1);
   rubber.wrapS = rubber.wrapT = THREE.RepeatWrapping;
   rubber.repeat.set(.6,.6);
   const surface = new THREE.Mesh(flatPolygon(playBoundary,.11),
@@ -43,8 +43,17 @@ export function addCourtyardPlayground(scene: THREE.Scene) {
       .translate(middle.x,middle.y,middle.z));
   }
   // Contrasting fall zones make the equipment legible from the neighborhood camera.
-  part(0x637d89,new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2).scale(6.8,1,3.6).translate(-2.3,.015,-2));
-  part(0x445b61,new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2).scale(4.2,1,2.6).translate(6,.015,2.35));
+  box(0xb58861,-2.3,.016,-2,13.6,.03,7.2);
+  box(0x84655f,6,.016,2.35,7,.03,4.6);
+  // A chalk hopscotch court marks the flat rubber play surface.
+  for(let i=0;i<7;i++){
+    const z=-4+i*.85;
+    for(const x of (i%2 ? [-8.5,-7.7] : [-8.1])){
+      box(0xffe7bb,x,.035,z,.8,.02,.055);
+      for(const dx of [-.38,.38])box(0xffe7bb,x+dx,.035,z+.4,.05,.02,.8);
+      box(0xffe7bb,x,.035,z+.79,.8,.02,.055);
+    }
+  }
   for(const x of [-5,-1]){
     box(ochre,x,1.42,-2,1.9,.15,1.9);
     for(const dx of [-.85,.85])for(const dz of [-.85,.85])bar([x+dx,0,-2+dz],[x+dx,3.15,-2+dz],.07,teal);
@@ -65,7 +74,7 @@ export function addCourtyardPlayground(scene: THREE.Scene) {
   }
   const chute=new THREE.BufferGeometry();chute.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));chute.computeVertexNormals();chute.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(verts.length/3*2),2));part(ochre,chute);
   for(const z of [-2.4,-1.6])bar([-7.2,.05,z],[-5.9,1.46,z],.06,teal);
-  for(let i=0;i<6;i++)bar([-7.15+i*.23,.15+i*.245,-2.4],[-7.15+i*.23,.15+i*.245,-1.6],.055);
+  for(let i=0;i<6;i++)box(ochre,-7.15+i*.23,.15+i*.245,-2,.29,.10,.9);
   for(const x of [3.5,8.5])for(const z of [1,3.8])bar([x,0,z],[x,2.8,2.4],.085,teal);
   bar([3.3,2.8,2.4],[8.7,2.8,2.4],.095,ochre);
   for(const x of [4.9,7.1]){

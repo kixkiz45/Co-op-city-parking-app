@@ -8,7 +8,7 @@ const spaces = neighborhoodSpaces(readJson<SiteFixture>("site.json"), geometry);
 it("covers the approaches to all ten towers and excludes freeway parking", () => {
   const towers = geometry.buildings.filter(b => b.home);
   expect(towers).toHaveLength(10);
-  for (const tower of towers) expect(nearbyOpenings(spaces,tower.entrance,54000,250).length,tower.name).toBeGreaterThan(0);
+  for (const tower of towers) expect(spaces.some(s => Math.hypot(s.at[0]-tower.entrance[0],s.at[1]-tower.entrance[1]) <= 250),tower.name).toBe(true);
   expect(spaces.some(s => s.street === "Hutchinson River Parkway")).toBe(false);
 });
 it("lists open spaces within the selected distance in nearest-first order", () => {
@@ -24,4 +24,10 @@ it("keeps angled bumpers and cross-street parking outside the swept vehicle body
   const angled = {...parallel,heading:Math.PI/2};
   const atCorner = {...parallel,at:[24,0] as [number,number]};
   expect(clearTrafficPaths([parallel,angled,atCorner],[lane])).toEqual([parallel]);
+});
+
+it("leaves most surrounding bays occupied through the evening rush", () => {
+  for (let minute=17*60; minute<20*60; minute++) {
+    expect(spaces.filter(space=>spaceOpen(space,minute*60)).length).toBeLessThan(spaces.length*.03);
+  }
 });

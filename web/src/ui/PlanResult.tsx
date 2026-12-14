@@ -1,4 +1,3 @@
-import { Portrait, type Expression } from "./ArrivalGuide";
 import { memo } from "react";
 import type { SegmentId } from "../contract/types";
 import type { ArrivalPlan } from "../domain/plan";
@@ -17,7 +16,7 @@ export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BA
   );
 }
 
-function PlanResultView({ plan, startUtc, onShow, expression="welcome", onGuide }: { expression?:Expression; onGuide?:()=>void; plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
+function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
   return (
@@ -25,7 +24,6 @@ function PlanResultView({ plan, startUtc, onShow, expression="welcome", onGuide 
       <div className="answer">
         <ModeLabel mode="arrival_forecast" detail={`for ${at}`} />
         <div className="answer-top">
-          <button className="forecast-portrait" onClick={onGuide} aria-label="Ask the arrival guide"><Portrait expression={expression}/><span>Ask the guide ↗</span></button>
           <div>
             {best ? (
               <>

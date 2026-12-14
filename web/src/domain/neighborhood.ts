@@ -85,7 +85,11 @@ export function clearTrafficPaths(spaces: NeighborhoodSpace[], lanes: Lane[]) {
 
 export function spaceOpen(space: NeighborhoodSpace, seconds: number) {
   const period = 1200 + space.seed % 1800;
-  return (seconds + space.seed) % period < period * 0.19;
+  // A vacated bay stays available briefly. These dwell times are prototype assumptions.
+  const hour = (seconds % 86400) / 3600;
+  const daytime = Math.max(0, Math.min(1, hour - 6, 17 - hour));
+  const vacancySeconds = 12 + 48 * daytime;
+  return (seconds + space.seed) % period < vacancySeconds;
 }
 
 /** Nearest simulated opening on each street within the trip's distance limit. */

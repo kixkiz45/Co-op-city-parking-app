@@ -1,3 +1,7 @@
+import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition, schoolGate, schoolGatePosition } from "./civicBuildings";
+import {schoolFlag} from "./schoolFlag";
+import { streetCoverage } from "../domain/cameraCoverage";
+import { CurbCamera, curbFieldOfView } from "./curbCamera";
 import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
 import { PassengerFleet, passengerLength } from "./passengerFleet";
@@ -130,6 +134,10 @@ export class LoopScene {
   private readonly bestPin: THREE.Group;
   private readonly openPads: THREE.InstancedMesh;
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
+  readonly monitor:CurbCamera;
+  frontageQuarterHour:number|null=null;
+  private readonly frontageContains:(x:number,y:number)=>boolean;
+  private monitorDt=0;
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
   private readonly parkedFleet = new PassengerFleet(MAX_CARS);
@@ -168,6 +176,7 @@ export class LoopScene {
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
   private schoolDay = false;
+  private flag?:ReturnType<typeof schoolFlag>;
   private weather: Weather | null = null;
   private weatherKey = "";
   private readonly precip = new Precipitation();
@@ -304,6 +313,7 @@ export class LoopScene {
       this.lightBars.push(bar);
       this.scene.add(bar);
     }
+    this.frontageContains=streetCoverage(site,"Hutchinson River Parkway East");
     this.lanes = trafficLanes(site, geo.g.roads);
     this.walks = walks(site);
     const person = mergeGeometries([
@@ -327,6 +337,7 @@ export class LoopScene {
       tail: inst(g.tail, tailMat, false),
     };
     this.neighborhood = neighborhoodSpaces(site, geo.g,this.lanes);
+    this.monitor=new CurbCamera(this.scene,host,site,this.neighborhood,person);
     this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
       new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
     this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
@@ -402,7 +413,7 @@ export class LoopScene {
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", (e) => (this.down = { x: e.clientX, y: e.clientY }));
     el.addEventListener("pointerup", (e) => {
-      if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 6) this.pick(e);
+      if (this.monitor.index<0 && this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 6) this.pick(e);
       this.down = null;
     });
 
@@ -818,6 +829,11 @@ export class LoopScene {
       new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
+      if(b.kind==="school" && b.name==="11x160 Campus"){
+        schoolEntrance(this.scene,b.height_m);
+        schoolGate(this.scene);
+        this.flag=schoolFlag(this.scene,schoolFlagPosition);
+      }
       if (isOutskirtsHome(b)) {
         solid(homeGeometry(b),[cladding[i % cladding.length]!,shingles[i % shingles.length]!]);
         // Put the entrance on a substantial wall facing a mapped footpath.
@@ -871,7 +887,7 @@ export class LoopScene {
         return;
       }
       if (b.name==="United Methodist Church of Co-op City") {
-        solid(extrudeFootprint(b.footprint,b.height_m),[concrete,skins.school[0]!]);
+        churchExterior(this.scene,b.footprint,b.height_m);
         const sign=labelSprite(b.name,"#fff","rgba(45,55,50,.94)",4);
         sign.position.copy(v3([-271,-285],b.height_m+3));this.scene.add(sign);
         return;
@@ -882,10 +898,8 @@ export class LoopScene {
       if (b.building_id === "B1" || b.building_id === "B2") {
         const roofUnits = new THREE.MeshStandardMaterial({ color: 0x8b918f, roughness: 0.82 });
         const grille = new THREE.MeshStandardMaterial({ color: 0x353e40, roughness: 0.8 });
-        const center = this.geo.g.buildings.find(building => building.building_id === b.building_id)!.center;
-        for (let unit = 0; unit < 4; unit++) {
-          const x = center[0] + (unit % 2) * 7;
-          const z = -center[1] + Math.floor(unit / 2) * 12;
+        for (const [x,y] of roofPads(b.footprint,3.2,4)) {
+          const z=-y;
           solid(new THREE.BoxGeometry(4.5, 1.4, 2.5), roofUnits, x, b.height_m + 0.7, z);
           for (const offset of [-1, 1]) {
             solid(new THREE.CylinderGeometry(0.84, 0.84, 0.12, 14), grille, x + offset, b.height_m + 1.44, z);
@@ -894,8 +908,6 @@ export class LoopScene {
       }
       if (b.kind !== "tower") return;
       // Rooftop: a pale parapet band, a bulkhead and a timber water tank on legs.
-      const cx = b.footprint.reduce((s, p) => s + p[0], 0) / b.footprint.length;
-      const cy = b.footprint.reduce((s, p) => s + p[1], 0) / b.footprint.length;
       const H = b.height_m;
       // Recessed shadows and projecting balconies break up the long masonry elevations.
       for (let k = 0; k < b.footprint.length; k++) {
@@ -913,6 +925,9 @@ export class LoopScene {
         }
       }
       solid(extrudeFootprint(b.footprint, 1.2), concrete, 0, H, 0);
+      const platform=roofPads(b.footprint,9.2,1)[0];
+      if(!platform)return;
+      const [cx,cy]=platform;
       solid(new THREE.BoxGeometry(7, 4, 6), concrete, cx - 3, H + 2, -cy + 2);
       solid(new THREE.CylinderGeometry(2.6, 2.6, 5, 16), tankMat, cx + 4, H + 6.5, -cy - 3);
       solid(new THREE.ConeGeometry(2.9, 1.8, 16), tankMat, cx + 4, H + 9.9, -cy - 3);
@@ -934,7 +949,6 @@ export class LoopScene {
       const shops = b.building_id === "B1";
       const c = v3(shops ? mallPoint(34,-55) : b.center);
       const e = v3(shops ? mallPoint(34,-95) : b.entrance);
-      if (!shops) solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
       label.position.set(c.x, H + 16, c.z);
       this.scene.add(label);
@@ -1111,8 +1125,9 @@ export class LoopScene {
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
-    for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 1.1 * night;
-    this.streetField.strength.value=.925*night;
+    const streetlightOutput = 0.60;
+    for (const mat of this.nightGlow) mat.emissiveIntensity = streetlightOutput * (0.05 + 1.1 * night);
+    this.streetField.strength.value= streetlightOutput * .925 * night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }
@@ -1211,6 +1226,22 @@ export class LoopScene {
     this.host.dataset.focus = seg;
   }
 
+  selectMonitor(index:number){
+    const mount=this.monitor.mounts[index];
+    this.monitor.select(index);
+    this.controls.enabled=true;
+    this.controls.minDistance=25;
+    if(mount){
+      this.controls.minDistance=1;
+      this.moveCamera(mount.eye,mount.aim,false);
+      this.camera.layers.disable(1);
+
+      this.controls.enabled=false;
+    }else this.resetCamera();
+    this.resize();
+    this.lastStreetMinute=-2;
+  }
+
   private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
     this.camera.layers.enable(1);
     this.raycaster.layers.enable(1);
@@ -1260,6 +1291,18 @@ export class LoopScene {
     this.moveCamera(eye,aim,false);
   }
 
+  showSchoolFlag(){
+    const target=schoolFlagPosition.clone().add(new THREE.Vector3(0,3.4,0));
+    this.moveCamera(target.clone().add(new THREE.Vector3(9,4,-22)),target,false);
+    this.camera.layers.disable(1);
+  }
+
+  showSchoolGate(){
+    const target=schoolGatePosition.clone().add(new THREE.Vector3(0,1.4,0));
+    this.moveCamera(target.clone().add(new THREE.Vector3(-16,4,-8)),target,false);
+    this.camera.layers.disable(1);
+  }
+
   showSchoolyard() {
     const aim=v3(yardPoint(14,24),2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(62,68,29)),aim,false);
@@ -1286,8 +1329,8 @@ export class LoopScene {
   }
 
   showBollerHomes() {
-    const aim=v3([-252,-307],2);
-    this.moveCamera(aim.clone().add(new THREE.Vector3(59,48,44)),aim,false);
+    const aim=v3([-267,-283],4);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(36,13,-14)),aim,false);
   }
 
   previewTrain(residential=false) {
@@ -1315,13 +1358,17 @@ export class LoopScene {
   private updateNeighborhood(seconds: number, visible: boolean) {
     const minute = visible ? Math.floor(seconds/60) : -1;
     if (minute === this.lastStreetMinute) return;
+    if(this.lastStreetMinute>=0 && Math.abs(minute-this.lastStreetMinute)>1)this.monitor.network.reset();
+    this.monitor.censusMinute=minute;
     this.lastStreetMinute = minute;
     const transform = new THREE.Object3D();
     this.neighborhoodCars.reset();
     this.visibleOuterSpaces.length=0;
+    this.monitor.parked=[];
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
+      if(this.monitor.staged.has(space))continue;
       let row=rows.get(space.street);
       if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
       if (spaceOpen(space,minute*60)) {
@@ -1333,6 +1380,8 @@ export class LoopScene {
       transform.rotation.y = space.heading;
       transform.updateMatrix();
       this.neighborhoodCars.place(space.seed,transform.matrix);
+      const bay=this.monitor.bay;
+      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<440)this.monitor.parked.push(space);
     }
     this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
@@ -1371,7 +1420,8 @@ export class LoopScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Widen the lens on tall, narrow screens so the whole loop stays in view.
-    this.camera.fov = w / h < 0.9 ? 55 : 38;
+    const mount=this.monitor.mounts[this.monitor.index];
+    this.camera.fov = mount ? curbFieldOfView(this.camera.aspect) : (w/h<.9?55:38);
     this.camera.updateProjectionMatrix();
   }
 
@@ -1444,9 +1494,11 @@ export class LoopScene {
   }
 
   private tick() {
-    const dt = Math.min(0.05, this.timer.getDelta());
+    this.monitorDt=Math.min(1,this.timer.getDelta());
+    const dt = Math.min(0.05, this.monitorDt);
     const t = this.timer.elapsedTime;
     this.updateAmbient(this.reducedMotion ? 0 : t);
+    if(this.mapOnscreen&&!this.reducedMotion)this.flag?.update(t);
     this.precip.update(dt, this.camera.position, this.reducedMotion);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
@@ -1595,7 +1647,8 @@ export class LoopScene {
     const one = new THREE.Vector3(1, 1, 1);
     const pos = new THREE.Vector3();
     const color = new THREE.Color();
-    const cars = this.showTraffic ? trafficAt(this.lanes, t, level, MAX_THROUGH) : [];
+    const frontage=this.frontageQuarterHour===null?undefined:{quarterHour:this.frontageQuarterHour,contains:this.frontageContains};
+    const cars = this.showTraffic ? trafficAt(this.lanes,t,level,MAX_THROUGH,frontage) : [];
     const [body] = this.through;
     const [red, blue] = this.lightBars;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -1646,6 +1699,7 @@ export class LoopScene {
     this.balls.count = game.balls.length;
     this.balls.instanceMatrix.needsUpdate = true;
     const dt = Math.min(0.1, Math.max(0, t - this.lastAmbient));
+    this.monitor.frame(this.monitorDt,this.camera,cars,folk);
     this.lastAmbient = t;
     this.crowd?.update(folk, this.camera, dt, this.reducedMotion);
     const detailed = this.crowd?.detailed;
@@ -1824,6 +1878,8 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.flag?.dispose();
+    this.monitor.dispose();
     this.streetField.dispose();
     this.precip.dispose();
     this.crowd?.dispose();

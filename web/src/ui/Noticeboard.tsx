@@ -20,15 +20,18 @@ export function NoticeRail(){
     {next?<><b>{month(next.day)} {Number(next.day.slice(-2))}</b><strong>{next.title}</strong></>:<strong>Local stories and resources</strong>}
   </a>;
 }
+function NeighborhoodStory(){
+  return <article className="board-cover">
+      <img src={import.meta.env.BASE_URL+"noticeboard/section-five.webp"} alt="Aerial view of the towers, streets and green spaces of Section 5"/>
+      <div><small>From the Co-op City Times · Dec 12, 2026</small><h3>Garage 7 and the streets around it</h3><p>Section 5 shareholders met with Riverbay on December 10 about the garage vacate order.</p><a href={issue("12-12-26")}>Read the neighborhood report ↗</a></div>
+    </article>;
+}
 export function NoticeboardLead(){
   const upcoming=events.filter(e=>e.day>=todayNY());
   return <>
   <header className="board-mast"><div><small>Co-op City · The Bronx</small><h2>Neighborhood noticeboard</h2></div><a href="https://issuu.com/cctimes" target="_blank" rel="noreferrer">Read the Times ↗</a></header>
-  <div className="board-leads">
-    <article className="board-cover">
-      <img src={import.meta.env.BASE_URL+"noticeboard/section-five.webp"} alt="Aerial view of the towers, streets and green spaces of Section 5"/>
-      <div><small>From the Co-op City Times · Dec 12, 2026</small><h3>Garage 7 and the streets around it</h3><p>Section 5 shareholders met with Riverbay on December 10 about the garage vacate order.</p><a href={issue("12-12-26")}>Read the neighborhood report ↗</a></div>
-    </article>
+  <div className="board-leads"><NeighborhoodStory/>
+
     <section className="board-dates"><h3>On the calendar</h3>{upcoming.map(e=><article key={e.day}><time dateTime={e.day}><small>{month(e.day)}</small><b>{e.day.slice(-2)}</b></time><div><strong>{e.title}</strong><p>{e.detail}</p><a href={e.url}>{e.source} ↗</a> · <button onClick={()=>saveDate(e)}>Save date</button></div></article>)}<a href="https://www.coopcity.com/events">Riverbay events calendar ↗</a></section>
     <article className="neighbor-profile"><img src={import.meta.env.BASE_URL+"noticeboard/sotomayor.webp"} alt="Justice Sonia Sotomayor in her judicial robes"/><div><small>People of Co-op City</small><h3>Sonia Sotomayor</h3><p>Before joining the U.S. Supreme Court, Sotomayor lived in Co-op City with her family as a teenager.</p><a href="https://coophousing.org/cooperative-homes-for-justices-where-three-supremes-lived/">Read her story ↗</a></div></article>
   </div>
