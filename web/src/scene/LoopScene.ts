@@ -1,4 +1,4 @@
-import { apartmentWindows, DrivingLights } from "./nightLighting";
+import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
 import { polyline } from "../domain/traffic";
 import { PassengerFleet, passengerLength } from "./passengerFleet";
 import { pineTexture } from "./pine";
@@ -123,7 +123,7 @@ export class LoopScene {
   private readonly nightGlow: THREE.MeshStandardMaterial[] = [];
   private readonly trafficLights = new DrivingLights(MAX_THROUGH);
   private readonly replayLights = new DrivingLights(MAX_CARS);
-  private readonly poolMaterial = new THREE.MeshBasicMaterial({map:glowTexture(),color:0xffe4b3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
+  private readonly streetField: ReturnType<typeof streetIllumination>;
   private readonly carParts: Record<"body" | "glass" | "wheels" | "head" | "tail" | "shade" | "trim", THREE.InstancedMesh>;
   private readonly seekRings: THREE.InstancedMesh;
   private readonly followRing: THREE.Mesh;
@@ -247,7 +247,7 @@ export class LoopScene {
     this.pavement = new Pavement(this.scene);
     this.buildBuildings();
     this.buildTrees();
-    this.buildLamps();
+    const lampPositions=this.buildLamps();
     this.scene.add(this.trafficLights.group,this.replayLights.group);
     this.buildLabels();
 
@@ -383,6 +383,7 @@ export class LoopScene {
     this.ghostLabel.visible = false;
     this.scene.add(this.ghostLabel);
 
+    this.streetField=streetIllumination(this.scene,lampPositions);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = !reducedMotion;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.006;
@@ -1039,16 +1040,17 @@ export class LoopScene {
     const headMat = new THREE.MeshStandardMaterial({ color: 0xdedad0, emissive: 0xffd9a0, emissiveIntensity: 0 });
     this.nightGlow.push(headMat);
     const head = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.3, 0.6).translate(1.1, 8, 0), headMat, spots.length);
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(48,34).rotateX(-Math.PI/2).translate(5,.29,0),this.poolMaterial,spots.length);
+    const lampPositions:THREE.Vector3[]=[];
     const m = new THREE.Matrix4();
     spots.forEach(([p, rot], i) => {
       m.makeRotationY(rot).setPosition(v3(p));
-      pole.setMatrixAt(i,m);head.setMatrixAt(i,m);pools.setMatrixAt(i,m);
+      pole.setMatrixAt(i,m);head.setMatrixAt(i,m);lampPositions.push(new THREE.Vector3(3,8,0).applyMatrix4(m));
     });
-    this.scene.add(pools);
+
     this.host.dataset.streetLamps=String(spots.length);
     pole.castShadow = true;
     this.scene.add(pole, head);
+    return lampPositions;
   }
 
   private buildLabels() {
@@ -1103,7 +1105,7 @@ export class LoopScene {
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
     for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
-    this.poolMaterial.opacity=1.24*night;
+    this.streetField.strength.value=1.85*night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }
@@ -1814,6 +1816,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.streetField.dispose();
     this.precip.dispose();
     this.crowd?.dispose();
     cancelAnimationFrame(this.raf);

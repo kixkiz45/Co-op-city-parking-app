@@ -77,3 +77,53 @@ export class DrivingLights {
     for(const mesh of [this.front,this.rear,this.road]){mesh.count=this.count;mesh.instanceMatrix.needsUpdate=true;}
   }
 }
+
+/** A single ground-space irradiance map lets the same lamp light asphalt, cars and lower façades. */
+export function streetIllumination(scene:THREE.Scene, lamps:THREE.Vector3[]){
+  const bounds=new THREE.Box3().setFromPoints(lamps).expandByScalar(45);
+  const size=bounds.getSize(new THREE.Vector3());
+  const scale=1024/Math.max(size.x,size.z);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(size.x*scale);canvas.height=Math.ceil(size.z*scale);
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.globalCompositeOperation="lighter";
+  for(const lamp of lamps){
+    const x=(lamp.x-bounds.min.x)*scale,y=(lamp.z-bounds.min.z)*scale,radius=32*scale;
+    const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+    glow.addColorStop(0,"rgba(255,255,255,.88)");glow.addColorStop(.42,"rgba(255,255,255,.55)");glow.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.flipY=false;
+  const strength={value:0};
+  const uv=new THREE.Vector4(bounds.min.x,bounds.min.z,scale/canvas.width,scale/canvas.height);
+  const materials=new Set<THREE.MeshStandardMaterial>();
+  scene.traverse(obj=>{
+    if(!(obj instanceof THREE.Mesh))return;
+    for(const mat of Array.isArray(obj.material)?obj.material:[obj.material])if(mat instanceof THREE.MeshStandardMaterial)materials.add(mat);
+  });
+  const restore:Array<()=>void>=[];
+  for(const mat of materials){
+    const original=mat.onBeforeCompile, originalKey=mat.customProgramCacheKey;
+    restore.push(()=>{mat.onBeforeCompile=original;mat.customProgramCacheKey=originalKey;mat.needsUpdate=true;});
+    const previous=mat.onBeforeCompile.bind(mat);
+    const key=mat.customProgramCacheKey();
+    mat.customProgramCacheKey=()=>key+"-street-illumination";
+    mat.onBeforeCompile=(shader,renderer)=>{
+      previous(shader,renderer);
+      shader.uniforms.streetField={value:texture};shader.uniforms.streetUV={value:uv};shader.uniforms.streetNight=strength;
+      shader.vertexShader="varying vec3 vLampPosition;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
+        vec4 lampVertex=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          lampVertex=instanceMatrix*lampVertex;
+        #endif
+        vLampPosition=(modelMatrix*lampVertex).xyz;`);
+      shader.fragmentShader="varying vec3 vLampPosition; uniform sampler2D streetField; uniform vec4 streetUV; uniform float streetNight;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+        float spill=texture2D(streetField,(vLampPosition.xz-streetUV.xy)*streetUV.zw).r;
+        outgoingLight+=diffuseColor.rgb*vec3(1.,.81,.60)*spill*streetNight*(1.-smoothstep(4.,17.,vLampPosition.y));
+        #include <opaque_fragment>`);
+    };
+  }
+  return {strength,dispose(){for(const reset of restore)reset();texture.dispose();}};
+}
