@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ArrivalPlan } from "../domain/plan";
 import { segmentName } from "../domain/labels";
+import { events, todayNY } from "./Noticeboard";
 import { pct } from "./meta";
 
 const portraits = {welcome:"forecast-guide", thinking:"guide-thinking", discovery:"guide-discovery", pointing:"guide-pointing"};
@@ -15,6 +16,10 @@ export function Portrait({expression}:{expression:Expression}) {
 type Street = {space:{street:string};open:number};
 function answer(question:string, plan:ArrivalPlan, streets:Street[], at:string) {
   const q=question.toLowerCase();
+  if(/event|calendar|weekend|happening|holiday/.test(q)){
+    const next=events.filter(e=>e.day>=todayNY());
+    return next.length?next.map(e=>e.day+" · "+e.title+". "+e.detail).join("\n\n"):"Check Riverbay’s events calendar on the neighborhood noticeboard for new dates.";
+  }
   const street=streets.find(({space})=>q.includes(space.street.toLowerCase()));
   if(street)return `${street.space.street} has ${street.open} simulated openings at ${at}. Check posted signs at your space.`;
   if(/other|alternate|backup|full/.test(q))return plan.alternate?`Try ${segmentName(plan.alternate.segment)} next. The walk is about ${plan.alternate.walkM} m.`:"There is no ranked alternate within your current walking limit.";
@@ -27,10 +32,37 @@ function answer(question:string, plan:ArrivalPlan, streets:Street[], at:string) 
   return "I can explain your curb recommendation, compare a backup, or check a street in the simulated directory. Which would help?";
 }
 
-export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose}:{plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
+type ChatLine={from:"you"|"cora";text:string};
+function VideoPortrait({expression,active}:{expression:Expression;active:boolean}){
+  const [still,setStill]=useState(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(()=>{
+    const media=matchMedia("(prefers-reduced-motion: reduce)");
+    const update=()=>setStill(media.matches);media.addEventListener("change",update);
+    return ()=>media.removeEventListener("change",update);
+  },[]);
+  const base=import.meta.env.BASE_URL+"neighborhood/"+portraits[expression];
+  return <div className="cora-film" data-expression={expression}>
+    {active&&!still?<video key={base} autoPlay muted playsInline preload="metadata" poster={base+".webp"} src={base+".mp4"} aria-hidden="true"/>:<img src={base+".webp"} alt=""/>}
+  </div>;
+}
+export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen}:{onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const timer=useRef<ReturnType<typeof setTimeout>>();
   const [expression,setExpression]=useState<Expression>("welcome");
+  const [lines,setLines]=useState<ChatLine[]>([]);
+  const [intro,setIntro]=useState(false);
+  const thread=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    let seen=false;try{seen=sessionStorage.getItem("cora-welcome")==="seen";}catch{}
+    if(seen)return;
+    const t=setTimeout(()=>{try{if(sessionStorage.getItem("cora-welcome")==="seen")return;}catch{} setIntro(true);},4800);
+    return ()=>clearTimeout(t);
+  },[]);
+  function dismissIntro(){
+    setIntro(false);try{sessionStorage.setItem("cora-welcome","seen");}catch{}
+  }
+  useEffect(()=>{if(open)dismissIntro();},[open]);
+  useEffect(()=>{if(thread.current)thread.current.scrollTop=thread.current.scrollHeight;},[lines,open]);
   const [question,setQuestion]=useState(""),[reply,setReply]=useState("");
   useEffect(()=>{if(open){dialog.current?.showModal();}else {dialog.current?.close();setReply("");setExpression("welcome");}return ()=>clearTimeout(timer.current);},[open]);
   useEffect(()=>{
@@ -42,17 +74,22 @@ export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose}:{plan:
   },[notices]);
   function ask(q:string){
     if(!q.trim())return;
+    setLines(prev=>[...prev,{from:"you" as const,text:q.trim()}].slice(-30));
     clearTimeout(timer.current);setQuestion("");setExpression("thinking");setReply("Checking your trip…");
     const result=answer(q,plan,streets,at);
     const found=streets.some(({space,open})=>open>0 && q.toLowerCase().includes(space.street.toLowerCase()));
-    timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply(result);},650);
+    timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply("");setLines(prev=>[...prev,{from:"cora" as const,text:result}].slice(-30));},650);
   }
-  return <dialog className="guide-dialog" ref={dialog} onClose={onClose} aria-labelledby="guide-title">
+  return <>{!open&&<div className="cora-dock">
+    {intro&&<div className="cora-invite"><button aria-label="Dismiss Cora’s suggestion" onClick={dismissIntro}>×</button><strong>Looking for a space?</strong><p>I can explain your best curb or find a backup.</p><button onClick={onOpen}>Chat with Cora ↗</button></div>}
+    <button className="cora-fab" aria-label="Chat with Cora" onClick={onOpen}><img src={import.meta.env.BASE_URL+"neighborhood/forecast-guide.webp"} alt=""/><b>Cora</b></button>
+  </div>}<dialog className="guide-dialog" ref={dialog} onClose={onClose} aria-labelledby="guide-title">
     <header><span>CO-OP CITY PARKING</span><button autoFocus onClick={onClose} aria-label="Close arrival guide">×</button></header>
-    <Portrait expression={expression}/><h2 id="guide-title">Arrival guide</h2>
-    <p role="status">{reply||answer("Where should I park?",plan,streets,at)}</p>
-    <div className="guide-buttons">{["Why this curb?","What’s my backup?"].map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}{plan.best&&<button onClick={()=>{onClose();onMap();}}>Locate curb ↗</button>}</div>
+    <VideoPortrait expression={expression} active={open}/><h2 id="guide-title">Cora <small>Arrival guide</small></h2>
+    <div className="cora-thread" ref={thread} role="log" aria-label="Chat with Cora" aria-live="polite"><p className="cora-line">{answer("Where should I park?",plan,streets,at)}</p>
+    {lines.map((line,i)=><p key={i} className={"cora-line "+line.from}><small>{line.from==="you"?"You":"Cora"}</small>{line.text}</p>)}{reply&&<p className="cora-line">{reply}</p>}</div>
+    <div className="guide-buttons">{["Why this curb?","What’s my backup?","Local events?"].map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}{plan.best&&<button onClick={()=>{onClose();onMap();}}>Locate curb ↗</button>}</div>
     <form onSubmit={e=>{e.preventDefault();ask(question);}}><label htmlFor="guide-question">Ask about your trip</label><div><input id="guide-question" value={question} maxLength={240} onChange={e=>setQuestion(e.target.value)} placeholder="Which curb is closest?"/><button disabled={!question.trim()}>Ask</button></div></form>
     {notices.length>0&&<section><h3>Trip notices</h3><ul>{notices.map((n,i)=><li key={i}>{n}</li>)}</ul></section>}
-  </dialog>;
+  </dialog></>;
 }

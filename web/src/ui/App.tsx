@@ -1,3 +1,4 @@
+import { NoticeRail } from "./Noticeboard";
 import { ArrivalGuide, Portrait, type Expression } from "./ArrivalGuide";
 import { TwoDrivers } from "./TwoDrivers";
 import { CommunityBrief, CurbTicker } from "./CommunityBrief";
@@ -317,7 +318,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <p>{activeCurb.closedBy ?? (activeCurb.forecast.p === null ? "No arrival estimate" : pct(activeCurb.forecast.p) + " simulated chance")}</p>
           </> : <h2>No curb within your walk has a usable estimate</h2>}
         </div>
-        <button className="guide-launch" onClick={openGuide}><Portrait expression={expression}/><span>Arrival guide <b>Ask about your trip ↗</b></span></button>
+        <button className="guide-launch" onClick={openGuide}><Portrait expression={expression}/><span>Cora · Arrival guide <b>Ask about your trip ↗</b></span></button>
         <section className="curb-signs">
           <h3>Posted signs <small>NYC DOT</small></h3>
           {activeCurb ? <>
@@ -329,7 +330,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <RuleChips rules={rules[activeCurb.segment] ?? []} moment={moment} />
           </> : <p>Select a curb on the map to see its signs.</p>}
         </section>
-        <div ref={setToolsHost} />
+        <div ref={setToolsHost} /><NoticeRail/>
       </aside>
       <div className="col-map stage" id="trip-map">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
@@ -444,7 +445,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
       </div>
       <TwoDrivers onNotice={notify}/>
       <CommunityBrief/>
-      <ArrivalGuide plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+      <ArrivalGuide onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
       <section className="after-parking" id="after-parking">
         <h2>Arrival and parking</h2>
         <WatchArrival

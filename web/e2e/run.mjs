@@ -320,7 +320,8 @@ async function main() {
       const building = page.getByTestId("building");
       await building.focus();
       const was = await building.inputValue();
-      await page.keyboard.press("ArrowDown");
+      // Native select typeahead works on both macOS and Linux.
+      await page.keyboard.press("s");
       const picked = await building.inputValue();
       expectTrue(picked !== was, `building select not keyboard-operable (still ${picked})`);
       const before = await page.getByTestId("scenario-clock").innerText();
@@ -382,6 +383,26 @@ async function main() {
       return `best=${best}`;
     });
 
+    await journey("Cora explains the live plan and the second driver receives the revised curb", ["FR-02"], {viewports:["desktop"]}, async (page)=>{
+      await open(page,"?no3d=1");
+      await page.locator(".cora-fab").click();
+      const chat=page.locator("dialog[open]");
+      await chat.getByRole("button",{name:"What’s my backup?"}).click();
+      await chat.locator(".cora-line.cora").first().waitFor();
+      await chat.getByLabel("Close arrival guide").click();
+      const lab=page.locator("#two-drivers");
+      await lab.getByText("Head to Loop North",{exact:true}).click();
+      const link=await lab.locator("a").getAttribute("href");
+      const viewer=await page.context().browser().newPage();
+      try {
+        await viewer.goto(link);
+        const second=viewer.locator("#two-drivers article").nth(1);
+        await second.getByText(/Loop East/).waitFor();
+        await lab.getByText("Park on Loop East instead",{exact:true}).click();
+        await second.getByText(/Loop North/).waitFor();
+      } finally {await viewer.close();}
+      return "Cora answered; independent viewer updated after both driver decisions";
+    });
     await journey("Every scenario loads with a synthetic label", ["FR-01", "NFR-01"], { viewports: ["desktop"] }, async (page) => {
       await open(page);
       const options = await page.locator(".scenario-pick select option").evaluateAll((os) => os.map((o) => o.value));

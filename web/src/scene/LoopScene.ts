@@ -1007,13 +1007,13 @@ export class LoopScene {
     for (const r of g.roads) {
       const len = this.geo.roadLength(r.road_id);
       const heading = this.geo.heading(r.road_id);
-      for (let s = 16; s < len - 10; s += 32) {
+      for (let s = 16; s < len - 10; s += 44) {
         // Poles on the sidewalk, arms reaching over the road.
         spots.push([this.geo.pointAt(r.road_id, s, g.road_width_m / 2 + 1.2), heading + Math.PI / 2]);
-        spots.push([this.geo.pointAt(r.road_id, s + 16, -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
+        spots.push([this.geo.pointAt(r.road_id, Math.min(s + 22,len - 2), -(g.road_width_m / 2 + 1.2)), heading - Math.PI / 2]);
       }
     }
-    for(let d=12; d<frontageLength; d+=34){
+    for(let d=12; d<frontageLength; d+=46){
       const [x,y]=frontagePoint(d);
       spots.push([[x+Math.sin(frontageHeading)*10.8,y-Math.cos(frontageHeading)*10.8],frontageHeading+Math.PI/2]);
     }
@@ -1021,8 +1021,8 @@ export class LoopScene {
     for (const road of this.site.roads) {
       if (road.line.length<2 || road.width_m<4) continue;
       const path={pts:road.line,...polyline(road.line)};
-      for(let d=16;d<path.len;d+=38){
-        const p=along(path,d), side=Math.floor(d/38)%2===0?1:-1;
+      for(let d=16;d<path.len;d+=48){
+        const p=along(path,d), side=Math.floor(d/48)%2===0?1:-1;
         if (g.roads.some(r=>r.name===road.name && distToLine(p.x,p.y,[r.start,r.end])<10)) continue;
         const offset=(road.width_m/2+1.1)*side;
         const x=p.x-Math.sin(p.heading)*offset, y=p.y+Math.cos(p.heading)*offset;
@@ -1039,7 +1039,7 @@ export class LoopScene {
     const headMat = new THREE.MeshStandardMaterial({ color: 0xdedad0, emissive: 0xffd9a0, emissiveIntensity: 0 });
     this.nightGlow.push(headMat);
     const head = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.3, 0.6).translate(1.1, 8, 0), headMat, spots.length);
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(20,14).rotateX(-Math.PI/2).translate(4,.29,0),this.poolMaterial,spots.length);
+    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(48,34).rotateX(-Math.PI/2).translate(5,.29,0),this.poolMaterial,spots.length);
     const m = new THREE.Matrix4();
     spots.forEach(([p, rot], i) => {
       m.makeRotationY(rot).setPosition(v3(p));
@@ -1103,7 +1103,7 @@ export class LoopScene {
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
     for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
-    this.poolMaterial.opacity=.74*night;
+    this.poolMaterial.opacity=1.24*night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
     this.applyWeatherLight();
   }

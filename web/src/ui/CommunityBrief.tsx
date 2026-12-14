@@ -1,3 +1,4 @@
+import { NoticeboardLead } from "./Noticeboard";
 import { useEffect, useRef, useState } from "react";
 
 type Street = {space:{street:string};open:number};
@@ -42,6 +43,6 @@ export function CommunityBrief(){
     if(panel.current)observer.observe(panel.current);
     return ()=>{observer.disconnect();clearInterval(timer);controller.abort();};
   },[]);
-  return <section ref={panel} className="card community-brief" id="community"><h2>Neighborhood bulletin</h2>
-  <div>{briefs.map(([topic,title,source,href])=><a key={topic} href={href} target="_blank" rel="noreferrer"><small>{topic}</small><strong>{readings[topic!]?.title??title}</strong><span>{readings[topic!]?.source??source} ↗</span></a>)}</div>
-</section>;}
+  return <section ref={panel} className="card community-brief" id="community"><NoticeboardLead/>
+  <div className="board-readings">{briefs.filter(([topic])=>topic!=="Riverbay" && topic!=="Local history").map(([topic,title,source,href])=><a key={topic} href={href} target="_blank" rel="noreferrer"><small>{topic}</small><strong>{readings[topic!]?.title??title}</strong><span>{readings[topic!]?.source??source} ↗</span></a>)}</div>
+<footer className="board-credits">Section 5 aerial · NYS Statewide Digital Orthoimagery Program, 2024. Portrait · Collection of the Supreme Court of the United States.</footer></section>;}
