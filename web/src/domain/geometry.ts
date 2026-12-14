@@ -49,7 +49,7 @@ export class LoopGeometry {
     const s = this.segment(seg);
     return s.from_s + ((slot + 0.5) * (s.to_s - s.from_s)) / s.capacity;
   }
-  /** Posted "back-in angle parking only" (NYC DOT signs): cars sit at 45 degrees, nose to the street. */
+  /** Angle parking on the four central roads follows the posted signs. */
   parksAngled(seg: SegmentId): boolean {
     return !!this.segment(seg).curb_rules?.rules.some((r) => r.kind === "angle_back_in");
   }

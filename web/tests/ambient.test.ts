@@ -5,18 +5,29 @@ import { distToLine, pointInRing } from "../src/scene/models";
 import { POLICE_EVERY, along, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "../src/scene/ambient";
 
 const site = readJson<SiteFixture>("site.json");
-const loopNames = new Set(geometry.roads.map((r) => r.name));
+
 
 describe("through traffic and people (scenery only)", () => {
-  const lanes = trafficLanes(site, loopNames);
+  const lanes = trafficLanes(site, geometry.roads);
 
   test("never drives on the loop's own streets, whose cars come from the simulation", () => {
     expect(lanes.length).toBeGreaterThan(4);
-    const loopLines = site.roads.filter((r) => r.name && loopNames.has(r.name)).map((r) => r.line);
+    const loopLines = geometry.roads.map(r => [r.start,r.end]);
     for (const lane of lanes) {
       const mid = along(lane, lane.len / 2);
       for (const l of loopLines) expect(distToLine(mid.x, mid.y, l)).toBeGreaterThan(4);
     }
+  });
+
+  test("cars travel both ways along the parkway frontage south of the replay", () => {
+    const local = lanes.filter(l => l.pts.some(p => Math.hypot(p[0]+211.29,p[1]+148.55)<5) && l.pts.some(p => Math.hypot(p[0]-25.26,p[1]+428.76)<6));
+    expect(local.length).toBe(1);
+    const headings = local[0]!.pts.flatMap((p,i,pts) =>
+      i > 0 && Math.hypot(p[0]+211.29,p[1]+148.55)<5 ? [Math.sign(p[1]-pts[i-1]![1])] : []);
+    expect(new Set(headings)).toEqual(new Set([-1,1]));
+    const now = trafficAt(local, 12, 1, 50);
+    const later = trafficAt(local, 13, 1, 50);
+    expect(now.some(a => later.some(b => b.key === a.key && Math.hypot(a.x-b.x,a.y-b.y)>5))).toBe(true);
   });
 
   test("same time, same picture: positions depend only on time", () => {
@@ -90,7 +101,7 @@ describe("basketball courts and police patrols", () => {
   });
 
   test("a few through cars are police, and the same cars stay police", () => {
-    const lanes = trafficLanes(site, loopNames);
+    const lanes = trafficLanes(site, geometry.roads);
     const cars = trafficAt(lanes, 300, 1, 260);
     const police = cars.filter((c) => c.police);
     expect(police.length).toBeGreaterThan(0);
