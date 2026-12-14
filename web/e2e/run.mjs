@@ -106,17 +106,6 @@ const open = async (page, query = "", { live = false } = {}) => {
   await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
   return Date.now() - t0;
 };
-/**
- * Waits until the scenario clock has ticked twice. The first frames after load build the 3D scene
- * and can stall the page for seconds on a CI runner's software renderer, so a timing check must
- * start once frames are flowing, not at page load.
- */
-const clockFlowing = async (page) => {
-  for (let i = 0; i < 2; i++) {
-    const t = await page.getByTestId("scenario-clock").getAttribute("data-t");
-    await page.waitForFunction((t0) => document.querySelector("[data-testid=scenario-clock]")?.getAttribute("data-t") !== t0, t, { timeout: 20000, polling: 100 });
-  }
-};
 const versions = (page) =>
   page.evaluate(() => ({
     list: document.querySelector("[data-testid=side-list]")?.getAttribute("data-snapshot-version"),
@@ -158,18 +147,20 @@ async function main() {
 
     await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
       await open(page, "", { live: true });
-      const clockT = async () => Number(await page.getByTestId("scenario-clock").getAttribute("data-t"));
-      await clockFlowing(page);
-      const before = await clockT();
-      const t0 = Date.now();
-      // Real time: the clock runs at street speed, so a few seconds pass on their own. Software GL on CI
-      // can stall a frame for several seconds, so wait for the clock to move, then check the pace.
-      let after = before;
-      while (after - before < 3 && Date.now() - t0 < 30000) {
-        await page.waitForTimeout(500);
-        after = await clockT();
-      }
-      const wall = (Date.now() - t0) / 1000;
+      // Timestamp the actual clock changes in Chrome. Taking one reading in Chrome and
+      // starting a Node timer afterwards loses the time spent waiting for software GL.
+      const {before,after,wall}=await page.getByTestId("scenario-clock").evaluate(el=>new Promise((resolve,reject)=>{
+        let before,started;
+        const timeout=setTimeout(()=>{observer.disconnect();reject(Error("Scenario clock stopped"));},30000);
+        const observer=new MutationObserver(()=>{
+          const value=Number(el.getAttribute("data-t")),now=performance.now();
+          if(before===undefined){before=value;started=now;return;}
+          if(value-before<3 || now-started<3000)return;
+          observer.disconnect();clearTimeout(timeout);
+          resolve({before,after:value,wall:(now-started)/1000});
+        });
+        observer.observe(el,{attributes:true,attributeFilter:["data-t"]});
+      }));
       const pace = (after - before) / wall;
       expectTrue(after - before >= 3 && pace >= 0.5 && pace <= 3, `clock moved ${after - before} s in ${wall.toFixed(1)} s; expected real time`);
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
@@ -258,7 +249,7 @@ async function main() {
       const loaded = await scene.getAttribute("data-people-loaded");
       expectTrue((await scene.getAttribute("data-quality")) === "0", "High did not raise quality");
       await page.getByTestId("graphics").selectOption("low");
-      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-detailed-people") === "0", null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-detailed-people") === "0", null, { timeout: 20000 });
       expectTrue((await scene.getAttribute("data-quality")) === "2", "Low did not lower quality");
       await page.reload();
       await page.getByTestId("plan-result").waitFor();

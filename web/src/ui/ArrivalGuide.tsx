@@ -67,7 +67,7 @@ function VideoPortrait({expression,active,preview=false}:{expression:Expression;
     {active&&welcome&&!preview&&<div className="cora-film-controls"><button onClick={replay}>{still?"Hear greeting":"Replay greeting"}</button>{!still&&<button aria-pressed={!muted} onClick={toggleSound}>{muted?"Sound off":"Sound on"}</button>}</div>}
   </div>;
 }
-export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen}:{onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
+export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen,quiet}:{quiet:boolean;onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const timer=useRef<ReturnType<typeof setTimeout>>();
   const [expression,setExpression]=useState<Expression>("welcome");
@@ -102,7 +102,7 @@ export function ArrivalGuide({plan,streets,at,notices,onMap,open,onClose,onOpen}
     const found=streets.some(({space,open})=>open>0 && q.toLowerCase().includes(space.street.toLowerCase()));
     timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply("");setLines(prev=>[...prev,{from:"cora" as const,text:result}].slice(-30));},650);
   }
-  return <>{!open&&<div className="cora-dock">
+  return <>{!open&&!quiet&&<div className="cora-dock">
     {intro&&<div className="cora-invite"><button aria-label="Dismiss Cora’s suggestion" onClick={dismissIntro}>×</button><VideoPortrait expression="welcome" active preview/><strong>Hi, I’m Cora.</strong><p>I can explain your best curb or find a backup.</p><button onClick={onOpen}>Chat with Cora ↗</button></div>}
     <button className="cora-fab" aria-label="Chat with Cora" onClick={onOpen}><img src={import.meta.env.BASE_URL+"neighborhood/forecast-guide.webp"} alt=""/><b>Cora</b></button>
   </div>}<dialog className="guide-dialog" ref={dialog} onClose={onClose} aria-labelledby="guide-title">

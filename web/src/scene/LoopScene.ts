@@ -177,6 +177,9 @@ export class LoopScene {
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
   private readonly resizeObserver: ResizeObserver;
+  private readonly visibilityObserver: IntersectionObserver;
+  private mapOnscreen=true;
+  private readonly softwareRendering:boolean;
   private readonly timer = new THREE.Clock();
   /** Camera move in progress: position and look-at target both ease from -> to. */
   private intro: { from: THREE.Vector3; to: THREE.Vector3; aimFrom: THREE.Vector3; aimTo: THREE.Vector3; t: number } | null = null;
@@ -210,7 +213,8 @@ export class LoopScene {
     graphics: GraphicsMode = "auto",
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.softwareRendering=this.softwareGL();
+    this.renderer.setPixelRatio(this.softwareRendering ? .65 : Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -229,7 +233,8 @@ export class LoopScene {
     sc.right = sc.top = 280;
     sc.near = 10;
     sc.far = 900;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    const shadowResolution=this.softwareRendering ? 512 : 4096;
+    this.sun.shadow.mapSize.set(shadowResolution,shadowResolution);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
 
@@ -405,6 +410,8 @@ export class LoopScene {
     this.setGraphics(graphics);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
+    this.visibilityObserver=new IntersectionObserver(entries=>{this.mapOnscreen=entries.some(e=>e.isIntersecting);});
+    this.visibilityObserver.observe(host);
     this.resize();
     const loop = (now: number) => {
       if (this.disposed) return;
@@ -1382,7 +1389,8 @@ export class LoopScene {
 
   private setQuality(q: number) {
     this.quality = Math.max(0, Math.min(3, q));
-    this.renderer.setPixelRatio(this.quality === 0 ? Math.min(window.devicePixelRatio, 2) : this.quality === 1 ? 1 : 0.75);
+    const ratio=this.quality===0 ? Math.min(window.devicePixelRatio,2) : this.quality===1 ? 1 : .75;
+    this.renderer.setPixelRatio(this.softwareRendering ? Math.min(ratio,this.quality<2 ? .75 : .55) : ratio);
     const shadows = this.quality < 2;
     if (this.renderer.shadowMap.enabled !== shadows) {
       this.renderer.shadowMap.enabled = shadows;
@@ -1404,7 +1412,7 @@ export class LoopScene {
     this.slowFrames = 0;
     this.host.dataset.graphics = mode;
     const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const start = this.softwareGL() ? 2 : phone ? 1 : 0;
+    const start = this.softwareRendering ? 2 : phone ? 1 : 0;
     this.setQuality(mode === "high" ? 0 : mode === "medium" ? 1 : mode === "low" ? 2 : start);
   }
 
@@ -1469,7 +1477,7 @@ export class LoopScene {
     fog.near=520+altitude;fog.far=1500+altitude*1.8;
     this.sky.group.scale.setScalar(1.9);
     this.sky.group.position.copy(this.camera.position);
-    this.renderer.render(this.scene, this.camera);
+    if(this.mapOnscreen)this.renderer.render(this.scene, this.camera);
   }
 
   // --- per-frame projection -------------------------------------------------------------------
@@ -1821,6 +1829,7 @@ export class LoopScene {
     this.crowd?.dispose();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
+    this.visibilityObserver.disconnect();
     this.controls.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();

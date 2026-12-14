@@ -445,7 +445,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
       </div>
       <TwoDrivers onNotice={notify}/>
       <CommunityBrief/>
-      <ArrivalGuide onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+      <ArrivalGuide quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
       <section className="after-parking" id="after-parking">
         <h2>Arrival and parking</h2>
         <WatchArrival
