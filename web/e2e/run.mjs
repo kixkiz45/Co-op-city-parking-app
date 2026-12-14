@@ -161,16 +161,23 @@ async function main() {
       const clockT = async () => Number(await page.getByTestId("scenario-clock").getAttribute("data-t"));
       await clockFlowing(page);
       const before = await clockT();
-      // Real time: the clock runs at street speed, so a few seconds must pass on their own.
-      await page.waitForTimeout(5000);
-      const after = await clockT();
-      expectTrue(after - before >= 2 && after - before <= 15, `clock moved ${after - before} s in 5 s; expected real time`);
+      const t0 = Date.now();
+      // Real time: the clock runs at street speed, so a few seconds pass on their own. Software GL on CI
+      // can stall a frame for several seconds, so wait for the clock to move, then check the pace.
+      let after = before;
+      while (after - before < 3 && Date.now() - t0 < 30000) {
+        await page.waitForTimeout(500);
+        after = await clockT();
+      }
+      const wall = (Date.now() - t0) / 1000;
+      const pace = (after - before) / wall;
+      expectTrue(after - before >= 3 && pace >= 0.5 && pace <= 3, `clock moved ${after - before} s in ${wall.toFixed(1)} s; expected real time`);
       const cars = Number(await page.getByTestId("scene-3d").getAttribute("data-car-count"));
       expectTrue(cars > 20, `only ${cars} cars drawn`);
       await page.getByRole("button", { name: /Pause/ }).click();
       const lit = Number(await page.getByTestId("scene-3d").getAttribute("data-open-spaces"));
       expectTrue(lit > 0, "no open curb spaces lit up");
-      return `+${after - before} s in 5 s (real time), ${cars} cars, ${lit} open spaces lit`;
+      return `+${after - before} s in ${wall.toFixed(1)} s (real time), ${cars} cars, ${lit} open spaces lit`;
     });
 
     await journey("Show on map brings the recommended street side into view", ["VIS-01", "FR-02"], {}, async (page) => {
@@ -268,6 +275,22 @@ async function main() {
       await page.getByRole("button", { name: "I'm leaving now" }).click();
       await page.getByText("Did you just park?").waitFor();
       return inbox.replace(/\s+/g, " ").slice(0, 90);
+    });
+
+    await journey("Weather: synthetic by default, rain and snow fall when chosen", ["VIS-01", "data-synthetic"], {}, async (page) => {
+      await open(page);
+      const scene = page.getByTestId("scene-3d");
+      const chip = page.getByTestId("scene-weather");
+      expectTrue(/synthetic weather/.test(await chip.innerText()), "weather chip must say it is synthetic");
+      await page.getByTestId("weather").selectOption("rain");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "rain", null, { timeout: 5000 });
+      expectTrue(Number(await scene.getAttribute("data-precipitation")) > 0, "no rain drawn");
+      expectTrue(/rain/i.test(await chip.innerText()), "chip does not say rain");
+      await page.getByTestId("weather").selectOption("snow");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "snow", null, { timeout: 5000 });
+      await page.getByTestId("weather").selectOption("fog");
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-precipitation") === "0", null, { timeout: 5000 });
+      return (await chip.innerText()).replace(/\s+/g, " ");
     });
 
     await journey("Play, pause and speed move the scenario clock only", ["VIS-03"], {}, async (page) => {

@@ -24,6 +24,7 @@ import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
 import { clock12, ruleText, closedLabel, closures, momentOf } from "../domain/curbRules";
+import { weatherAt } from "../domain/weather";
 import { WhereAreYou } from "./WhereAreYou";
 import { ParkedCard } from "./ParkedCard";
 import { loadParked, saveParked, type ParkedCar } from "../domain/parked";
@@ -168,6 +169,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const minute = Math.floor(second / 60) * 60;
   const rules = useMemo(() => Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []])), [data.geometry]);
   const moment = useMemo(() => momentOf(fixture.clock.start_utc, minute), [fixture, minute]);
+  const weather = useMemo(() => weatherAt(fixture.clock.start_utc, minute), [fixture, minute]);
   const closedNow = useMemo(
     () => Object.fromEntries(Object.entries(closures(rules, moment)).map(([seg, r]) => [seg, closedLabel(r)])) as Partial<Record<SegmentId, string>>,
     [rules, moment],
@@ -316,6 +318,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
               neighborhoodTime: mode === "arrival_forecast" ? targetT : clock.t,
               timeOfDay: clock.t,
               schoolDay: moment.schoolDay,
+              weather,
               destination: settings.building,
             }}
           />

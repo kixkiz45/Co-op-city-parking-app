@@ -114,14 +114,17 @@ export class SkyDome {
     this.group.add(this.stars);
   }
 
-  set(d: Daylight) {
+  /** Sets the sky for the time of day; `overcast` (0..1) greys it over and hides the sun, moon and stars. */
+  set(d: Daylight, overcast = 0) {
     this.moon.visible = d.moonDir.y > 0;
     this.moon.position.copy(d.moonDir).multiplyScalar(this.geo.parameters.radius * 0.93);
-    this.sunDisc.visible = d.elev > 0;
+    this.sunDisc.visible = d.elev > 0 && overcast < 0.5;
+    this.moon.visible &&= overcast < 0.5;
     this.sunDisc.position.copy(d.dir).multiplyScalar(this.geo.parameters.radius * 0.96);
     this.sunDisc.material.color.set(0xfff7e1).lerp(new THREE.Color(0xffa35b), d.golden);
     this.clouds.opacity = d.day * 0.95;
-    this.clouds.color.set(0xffffff).lerp(new THREE.Color(0xffcda1), d.golden * 0.7);
+    this.clouds.color.set(0xffffff).lerp(new THREE.Color(0xffcda1), d.golden * 0.7 * (1 - overcast)).lerp(new THREE.Color(0x9aa1a8), overcast);
+    const grey = new THREE.Color(0x8e979f).multiplyScalar(0.18 + 0.82 * d.day);
     const { top, horizon, ground } = skyColors(d);
     const pos = this.geo.attributes.position!;
     const col = this.geo.attributes.color!;
@@ -137,10 +140,11 @@ export class SkyDome {
       const dz = pos.getZ(i) / radius;
       const toward = Math.max(0, dx * d.dir.x + dz * d.dir.z);
       c.lerp(sunGlow, d.golden * Math.pow(toward, 6) * Math.max(0, 1 - Math.abs(y) * 2.5) * 0.8);
+      c.lerp(grey, overcast * 0.85);
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
-    (this.stars.material as THREE.PointsMaterial).opacity = 0.85 * (1 - smooth(-0.2, -0.05, d.elev));
-    return horizon;
+    (this.stars.material as THREE.PointsMaterial).opacity = 0.85 * (1 - smooth(-0.2, -0.05, d.elev)) * (1 - overcast);
+    return horizon.clone().lerp(grey, overcast * 0.85);
   }
 }
