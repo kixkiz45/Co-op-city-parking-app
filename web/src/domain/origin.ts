@@ -32,6 +32,7 @@ export function landmarks(site: Pick<SiteFixture, "roads" | "areas" | "bus_stops
   const add = (label: string, at: Vec2 | undefined) => at && out.push({ label, at, source: "landmark" });
   const building = (name: string) => geometry.buildings.find((b) => b.name === name)?.entrance;
   add("P.S. 160 school", building("P.S. 160 school"));
+  add("Boller Avenue church entrance", [-262, -280]);
   add("Section 5 shops", building("Section 5 shops"));
   add("Bus stop on Loop South", site.bus_stops.find((b) => b.name?.includes("Einstein Loop South"))?.at);
   // The shopping-centre lot across the parkway: the parking area nearest the loop on the west side.
@@ -42,7 +43,7 @@ export function landmarks(site: Pick<SiteFixture, "roads" | "areas" | "bus_stops
     .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0];
   add("Bay Plaza parking lot", lot);
   for (const b of geometry.buildings) if (b.home) add(b.name, b.entrance);
-  for (const street of ["Erdman Place", "Elgar Place", "Erskine Place", "Hunter Avenue"]) add(street, streetMiddle(site, street));
+  for (const street of ["Erdman Place", "Elgar Place", "Erskine Place", "Hunter Avenue", "Boller Avenue", "Palmer Avenue", "Stillwell Avenue"]) add(street, streetMiddle(site, street));
   return out;
 }
 

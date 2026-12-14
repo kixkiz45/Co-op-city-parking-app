@@ -27,14 +27,26 @@ export function fleetMesh(kind: FleetKind, capacity: number) {
   const cabX = bus ? 0 : truck ? 2.52 : pickup ? 0.44 : -0.22;
   const front = cabX + cabLength / 2;
   box(length, 0.76, width, 0, 0.79, 0, paint);
-  box(cabLength, roof - 1.07, width - 0.07, cabX, (roof + 1.07)/2, 0, paint);
+  const rake = bus ? .32 : truck ? .49 : .64;
+  const windshieldBase = bus ? 1.30 : 1.42;
+  const profile = new THREE.Shape();
+  profile.moveTo(-cabLength/2,1.02);profile.lineTo(cabLength/2,1.02);
+  profile.lineTo(cabLength/2,windshieldBase);
+  profile.quadraticCurveTo(cabLength/2-rake*.45,roof-.35,cabLength/2-rake,roof-.08);
+  profile.quadraticCurveTo(cabLength/2-rake-.12,roof,cabLength/2-rake-.28,roof);
+  profile.lineTo(-cabLength/2+.13,roof);profile.quadraticCurveTo(-cabLength/2,roof,-cabLength/2,roof-.15);
+  profile.closePath();
+  add(new THREE.ExtrudeGeometry(profile,{depth:width-.23,bevelSize:.045,bevelThickness:.07,bevelSegments:2,curveSegments:5}),paint,cabX,0,-(width-.23)/2);
   const glass = 0x263f4c;
-  box(0.08, roof * 0.30, width - 0.24, front, roof * 0.79, 0, glass);
+  const rise=roof-.14-windshieldBase;
+  add(new THREE.BoxGeometry(.06,Math.hypot(rise,rake),width-.23).rotateZ(Math.atan2(rake,rise)),glass,front-rake/2+.04,windshieldBase+rise/2,0);
+  box(.09,.19,width*.52,front+.015,.89,0,0x2d353a);
+  box(.11,.14,width*.88,front+.018,.55,0,0x58636a);
   for (const side of [-1,1]) {
     const windows = bus ? 9 : pickup ? 2 : 1;
     const span = bus || pickup ? cabLength : 1.22;
     for (let i = 0; i < windows; i++) {
-      box(span / windows - 0.13, roof * 0.28, 0.045, front - span * (i + 0.5) / windows, roof * 0.79, side * (width / 2 - 0.035), glass);
+      box((span-rake) / windows - 0.13, roof * 0.28, 0.045, front - rake*.75 - (span-rake) * (i + 0.5) / windows, roof * 0.79, side * (width / 2 - 0.035), glass);
     }
     if (bus) box(length - 0.12, 0.20, 0.04, 0, 1.22, side * width / 2, 0x285c8b);
     if (pickup) box(1.85, 0.48, 0.14, -1.49, 1.32, side * (width / 2 - 0.08), paint);

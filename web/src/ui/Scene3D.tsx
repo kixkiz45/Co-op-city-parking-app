@@ -4,6 +4,7 @@ import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
+import { fixedWeather, type WeatherKind } from "../domain/weather";
 
 const LEGEND: Record<Mode, [string, string][]> = {
   simulation: [["#2ee88a", "Open space"], [COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], [COLOR.closed, "Closed by sign"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
@@ -17,6 +18,8 @@ interface Props {
   mode: Mode;
   version: number;
   update: SceneUpdate;
+  focus?: [number,number];
+  onSeek: (t: number) => void;
   reducedMotion: boolean;
   onSelect: (s: SegmentId) => void;
   onUnavailable: (reason: string) => void;
@@ -27,6 +30,7 @@ interface Props {
   onPickPoint?: ((p: [number, number]) => void) | null;
 }
 
+const WEATHER: ["auto" | WeatherKind, string][] = [["auto", "As scheduled"], ["clear", "Clear"], ["cloudy", "Cloudy"], ["rain", "Rain"], ["snow", "Snow"], ["fog", "Fog"]];
 const GRAPHICS_KEY = "coop-graphics";
 const GRAPHICS: [GraphicsMode, string][] = [["auto", "Auto"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
 function savedGraphics(): GraphicsMode {
@@ -39,11 +43,14 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
   const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
+  const [weatherChoice, setWeatherChoice] = useState<"auto" | WeatherKind>("auto");
+  // "As scheduled" follows the synthetic weather for the scenario time; any other choice is a demo override.
+  const weather = weatherChoice === "auto" ? update.weather ?? null : fixedWeather(weatherChoice, update.weather?.tempF);
 
   useEffect(() => {
     if (!host.current) return;
@@ -72,8 +79,10 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
   }, [onPickPoint, ready]);
 
   useEffect(() => {
-    scene.current?.update(update, version);
+    scene.current?.update({ ...update, weather }, version);
   });
+
+  useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
 
   return (
     <figure className="scene3d" aria-label="3D view of the loop">
@@ -89,6 +98,11 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
             <span>{hud.label}</span>
           </div>
         ) : null}
+        {weather ? (
+          <div className="scene-weather" data-testid="scene-weather" data-kind={weather.kind}>
+            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
+          </div>
+        ) : null}
         <div className="scene-legend" aria-hidden="true">
           {LEGEND[mode].map(([c, t]) => (
             <span key={t}><i style={{ background: c }} />{t}</span>
@@ -97,7 +111,34 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
       </div>
       <div className="scene-tools">
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showSchoolyard()}>Zoom to P.S. 160 schoolyard</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(false)}>Loop South shops</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showNeighborhoodTraffic()}>Neighborhood traffic</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showParkwayFrontage()}>Parkway-side traffic</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(true)}>Einstein Post Office</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showEarhartHomes()}>Earhart Lane homes</button>
+        <button type="button" className="btn" disabled={!ready} onClick={()=>scene.current?.showBollerHomes()}>Boller Avenue homes &amp; church</button>
+        <button type="button" className="btn" disabled={!ready} onClick={()=>{
+          const time=scene.current?.previewTrain(true);
+          if(time!==undefined) onSeek(time);
+        }}>Train behind Erskine Place</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => {
+          const t = scene.current?.previewTrain();
+          if (t !== undefined) onSeek(t);
+        }}>Train on the river bridge</button>
+        <button type="button" className="btn" disabled={!ready || !update.schoolDay} onClick={() => {
+          onSeek(14*3600 + 26*60);
+          scene.current?.focusPoint(geo.pointAt("D",145,geo.sideOffset("D-out")));
+        }}>School buses · 2:26 PM</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => {
+          scene.current?.showSchoolFrontage();
+        }}>School-facing angled row</button>
+        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.flyTo("C-out")}>
+          Back-in angle parking
+        </button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(false));}}>Show sun · 3 PM</button>
+        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(true));}}>Show moon · 9 PM</button>
         <label className="inline small graphics">
           Graphics{" "}
           <select
@@ -116,6 +157,16 @@ export function Scene3D({ geo, site, mode, version, update, reducedMotion, onSel
           >
             {GRAPHICS.map(([g, label]) => (
               <option key={g} value={g}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline small graphics">
+          Weather{" "}
+          <select value={weatherChoice} data-testid="weather" onChange={(e) => setWeatherChoice(e.target.value as "auto" | WeatherKind)}>
+            {WEATHER.map(([w, label]) => (
+              <option key={w} value={w}>
                 {label}
               </option>
             ))}

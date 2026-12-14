@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data" / "osm" / "einstein-loop.osm.json"
-BBOX = (-73.8295, 40.8615, -73.8175, 40.8690)  # min lon, min lat, max lon, max lat
+BBOX = (-73.8295, 40.8590, -73.8175, 40.8690)  # min lon, min lat, max lon, max lat
 USER_AGENT = "coop-city-parking-demo/1.0 (synthetic research demo)"
 
 LOOP_WAYS = {
@@ -264,6 +264,7 @@ def build() -> None:
         "rails": [],
         "waterways": [],
     }
+    home_ids = set(json.loads((Path(__file__).with_name("southern_homes.json")).read_text())["osm_way_ids"])
     dest_ways = {d[1]: d[0] for d in destinations}
     area_kind = {"playground": "playground", "pitch": "pitch", "park": "park", "grass": "grass", "scrub": "scrub", "parking": "parking", "water": "water", "beach": "sand"}
     road_width = {"motorway": 11, "trunk": 10, "primary": 10, "secondary": 9, "tertiary": 8, "unclassified": 7, "residential": 7, "service": 4.5}
@@ -275,6 +276,10 @@ def build() -> None:
         if "building" in t:
             kind = "school" if t["building"] == "school" else "tower" if height(w) > 30 else "low"
             item = {"kind": kind, "height_m": round(height(w), 1), "footprint": pts}
+            if w["id"] in home_ids:
+                item["residential"] = True
+            if w["id"] == 282174290:
+                item["name"] = "United Methodist Church of Co-op City"
             if w["id"] in dest_ways:
                 item["building_id"] = dest_ways[w["id"]]
             if kind == "school" and "name" in t:
@@ -292,7 +297,7 @@ def build() -> None:
                     "line": [list(P(n)) for n in w["nodes"] if n in nodes],
                 }
             )
-        elif t.get("railway") == "rail":
+        elif t.get("railway") == "rail" and t.get("service") != "crossover":
             site["rails"].append({"name": t.get("name"), "line": [list(P(n)) for n in w["nodes"] if n in nodes]})
         elif t.get("waterway") in ("river", "stream") or t.get("natural") == "coastline":
             site["waterways"].append({"kind": t.get("waterway", "shore"), "name": t.get("name"), "line": [list(P(n)) for n in w["nodes"] if n in nodes]})

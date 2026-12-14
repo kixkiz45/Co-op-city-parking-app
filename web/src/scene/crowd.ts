@@ -1,3 +1,4 @@
+import type { Pavement } from "./pavement";
 /**
  * Detailed pedestrians: Microsoft Rocketbox people (MIT) walking and jogging along the paths.
  *
@@ -47,9 +48,27 @@ export function mixOrder(people: readonly CastMember[], share = 0.55): CastMembe
   return out;
 }
 
+const vertex = new THREE.Vector3();
+type Sole = {mesh:THREE.SkinnedMesh;index:number};
+function soleSamples(root:THREE.Object3D): Sole[] {
+  root.updateMatrixWorld(true);
+  const cells = new Map<string,Sole & {y:number}>();
+  root.traverse(obj=>{
+    if (!(obj instanceof THREE.SkinnedMesh)) return;
+    const count=obj.geometry.getAttribute("position").count;
+    for (let index=0;index<count;index++) {
+      obj.getVertexPosition(index,vertex).applyMatrix4(obj.matrixWorld);
+      const key=Math.floor(vertex.x/.065)+","+Math.floor(vertex.z/.065);
+      if (!cells.has(key) || vertex.y<cells.get(key)!.y) cells.set(key,{mesh:obj,index,y:vertex.y});
+    }
+  });
+  const floor=Math.min(...[...cells.values()].map(p=>p.y));
+  return [...cells.values()].filter(p=>p.y<floor+.09);
+}
+
 interface Person {
   member: CastMember;
-  levels: { root: THREE.Object3D; mixer: THREE.AnimationMixer; walk: THREE.AnimationAction; jog: THREE.AnimationAction }[];
+  levels: { soles:Sole[]; root: THREE.Object3D; mixer: THREE.AnimationMixer; walk: THREE.AnimationAction; jog: THREE.AnimationAction }[];
   mover: number | null;
   farDt: number;
 }
@@ -69,6 +88,7 @@ export class Crowd {
   constructor(
     scene: THREE.Scene,
     private readonly baseUrl: string,
+    private readonly pavement: Pavement,
   ) {
     this.group.name = "crowd";
     scene.add(this.group);
@@ -113,7 +133,7 @@ export class Crowd {
           const walk = mixer.clipAction(clipFor(`walk_${sex}`, member.age));
           const jog = mixer.clipAction(clipFor(`jog_${sex}`, member.age));
           walk.play();
-          return { root, mixer, walk, jog };
+          return { root, mixer, walk, jog, soles:soleSamples(root) };
         }),
       );
       this.people.push({ member, levels, mover: null, farDt: 0 });
@@ -172,7 +192,7 @@ export class Crowd {
       const lod = d < NEAR_M ? 0 : 1;
       p.levels.forEach((l, i) => (l.root.visible = i === lod));
       const level = p.levels[lod]!;
-      level.root.position.set(m.x, 0.15, -m.y);
+      level.root.position.set(m.x, this.pavement.height(m.x,-m.y), -m.y);
       level.root.rotation.y = m.heading + Math.PI / 2;
       const running = !!m.jog;
       const action = running ? level.jog : level.walk;
@@ -181,15 +201,21 @@ export class Crowd {
         action.play();
       }
       action.timeScale = (m.speed ?? 1.3) / (running ? CLIP_SPEED.jog : CLIP_SPEED.walk);
-      if (frozen) continue;
-      if (lod === 0) level.mixer.update(dt);
-      else {
+      if (!frozen && lod === 0) level.mixer.update(dt);
+      else if (!frozen) {
         p.farDt += dt;
         if (this.frame % FAR_EVERY === 0) {
           level.mixer.update(p.farDt);
           p.farDt = 0;
         }
       }
+      level.root.updateMatrixWorld(true);
+      let lift = -Infinity;
+      for (const {mesh,index} of level.soles) {
+        mesh.getVertexPosition(index,vertex).applyMatrix4(mesh.matrixWorld);
+        lift=Math.max(lift,this.pavement.height(vertex.x,vertex.z)+.008-vertex.y);
+      }
+      if (Number.isFinite(lift)) level.root.position.y += running ? Math.max(0,lift) : lift;
     }
   }
 

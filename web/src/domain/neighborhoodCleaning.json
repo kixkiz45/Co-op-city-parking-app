@@ -1,0 +1,574 @@
+{
+  "Boller Avenue": [
+    {
+      "from": "Hunter Avenue",
+      "to": "Stillwell Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hutchinson River Parkway East",
+      "to": "Stillwell Avenue",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Stillwell Avenue",
+      "to": "Erskine Place",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Stillwell Avenue",
+      "to": "Erskine Place",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Earhart Lane": [
+    {
+      "from": "Earhart Lane",
+      "to": "Erskine Place",
+      "side": "W",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Erskine Place",
+      "to": "Hunter Avenue",
+      "side": "E",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hunter Avenue",
+      "to": "Earhart Lane",
+      "side": "S",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Einstein Loop East": [
+    {
+      "from": "Einstein Loop North",
+      "to": "Einstein Loop South",
+      "side": "W",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Elgar Place",
+      "to": "Einstein Loop North",
+      "side": "E",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Einstein Loop North": [
+    {
+      "from": "Einstein Loop East",
+      "to": "Hutchinson River Parkway",
+      "side": "N",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hutch River Parkway East",
+      "to": "Einstein Loop East",
+      "side": "S",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Einstein Loop South": [
+    {
+      "from": "Einstein Loop East",
+      "to": "Hutch River Parkway East",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hutchinson Riv Parkway",
+      "to": "Erdman Place",
+      "side": "S",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Elgar Place": [
+    {
+      "from": "Cul De Sac",
+      "to": "Einstein Loop",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Erdman Place",
+      "to": "Cul De Sac",
+      "side": "S",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Erdman Place": [
+    {
+      "from": "Cul De Sac",
+      "to": "Einstein Loop South",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Einstein Loop South",
+      "to": "Cul De Sac",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Erskine Place": [
+    {
+      "from": "Boller Avenue",
+      "to": "Palmer Avenue",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Cul De Sac",
+      "to": "Earhart Lane",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Dereimer Avenue",
+      "to": "New England Thruway",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Earhart Lane",
+      "to": "Hunter Avenue",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hunter Avenue",
+      "to": "Boller Avenue",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hunter Avenue",
+      "to": "Cul De Sac",
+      "side": "S",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "New England Thruway",
+      "to": "Hunter Avenue",
+      "side": "S",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Palmer Avenue",
+      "to": "Dereimer Avenue",
+      "side": "N",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Hunter Avenue": [
+    {
+      "from": "Boller Avenue",
+      "to": "Stillwell Avenue",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Earhart Lane",
+      "to": "Hutchinson River Parkway East",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Erskine Place",
+      "to": "Earhart Lane",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Stillwell Avenue",
+      "to": "Erskine Place",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Hutchinson River Parkway East": [
+    {
+      "from": "East Tremont Avenue",
+      "to": "Zulette Avenue",
+      "side": "E",
+      "days": [
+        "Sat"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Westchester Avenue",
+      "to": "Roebling Avenue",
+      "side": "E",
+      "days": [
+        "Sat"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Westchester Avenue",
+      "to": "East Tremont Avenue",
+      "side": "W",
+      "days": [
+        "Sat"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Zulette Avenue",
+      "to": "Roebling Avenue",
+      "side": "E",
+      "days": [
+        "Sat"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Bartow Avenue",
+      "to": "Palmer Avenue",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Buhre Avenue",
+      "to": "Laurie Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "East  197 Street",
+      "to": "East  197 Street",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "East  197 Street",
+      "to": "Continental Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Einstein Loop North",
+      "to": "Bartow Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Einstein Loop South",
+      "to": "Einstein Loop North",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hutchinson Parkway",
+      "to": "Continental Avenue",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hutchinson River Pway",
+      "to": "Hutchinson River Pway",
+      "side": "W",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Laurie Avenue",
+      "to": "St Theresa Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Lee Street",
+      "to": "Roberts Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Libby Place",
+      "to": "Libby Place",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Mayflower Avenue",
+      "to": "East  197 Street",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Palmer Avenue",
+      "to": "Boller Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "St Theresa Avenue",
+      "to": "Wilkinson Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Westchester Avenue",
+      "to": "Lee Street",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Wilkinson Avenue",
+      "to": "Mayflower Avenue",
+      "side": "E",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ],
+  "Stillwell Avenue": [
+    {
+      "from": "Boller Avenue",
+      "to": "Palmer Avenue",
+      "side": "N",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Boller Avenue",
+      "to": "Hunter Avenue",
+      "side": "S",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Dereimer Avenue",
+      "to": "Palmer Avenue",
+      "side": "S",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Hunter Avenue",
+      "to": "Boller Avenue",
+      "side": "N",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Palmer Avenue",
+      "to": "De Reimer Avenue",
+      "side": "N",
+      "days": [
+        "Thu"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    },
+    {
+      "from": "Palmer Avenue",
+      "to": "Boller Avenue",
+      "side": "S",
+      "days": [
+        "Wed"
+      ],
+      "start": "09:30",
+      "end": "11:00"
+    }
+  ]
+}

@@ -1,7 +1,19 @@
+import { PassengerFleet } from "./passengerFleet";
+import { pineTexture } from "./pine";
+import { Pavement } from "./pavement";
+import treeInventory from "./section5Trees.json";
+import { addParkwayStop } from "./parkwayStop";
+import { curbBayWidth } from "../domain/streetLayout";
 /**
  * Three.js view of the loop. Original procedural models only (no external models, textures or
  * basemap). It renders a projection of the shared snapshot and never owns state.
  */
+import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
+import { homeGeometry, isOutskirtsHome, sidingMaterials } from "./homes";
+import { crossing, railHeight, riverSurface, addWaterfront, addRailBridge } from "./riverBridge";
+import { frontagePoint, frontageLength, frontageHeading, schoolFacingHeading } from "../domain/schoolFrontage";
+import { buildEinsteinMall, mallBoundary, mallPoint } from "./einsteinMall";
+import { schoolyard, yardPoint, yardBoundary } from "./schoolyard";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -11,10 +23,12 @@ import type { LoopGeometry, Vec2 } from "../domain/geometry";
 import type { Pose } from "../domain/motion";
 import { PAINT, carGeometries, distToLine, extrudeFootprint, flatPolygon, hashId, pointInRing, ribbon } from "./models";
 import { SkyDome, daylight } from "./sky";
-import { type Court, type Lane, type Walk, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
+import { type Court, type Lane, type Walk, along, courts, gameAt, offsetLine, peopleAt, trafficAt, trafficLanes, trafficLevel, walks } from "./ambient";
 import type { Crowd } from "./crowd";
 import { schoolBusesAt } from "./schoolBus";
-import { CAR_LEN_M, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
+import { Precipitation } from "./precipitation";
+import type { Weather } from "../domain/weather";
+import { CAR_LEN_M, TRAIN_SPEED_M_S, TRAIN_CARS, type Track, trainAt, tracks } from "./railway";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CurbCallout } from "../ui/colors";
 import { FACADE_TILE_H, FACADE_TILE_W, beamTexture, courtTexture, drawCallout, facadeTextures, glowTexture, openPadTexture, labelSprite, noiseTexture, pavingTexture, seededRandom } from "./textures";
@@ -48,11 +62,14 @@ export interface SceneUpdate {
   followId: string | null;
   ghost: { points: Vec2[]; at: Vec2; heading: number } | null;
   /** Scenario seconds after local midnight; sets sun, sky and lights. */
+  neighborhoodTime?: number;
   timeOfDay?: number;
   /** The resident's destination building, drawn with a marker. */
   destination?: BuildingId | null;
   /** Whether the scenario day is a school day (school buses run, the school zone is posted). */
   schoolDay?: boolean;
+  /** Synthetic weather at the scenario time: cloud, rain, snow or fog. */
+  weather?: Weather | null;
   /** Open curb spaces to light up, by slot number. Only the simulation knows these. */
   openSlots?: Record<SegmentId, number[]> | null;
   /** What each street says, by road id, floating above it. */
@@ -109,9 +126,19 @@ export class LoopScene {
   /** Through traffic and pedestrians: scenery only, animated by wall clock (see ambient.ts). */
   private readonly lanes: Lane[];
   private readonly walks: Walk[];
-  private readonly parkedFleet = { pickup: fleetMesh("pickup", MAX_CARS), van: fleetMesh("van", MAX_CARS) };
+  private readonly parkedFleet = new PassengerFleet(MAX_CARS);
+  private readonly movingPassengers = new PassengerFleet(MAX_THROUGH);
   private readonly trafficFleet = { bus: fleetMesh("bus", MAX_THROUGH), boxTruck: fleetMesh("boxTruck", MAX_THROUGH) };
+  private readonly neighborhood: NeighborhoodSpace[];
+  private waterfront: Vec2[] = [];
+  private readonly water = riverSurface();
+  private readonly visibleOuterSpaces: NeighborhoodSpace[] = [];
+  private readonly outerPads: THREE.InstancedMesh;
+  private readonly outerLabels = new Map<string,THREE.Sprite>();
+  private readonly neighborhoodCars: PassengerFleet;
+  private lastStreetMinute = -2;
   private readonly through: THREE.InstancedMesh[] = [];
+  private readonly pavement: Pavement;
   private readonly people: THREE.InstancedMesh;
   private showTraffic = true;
   private readonly openBeams: THREE.InstancedMesh;
@@ -135,6 +162,11 @@ export class LoopScene {
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
   private schoolDay = false;
+  private weather: Weather | null = null;
+  private weatherKey = "";
+  private readonly precip = new Precipitation();
+  /** Street asphalt, which darkens and shines when wet. */
+  private asphalt: THREE.MeshStandardMaterial | null = null;
   private readonly schoolBuses: { group: THREE.Group; lights: THREE.Mesh[] }[] = [];
   private highlight: SegmentId | null = null;
   private readonly raycaster = new THREE.Raycaster();
@@ -180,6 +212,8 @@ export class LoopScene {
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
 
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
     this.scene.environment = this.sky.environment;
     this.scene.fog = new THREE.Fog(0xd3e6f2, 520, 1500);
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
@@ -194,11 +228,16 @@ export class LoopScene {
     this.sun.shadow.normalBias = 0.6;
 
     this.buildGround();
+    schoolyard(this.scene);
+    buildEinsteinMall(this.scene);
     this.buildRiverAndRail();
     this.buildCourts();
     this.buildSchoolBuses();
+    this.scene.add(this.precip.group);
     this.buildRoads();
+    addParkwayStop(this.scene,site);
     this.buildCurbs();
+    this.pavement = new Pavement(this.scene);
     this.buildBuildings();
     this.buildTrees();
     this.buildLamps();
@@ -234,7 +273,7 @@ export class LoopScene {
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x16130f, transparent: true, opacity: 0.87, depthWrite: false,
     });
-    this.scene.add(...Object.values(this.parkedFleet), ...Object.values(this.trafficFleet));
+    this.scene.add(this.parkedFleet.group,this.movingPassengers.group, ...Object.values(this.trafficFleet));
     throughPart(g.body, paint);
     throughPart(contact, shade);
     const alloy = new THREE.MeshStandardMaterial({map: neighborhoodTexture("alloy", 1), color: 0xd9dcda, metalness: 0.24, roughness: 0.46});
@@ -252,7 +291,7 @@ export class LoopScene {
       this.lightBars.push(bar);
       this.scene.add(bar);
     }
-    this.lanes = trafficLanes(site, new Set(geo.g.roads.map((r) => r.name)));
+    this.lanes = trafficLanes(site, geo.g.roads);
     this.walks = walks(site);
     const person = mergeGeometries([
       new THREE.CapsuleGeometry(0.24, 0.95, 4, 8).translate(0, 0.72, 0),
@@ -274,6 +313,12 @@ export class LoopScene {
       head: inst(g.head, headMat, false),
       tail: inst(g.tail, tailMat, false),
     };
+    this.neighborhood = neighborhoodSpaces(site, geo.g,this.lanes);
+    this.outerPads = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7,2.35).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({color:0x20dc99, toneMapped:false}),this.neighborhood.length);
+    this.outerPads.count=0;this.outerPads.frustumCulled=false;this.scene.add(this.outerPads);
+    this.neighborhoodCars = new PassengerFleet(this.neighborhood.length);
+    this.scene.add(this.neighborhoodCars.group);
     this.seekRings = new THREE.InstancedMesh(
       new THREE.RingGeometry(2.3, 3.0, 32).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: SEEKING, transparent: true, opacity: 0.9, depthWrite: false }),
@@ -308,6 +353,7 @@ export class LoopScene {
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+      sprite.layers.set(1);
       sprite.center.set(0.5, 0);
       sprite.renderOrder = 12;
       sprite.visible = false;
@@ -333,7 +379,7 @@ export class LoopScene {
     this.controls.enableDamping = !reducedMotion;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.006;
     this.controls.minDistance = 25;
-    this.controls.maxDistance = 900;
+    this.controls.maxDistance = 1600;
     // Grabbing the view stops any camera move in progress.
     this.controls.addEventListener("start", () => (this.intro = null));
     this.resetCamera(!reducedMotion);
@@ -421,7 +467,7 @@ export class LoopScene {
 
   /** The Hutchinson River and the Northeast Corridor, from OpenStreetMap, with a train on a synthetic timetable. */
   private buildRiverAndRail() {
-    const water = new THREE.MeshStandardMaterial({ color: 0x2f6688, roughness: 0.12, metalness: 0.35 });
+    const water = this.water;
     const bank = new THREE.MeshStandardMaterial({ color: 0x8f8a6a, roughness: 1 });
     // The river is a terrain layer. At grazing angles depth precision cannot
     // reliably separate it from the ground, even a few centimetres above it.
@@ -438,13 +484,32 @@ export class LoopScene {
       m.receiveShadow = true;
       this.scene.add(m);
     }
+    this.waterfront=addWaterfront(this.scene,this.site,water);
+    addRailBridge(this.scene,this.site);
+    const railLabel=labelSprite("Rail bridge · Hutchinson River","#fff","rgba(34,47,64,.92)",9);
+    railLabel.position.copy(v3(crossing,18));
+    this.scene.add(railLabel);
     const ballast = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(41, "#6d655c", 0.12, 128, 2), 0.3), roughness: 1 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, roughness: 0.35, metalness: 0.8 });
     this.railTracks = tracks(this.site);
     for (const t of this.railTracks) {
-      this.scene.add(new THREE.Mesh(ribbon(t.pts, 4.2, 0.22), ballast));
-      for (const d of [-0.72, 0.72]) this.scene.add(new THREE.Mesh(ribbon(offsetLine(t.pts, d), 0.12, 0.42), steel));
+      for (const off of [0,-0.72,0.72]) {
+        const rail=off!==0;
+        const geometry=ribbon(rail?offsetLine(t.pts,off):t.pts,rail?.12:4.2,rail?.42:.22);
+        const pos=geometry.getAttribute("position");
+        for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+railHeight(t.pts[Math.floor(i/2)]![0]));
+        this.scene.add(new THREE.Mesh(geometry,rail?steel:ballast));
+      }
     }
+    const ties: THREE.Matrix4[]=[];
+    const tiePose=new THREE.Object3D();
+    for (const track of this.railTracks) for(let d=0;d<track.len;d+=.8){
+      const p=along(track,d);tiePose.position.set(p.x,railHeight(p.x)+.29,-p.y);
+      tiePose.rotation.y=p.heading;tiePose.updateMatrix();ties.push(tiePose.matrix.clone());
+    }
+    const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(.21,.13,2.55),
+      new THREE.MeshStandardMaterial({color:0x60594d,roughness:1}),ties.length);
+    ties.forEach((m,i)=>sleepers.setMatrixAt(i,m));this.scene.add(sleepers);
     // A plain silver commuter-style train: body, a dark window band and a yellow-nosed lead car.
     const body = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.35, metalness: 0.6 });
     const band = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.2, metalness: 0.3, emissive: 0x000000 });
@@ -460,6 +525,11 @@ export class LoopScene {
       const line = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN_M - 0.4, 0.25, 3.14), stripe);
       line.position.y = 2.2;
       car.add(shell, windows, line);
+      const frames = new THREE.MeshStandardMaterial({color:0xa3aab0,metalness:.5,roughness:.46});
+      for(let x=-10;x<=10;x+=2){
+        const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,.94,3.18),frames);
+        frame.position.set(x,3.1,0);car.add(frame);
+      }
       if (k === 0) {
         const front = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.0, 3.12), nose);
         front.position.set(CAR_LEN_M / 2 + 0.1, 2.3, 0);
@@ -549,7 +619,7 @@ export class LoopScene {
       const p = poses[k];
       car.visible = !!p;
       if (!p) return;
-      car.position.set(p.x, 0.42, -p.y);
+      car.position.set(p.x, railHeight(p.x)+0.42, -p.y);
       car.rotation.y = p.heading;
     });
     this.host.dataset.trainCars = String(poses.length);
@@ -558,6 +628,7 @@ export class LoopScene {
   private buildRoads() {
     const g = this.geo.g;
     const asphalt = new THREE.MeshStandardMaterial({ map: neighborhoodTexture("asphalt", 6), roughness: 0.92 });
+    this.asphalt = asphalt;
     const highway = new THREE.MeshStandardMaterial({ map: rep(noiseTexture(22, "#2c3035", 0.1, 256, 1), 0.25), roughness: 0.9 });
     const paint = new THREE.MeshStandardMaterial({ color: 0xd4d1c7, roughness: 0.92 });
     const yellow = new THREE.MeshStandardMaterial({ color: 0xd7ac4c, roughness: 0.9 });
@@ -572,7 +643,7 @@ export class LoopScene {
     // Every mapped street, at its mapped shape. Highways a touch lower so local streets sit on top at ramps.
     for (const r of this.site.roads) {
       const hw = r.kind === "motorway" || r.kind === "trunk";
-      add(ribbon(r.line, r.width_m, hw ? 0.1 : 0.12), hw ? highway : asphalt);
+      add(ribbon(r.line, r.width_m + 2 * curbBayWidth(r,g.roads), hw ? 0.1 : 0.12), hw ? highway : asphalt);
       if (hw || r.kind === "tertiary" || r.kind === "secondary") add(ribbon(r.line, 0.18, 0.135), hw ? paint : yellow);
     }
     for (const p of this.site.paths) add(ribbon(p.line, p.kind === "cycleway" ? 2.6 : 2, 0.07), p.kind === "cycleway" ? cycleMat : footMat);
@@ -605,6 +676,16 @@ export class LoopScene {
       }
       box(len - 30, 0.02, 0.16, yellow, at(len / 2, 0, 0.25), heading, false);
     }
+    // The west shoulder widens into a diagonal bay opposite P.S. 160.
+    const middle=v3(frontagePoint(frontageLength/2),0.11);
+    middle.x += 3*Math.sin(frontageHeading);
+    middle.z += 3*Math.cos(frontageHeading);
+    box(frontageLength+4,0.2,14.5,asphalt,middle,frontageHeading);
+    for(let along=0.4;along<frontageLength;along+=3.2){
+      const p=frontagePoint(along);
+      if (this.site.bus_stops.some(stop=>Math.hypot(p[0]-stop.at[0],p[1]-stop.at[1])<10)) continue;
+      box(5,0.025,0.10,paint,v3(frontagePoint(along),0.235),schoolFacingHeading,false);
+    }
     // Stall ticks along every curb segment.
     const tickGeo = new THREE.BoxGeometry(0.12, 0.02, 2.2);
     for (const seg of SEGMENT_IDS) {
@@ -613,7 +694,12 @@ export class LoopScene {
         const ss = s.from_s + (k * (s.to_s - s.from_s)) / s.capacity;
         const m = new THREE.Mesh(tickGeo, paint);
         m.position.copy(v3(this.geo.pointAt(s.road_id, ss, this.geo.sideOffset(seg)), 0.25));
-        m.rotation.y = this.geo.heading(s.road_id);
+        if (this.geo.parksAngled(seg)) {
+          const offset = this.geo.sideOffset(seg);
+          m.position.copy(v3(this.geo.pointAt(s.road_id, ss, offset - Math.sign(offset) * 1.1), 0.26));
+          m.rotation.y = this.geo.parkedHeading(seg) + Math.PI / 2;
+          m.scale.z = 2;
+        } else m.rotation.y = this.geo.heading(s.road_id);
         this.scene.add(m);
       }
     }
@@ -700,23 +786,74 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
-    const storefront = new THREE.MeshStandardMaterial({map: neighborhoodTexture("shop", 19, -4.4), roughness: 0.64});
+    const homeWall = new THREE.MeshStandardMaterial({map:neighborhoodTexture("home",1), side:THREE.DoubleSide, roughness:0.89});
+    const cladding=sidingMaterials(homeWall);
+    const hedges:THREE.Matrix4[]=[];
+    const shingles = [0x444447,0x544c47,0x514c4b].map(color =>
+      new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
+      if (isOutskirtsHome(b)) {
+        solid(homeGeometry(b),[cladding[i % cladding.length]!,shingles[i % shingles.length]!]);
+        // Put the entrance on a substantial wall facing a mapped footpath.
+        const frontages=b.residential ? this.site.roads.filter(r=>r.kind==="residential") : this.site.paths;
+        let nearest = Infinity;
+        let doorway: THREE.Vector3 | undefined;
+        let angle = 0;
+        for (let j = 0; j < b.footprint.length; j++) {
+          const a = b.footprint[j]!, c = b.footprint[(j + 1) % b.footprint.length]!;
+          const length = Math.hypot(c[0]-a[0],c[1]-a[1]);
+          if (length < 5) continue;
+          const x = a[0] + (c[0]-a[0])*0.26, y = a[1]+(c[1]-a[1])*0.26;
+          const distance = Math.min(...frontages.map(path => distToLine(x,y,path.line)));
+          if (distance >= nearest) continue;
+          nearest = distance;
+          doorway = v3([x,y]);
+          angle = Math.atan2(c[1]-a[1],c[0]-a[0]);
+        }
+        if (doorway) {
+          const porch = solid(new THREE.BoxGeometry(2.3,0.19,2.6),concrete,doorway.x,0.12,doorway.z);
+          porch.rotation.y = angle;
+          const canopy = solid(new THREE.BoxGeometry(2.4,0.17,2.4),shingles[i % shingles.length]!,doorway.x,2.42,doorway.z);
+          canopy.rotation.y = angle;
+          const nx=Math.sin(angle), nz=Math.cos(angle);
+          const out=pointInRing(doorway.x+nx*.45,-doorway.z-nz*.45,b.footprint)?-1:1;
+          if (b.residential) {
+            // Follow the entry normal until it reaches the street or another footprint.
+            let reach = 1.3;
+            for (let d = 1.8; d <= 22; d += .5) {
+              const x = doorway.x + nx*out*d, z = doorway.z + nz*out*d;
+              if (this.site.roads.some(r => distToLine(x,-z,r.line) <= r.width_m/2+.65) ||
+                  this.site.buildings.some(other => pointInRing(x,-z,other.footprint))) break;
+              reach = d;
+            }
+            const path = solid(new THREE.BoxGeometry(1.15,.09,reach),concrete,
+              doorway.x+nx*out*reach/2,.065,doorway.z+nz*out*reach/2);
+            path.rotation.y=angle;
+          }
+          for (const side of [-1,1]){
+            const entryPost=solid(new THREE.BoxGeometry(.12,2.2,.12),concrete,
+              doorway.x+Math.cos(angle)*side*.98+nx*out,1.23,doorway.z-Math.sin(angle)*side*.98+nz*out);
+            entryPost.rotation.y=angle;
+            const bed=doorway.clone().add(new THREE.Vector3(Math.cos(angle)*side*2.5+nx*out*.8,0,-Math.sin(angle)*side*2.5+nz*out*.8));
+            if(!this.site.buildings.some(other=>pointInRing(bed.x,-bed.z,other.footprint)) &&
+                !this.site.roads.some(r=>distToLine(bed.x,-bed.z,r.line)<r.width_m/2+2.2)){
+              const shrub=new THREE.Object3D();shrub.position.copy(bed);shrub.position.y=.55;shrub.rotation.y=angle;
+              shrub.scale.set(2.3,.95,1.12);shrub.updateMatrix();hedges.push(shrub.matrix.clone());
+            }
+          }
+        }
+        return;
+      }
+      if (b.name==="United Methodist Church of Co-op City") {
+        solid(extrudeFootprint(b.footprint,b.height_m),[concrete,skins.school[0]!]);
+        const sign=labelSprite(b.name,"#fff","rgba(45,55,50,.94)",4);
+        sign.position.copy(v3([-271,-285],b.height_m+3));this.scene.add(sign);
+        return;
+      }
       const pool = skins[b.kind];
       const skin = pool[i % pool.length]!;
       solid(extrudeFootprint(b.footprint, b.height_m), [roofMat, skin]);
-      if (b.building_id === "B1") {
-        const frontage = solid(extrudeFootprint(b.footprint, 4.4), [roofMat, storefront]);
-        // A projecting plinth keeps the storefront clear of the upper wall.
-        frontage.geometry.computeVertexNormals();
-        const position = frontage.geometry.getAttribute("position");
-        const normal = frontage.geometry.getAttribute("normal");
-        for (let j = 0; j < position.count; j++) {
-          position.setX(j, position.getX(j) + 0.08 * normal.getX(j));
-          position.setZ(j, position.getZ(j) + 0.08 * normal.getZ(j));
-        }
-      }
       if (b.building_id === "B1" || b.building_id === "B2") {
         const roofUnits = new THREE.MeshStandardMaterial({ color: 0x8b918f, roughness: 0.82 });
         const grille = new THREE.MeshStandardMaterial({ color: 0x353e40, roughness: 0.8 });
@@ -758,6 +895,9 @@ export class LoopScene {
         solid(new THREE.CylinderGeometry(0.15, 0.15, 4, 6), roofMat, cx + 4 + lx, H + 2, -cy - 3 + lz);
       }
     });
+    const shrubs=new THREE.InstancedMesh(new THREE.SphereGeometry(.64,11,7),
+      new THREE.MeshStandardMaterial({color:0x708755,map:neighborhoodTexture("grass",1),roughness:1}),hedges.length);
+    hedges.forEach((matrix,i)=>shrubs.setMatrixAt(i,matrix));shrubs.castShadow=true;this.scene.add(shrubs);
     const terraces = new THREE.InstancedMesh(new THREE.BoxGeometry(), concrete, balconies.length);
     balconies.forEach((matrix, index) => terraces.setMatrixAt(index, matrix));
     terraces.castShadow = terraces.receiveShadow = true;
@@ -766,10 +906,10 @@ export class LoopScene {
     for (const b of this.geo.g.buildings) {
       const sb = this.site.buildings.find((x) => x.building_id === b.building_id);
       const H = sb?.height_m ?? b.height_m;
-      const c = v3(b.center);
-      const e = v3(b.entrance);
-      const canopy = solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
-      canopy.castShadow = true;
+      const shops = b.building_id === "B1";
+      const c = v3(shops ? mallPoint(34,-55) : b.center);
+      const e = v3(shops ? mallPoint(34,-95) : b.entrance);
+      if (!shops) solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
       label.position.set(c.x, H + 16, c.z);
       this.scene.add(label);
@@ -787,45 +927,47 @@ export class LoopScene {
 
   private buildTrees() {
     const rand = seededRandom(42);
-    const spots: Vec2[] = [];
-    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 })),
-      ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
-      ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
-    const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) =>
-      this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
-      this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
-      [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
-    for (let guard = 0; spots.length < 420 && guard < 9000; guard++) {
-      const x = (rand() * 2 - 1) * 330;
-      const y = (rand() * 2 - 1) * 330;
-      if (!blocked(x, y)) spots.push([x, y]);
-    }
+    // NYC Parks inventory coordinates use the same local metre frame as the OSM scene.
+    const spots = treeInventory.trees.flatMap(row => {
+      const [x,y,genus,diameter] = row as [number,number,string,number];
+      if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) ||
+          this.site.buildings.some(b => pointInRing(x,y,b.footprint)) ||
+          this.site.roads.some(r => distToLine(x,y,r.line) < r.width_m/2-.3) ||
+          this.railTracks.some(t => distToLine(x,y,t.pts) < 2.4) ||
+          distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 3) return [];
+      const light = ["Gleditsia","Ginkgo","Cercis","Malus","Prunus","Pyrus"].includes(genus);
+      const pine = ["Pinus","Picea","Juniperus"].includes(genus);
+      const size = Math.sqrt(diameter || 7);
+      const height = Math.min(24,(2.4+size*(pine?3.8:3.05))*(.94+rand()*.12));
+      const width = height*(pine?.57:light?.69:.82)*(.9+rand()*.2);
+      return [{x,y,height,width,form:pine?"pine":light?"locust":"plane"}];
+    });
+    this.host.dataset.mappedTrees=String(spots.length);
     // Ground contact remains visible on devices that disable shadow maps.
     const shade = new THREE.MeshBasicMaterial({
       map: glowTexture(), color: 0x211b12, transparent: true, opacity: 0.65, depthWrite: false,
     });
-    const groundShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(12, 10).rotateX(-Math.PI / 2), shade, spots.length);
-    spots.forEach(([x, y], index) => groundShadows.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0.09, -y)));
+    const groundShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade, spots.length);
+    spots.forEach(({x,y,width},i) => groundShadows.setMatrixAt(i,new THREE.Matrix4().makeScale(width,1,width*.85).setPosition(x,.09,-y)));
     this.scene.add(groundShadows);
     const loader = new THREE.TextureLoader();
-    for (const [species, width] of [["plane", 12.5], ["locust", 9.8]] as const) {
-      const foliage = loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
+    for (const species of ["plane","locust","pine"] as const) {
+      const foliage = species === "pine" ? pineTexture() : loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
       foliage.colorSpace = THREE.SRGBColorSpace;
       foliage.anisotropy = 4;
       const material = new THREE.MeshLambertMaterial({
         map: foliage, color: 0xb4b79e, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
       });
-      const panel = new THREE.PlaneGeometry(width, 15).translate(0, 7.5, 0);
-      const crown = mergeGeometries([panel, panel.clone().rotateY(Math.PI / 2)]);
+      const panel = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+      const crown = mergeGeometries([panel,panel.clone().rotateY(Math.PI/3),panel.clone().rotateY(2*Math.PI/3)]);
       const trees = new THREE.InstancedMesh(crown, material, spots.length);
       const transform = new THREE.Object3D();
       let count = 0;
-      spots.forEach((point, index) => {
-        if ((index % 3 === 0) !== (species === "locust")) return;
-        transform.position.copy(v3(point));
+      spots.forEach(({x,y,height,width,form}) => {
+        if (species !== form) return;
+        transform.position.set(x,0,-y);
         transform.rotation.y = rand() * Math.PI;
-        transform.scale.setScalar(0.6 + rand() * 0.65);
+        transform.scale.set(width,height,width);
         transform.updateMatrix();
         trees.setMatrixAt(count++, transform.matrix);
       });
@@ -909,7 +1051,7 @@ export class LoopScene {
     if (Math.abs(secondsOfDay - this.lastTime) < 30) return;
     this.lastTime = secondsOfDay;
     const d = daylight(secondsOfDay);
-    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d));
+    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover()));
     const night = 1 - d.day;
     const isDay = d.day > 0.25;
     // Sun by day, a cool moon by night, so the scene keeps shape and shadows after dark.
@@ -925,6 +1067,52 @@ export class LoopScene {
     for (const f of this.facades) f.emissiveIntensity = 0.08 + 1.25 * night;
     for (const mat of this.nightGlow) mat.emissiveIntensity = 0.05 + 2.2 * night;
     for (const s of this.lampGlows) s.material.opacity = 0.95 * night;
+    this.applyWeatherLight();
+  }
+
+  /** Takes the synthetic weather: lighting follows on the next time update, precipitation at once. */
+  setWeather(w: Weather | null) {
+    const key = w ? `${w.kind}:${w.intensity.toFixed(2)}` : "";
+    if (key === this.weatherKey) return;
+    this.weatherKey = key;
+    this.weather = w;
+    this.lastTime = Number.NaN;
+    this.applyPrecipitation();
+    this.host.dataset.weather = w?.kind ?? "none";
+  }
+
+  private applyPrecipitation() {
+    const w = this.weather;
+    const falling = w && (w.kind === "rain" || w.kind === "snow") ? w.kind : null;
+    // Low graphics keeps a light sprinkle so the weather still reads; High fills the air.
+    const budget = [1, 0.5, 0.15, 0.08][this.quality] ?? 0.15;
+    this.precip.set(falling, falling ? budget * (0.35 + 0.65 * w!.intensity) : 0);
+    this.host.dataset.precipitation = String(this.precip.drawn);
+  }
+
+  /** How overcast the sky is, 0 (clear) to 1. */
+  private cloudCover(): number {
+    const w = this.weather;
+    if (!w || w.kind === "clear") return 0;
+    return w.kind === "cloudy" ? 0.35 + 0.5 * w.intensity : w.kind === "fog" ? 0.6 : 0.6 + 0.35 * w.intensity;
+  }
+
+  /** Clouds dim the sun and flatten the light; rain wets the road; fog and snow close in the view. */
+  private applyWeatherLight() {
+    const w = this.weather;
+    const k = w?.kind ?? "clear";
+    const i = w?.intensity ?? 0;
+    const cover = this.cloudCover();
+    this.sun.intensity *= 1 - 0.8 * cover;
+    this.hemi.intensity *= 1 - 0.15 * cover;
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = k === "fog" ? 20 : k === "snow" ? 120 : k === "rain" ? 300 - 150 * i : 520;
+    fog.far = k === "fog" ? 180 + 300 * (1 - i) : k === "snow" ? 700 - 350 * i : k === "rain" ? 1300 - 500 * i : 1500;
+    if (this.asphalt) {
+      const wet = k === "rain" ? 0.5 + 0.5 * i : k === "snow" ? 0.3 : 0;
+      this.asphalt.roughness = 0.92 - 0.55 * wet;
+      this.asphalt.color.setScalar(1 - 0.3 * wet);
+    }
   }
 
   // --- interaction ---------------------------------------------------------------------------
@@ -938,16 +1126,29 @@ export class LoopScene {
       return;
     }
     const targets = [...[...this.curbs.values()].flatMap((c) => [c.lane, c.edge]), ...[...this.meters.values()].filter((m) => m.visible)];
-    const seg = this.raycaster.intersectObjects(targets)[0]?.object.userData.segment as SegmentId | undefined;
+    const hit = this.raycaster.intersectObjects([...targets,this.outerPads,...this.outerLabels.values()].filter(o=>o.visible))[0];
+    if (hit?.object === this.outerPads && hit.instanceId !== undefined) {
+      const space=this.visibleOuterSpaces[hit.instanceId];
+      if(space)this.focusPoint(space.at);
+      return;
+    }
+    if(hit?.object.userData.streetPoint){this.focusPoint(hit.object.userData.streetPoint);return;}
+    const seg = hit?.object.userData.segment as SegmentId | undefined;
     if (seg) this.onPick(seg);
   }
 
   resetCamera(animate = false) {
-    const origin = new THREE.Vector3(0, 0, 0);
-    if (animate) this.camera.position.set(-320, 520, 520);
-    // Portrait screens see less width, so stand further back to keep all four streets in frame.
-    const portrait = this.host.clientWidth < this.host.clientHeight * 0.95;
-    this.moveCamera(new THREE.Vector3(-150, 230, 210).multiplyScalar(portrait ? 1.3 : 1), origin, animate);
+    const bounds = new THREE.Box3();
+    for(const space of this.neighborhood) bounds.expandByPoint(v3(space.at));
+    bounds.expandByPoint(v3(crossing));
+    for (const building of this.geo.g.buildings) bounds.expandByPoint(v3(building.center));
+    for (const building of this.site.buildings.filter(isOutskirtsHome))
+      for (const p of building.footprint) bounds.expandByPoint(v3(p));
+    const center = bounds.getCenter(new THREE.Vector3());
+    const portrait = this.host.clientWidth < this.host.clientHeight;
+    const extent = bounds.getSize(new THREE.Vector3()).length();
+    const offset = new THREE.Vector3(-0.2,0.85,0.67).multiplyScalar(extent*(portrait ? 1.45 : 1.12));
+    this.moveCamera(center.clone().add(offset),center,animate);
   }
 
   /** Eases (or jumps, with reduced motion) the camera to look at a curb side from across the street. */
@@ -964,6 +1165,10 @@ export class LoopScene {
   }
 
   private moveCamera(to: THREE.Vector3, aim: THREE.Vector3, animate: boolean) {
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
+    this.controls.maxPolarAngle=Math.PI/2-.006;
+    this.camera.zoom=1;this.camera.updateProjectionMatrix();
     if (animate) {
       this.intro = { from: this.camera.position.clone(), to, aimFrom: this.controls.target.clone(), aimTo: aim, t: 0 };
     } else {
@@ -974,7 +1179,132 @@ export class LoopScene {
     this.controls.update();
   }
 
+  focusPoint(point: Vec2) {
+    const aim = v3(point, 2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+  }
+
+  showNeighborhoodTraffic() {
+    const target = v3([-38,-165],0);
+    const tall = Math.max(1,this.host.clientHeight / this.host.clientWidth);
+    this.moveCamera(target.clone().add(new THREE.Vector3(-60,1020,140).multiplyScalar(tall)),target,false);
+    this.camera.layers.disable(1);
+    this.raycaster.layers.disable(1);
+  }
+
+  showParkwayFrontage() {
+    const target = v3([-192,-120],1.5);
+    this.moveCamera(target.clone().add(new THREE.Vector3(-28,36,55)),target,false);
+  }
+
+  showSchoolFrontage() {
+    const aim=v3(frontagePoint(frontageLength*0.53),1.4);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(-34,32,9)),aim,false);
+  }
+
+  showMall(north: boolean) {
+    const aim = v3(mallPoint(32,north ? -92 : 0),2.6);
+    const eye = v3(mallPoint(north ? 18 : 16,north ? -117 : 26),6.8);
+    this.moveCamera(eye,aim,false);
+  }
+
+  showSchoolyard() {
+    const aim=v3(yardPoint(14,24),2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(62,68,29)),aim,false);
+  }
+
+  showEarhartHomes() {
+    const target = new THREE.Vector3(-6, 4, 302);
+    this.moveCamera(target.clone().add(new THREE.Vector3(35,27,52)), target, false);
+  }
+
+  skyView(moon: boolean) {
+    const seconds=(moon?21:15)*3600;
+    const d=daylight(seconds);
+    const direction=moon?d.moonDir:d.dir;
+    const eye=new THREE.Vector3(-85,115,170);
+    // OrbitControls permits a horizon view. Frame the disc directly for this preset.
+    this.intro=null;
+    this.camera.zoom=3;this.camera.updateProjectionMatrix();
+    this.controls.maxPolarAngle=Math.PI;
+    this.camera.position.copy(eye);
+    this.controls.target.copy(eye).addScaledVector(direction,130);
+    this.controls.update();
+    return seconds;
+  }
+
+  showBollerHomes() {
+    const aim=v3([-252,-307],2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(59,48,44)),aim,false);
+  }
+
+  previewTrain(residential=false) {
+    const target:Vec2=residential?[-154,-531]:crossing;
+    const track = this.railTracks[0];
+    if (!track) return;
+    let distance=0, best=Infinity;
+    for(let i=1;i<track.pts.length;i++) {
+      const a=track.pts[i-1]!, b=track.pts[i]!, dx=b[0]-a[0],dy=b[1]-a[1];
+      const k=THREE.MathUtils.clamp(((target[0]-a[0])*dx+(target[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);
+      const gap=Math.hypot(a[0]+k*dx-target[0],a[1]+k*dy-target[1]);
+      if(gap<best){best=gap;distance=track.cum[i-1]!+k*Math.hypot(dx,dy);}
+    }
+    const seconds=12*3600+(distance+CAR_LEN_M*1.5)/TRAIN_SPEED_M_S;
+    if(residential){
+      const aim=v3([-158,-511],2);
+      this.moveCamera(aim.clone().add(new THREE.Vector3(55,114,135)),aim,false);
+      return seconds;
+    }
+    const aim=v3(crossing,6);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(85,38,25)),aim,false);
+    return seconds;
+  }
+
+  private updateNeighborhood(seconds: number, visible: boolean) {
+    const minute = visible ? Math.floor(seconds/60) : -1;
+    if (minute === this.lastStreetMinute) return;
+    this.lastStreetMinute = minute;
+    const transform = new THREE.Object3D();
+    this.neighborhoodCars.reset();
+    this.visibleOuterSpaces.length=0;
+    let openings=0;
+    const rows=new Map<string,{at:Vec2;open:number}>();
+    if (visible) for (const space of this.neighborhood) {
+      let row=rows.get(space.street);
+      if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
+      if (spaceOpen(space,minute*60)) {
+        transform.position.copy(v3(space.at,.35));transform.rotation.y=space.heading;transform.updateMatrix();
+        this.visibleOuterSpaces.push(space);
+        this.outerPads.setMatrixAt(openings++,transform.matrix);row.open++;continue;
+      }
+      transform.position.copy(v3(space.at,0.22));
+      transform.rotation.y = space.heading;
+      transform.updateMatrix();
+      this.neighborhoodCars.place(space.seed,transform.matrix);
+    }
+    this.neighborhoodCars.finish();
+    this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
+    for(const label of this.outerLabels.values())label.visible=false;
+    for(const [street,row] of rows) {
+      const text=street+" · "+row.open+" open";
+      let label=this.outerLabels.get(street);
+      if(label?.userData.text!==text){
+        if(label){this.scene.remove(label);label.material.map?.dispose();label.material.dispose();}
+        label=labelSprite(text,"#ffffff","rgba(13,59,46,0.94)",7);
+        label.userData.text=text;label.userData.streetPoint=row.at;label.position.copy(v3(row.at,10));
+        this.outerLabels.set(street,label);this.scene.add(label);
+      }
+      if(label)label.visible=true;
+    }
+    this.host.dataset.neighborhoodOpen=String(openings);
+    this.host.dataset.neighborhoodCars = String(this.neighborhoodCars.count);
+  }
+
   streetView() {
+    this.camera.layers.enable(1);
+    this.raycaster.layers.enable(1);
+    this.controls.maxPolarAngle=Math.PI/2-.006;
+    this.camera.zoom=1;this.camera.updateProjectionMatrix();
     // Approach the destination from its street, with the curb in the foreground.
     this.intro = null;
     const first = this.geo.g.buildings.find(b => this.destMarkers.get(b.building_id)?.group.visible)?.faces_road ?? this.geo.g.entries[0]!.first_road;
@@ -1019,6 +1349,7 @@ export class LoopScene {
     }
     this.resize();
     this.host.dataset.quality = String(this.quality);
+    this.applyPrecipitation();
     this.applyPeople();
   }
 
@@ -1042,7 +1373,7 @@ export class LoopScene {
       this.crowdLoading = true;
       void import("./crowd").then(({ Crowd }) => {
         if (this.disposed) return;
-        this.crowd = new Crowd(this.scene, `${import.meta.env.BASE_URL}people/`);
+        this.crowd = new Crowd(this.scene, `${import.meta.env.BASE_URL}people/`,this.pavement);
         return this.crowd.setCount(detailedPeople(this.quality, phone));
       }).catch(() => {
         // No people files (or offline): the simple figures carry on.
@@ -1063,6 +1394,7 @@ export class LoopScene {
     const dt = Math.min(0.05, this.timer.getDelta());
     const t = this.timer.elapsedTime;
     this.updateAmbient(this.reducedMotion ? 0 : t);
+    this.precip.update(dt, this.camera.position, this.reducedMotion);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
       const k = 1 - Math.pow(1 - this.intro.t, 3);
@@ -1085,17 +1417,25 @@ export class LoopScene {
       }
     }
     this.controls.update();
+    if(!this.reducedMotion)this.water.normalMap!.offset.set(t*.006,t*.012);
+    const altitude=Math.max(0,this.camera.position.y);
+    for(const c of this.callouts.values()) c.sprite.visible=!!c.sprite.userData.hasInfo && altitude<420;
+    const fog=this.scene.fog as THREE.Fog;
+    fog.near=520+altitude;fog.far=1500+altitude*1.8;
+    this.sky.group.scale.setScalar(1.9);
     this.sky.group.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 
   // --- per-frame projection -------------------------------------------------------------------
   update(u: SceneUpdate, version: number) {
+    if (u.weather !== undefined) this.setWeather(u.weather);
     if (u.timeOfDay !== undefined) {
       this.sceneT = u.timeOfDay;
       this.schoolDay = !!u.schoolDay;
       this.setTime(u.timeOfDay);
     }
+    this.updateNeighborhood(u.neighborhoodTime ?? this.sceneT,u.poses !== null);
     this.highlight = u.highlight;
     // Picking a side anywhere (list, 2D map, answer, a tap here) brings it into view. Not on first load.
     if (this.lastSelected !== undefined && u.selected && u.selected !== this.lastSelected) this.flyTo(u.selected);
@@ -1210,16 +1550,22 @@ export class LoopScene {
     const redOn = this.reducedMotion || Math.floor(t * 6) % 2 === 0;
     let police = 0;
     let sedans = 0;
+    this.movingPassengers.reset();
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
-      const variant = c.key % 15;
-      if (variant < 3 && !c.police) {
+      const variant = c.key % 97;
+      if (variant < 6 && !c.police) {
         const mesh = variant === 0 ? this.trafficFleet.bus : this.trafficFleet.boxTruck;
-        mesh.setMatrixAt(mesh.count++, m);
+        const index = mesh.count++;
+        mesh.setMatrixAt(index, m);
+        const liveries = [0xe0edf1, 0x93b5c8, 0xdfc5a0, 0xabc6b2];
+        mesh.setColorAt(index,color.setHex(liveries[Math.floor(c.key/97) % liveries.length]!));
+        mesh.instanceColor!.needsUpdate = true;
         mesh.instanceMatrix.needsUpdate = true;
         return;
       }
+      if (!c.police && variant%4!==0) {this.movingPassengers.place(c.key,m);return;}
       const i = sedans++;
       for (const part of this.through) part.setMatrixAt(i, m);
       body!.setColorAt(i, color.setHex(c.police ? 0xf4f6f8 : PAINT[c.key % PAINT.length]!));
@@ -1227,6 +1573,7 @@ export class LoopScene {
       red!.setMatrixAt(i, c.police && redOn ? m : hidden);
       blue!.setMatrixAt(i, c.police && (!redOn || this.reducedMotion) ? m : hidden);
     });
+    this.movingPassengers.finish();
     for (const part of [...this.through, ...this.lightBars]) {
       part.count = sedans;
       part.instanceMatrix.needsUpdate = true;
@@ -1246,7 +1593,7 @@ export class LoopScene {
     const gone = new THREE.Vector3(0, 0, 0);
     folk.forEach((p, i) => {
       const bob = this.reducedMotion ? 0 : Math.abs(Math.sin(t * 7 + p.key)) * 0.06;
-      m.compose(pos.set(p.x, 0.15 + bob, -p.y), q.setFromAxisAngle(up, p.heading), detailed?.has(p.key) ? gone : one);
+      m.compose(pos.set(p.x, this.pavement.height(p.x,-p.y) + bob, -p.y), q.setFromAxisAngle(up, p.heading), detailed?.has(p.key) ? gone : one);
       this.people.setMatrixAt(i, m);
       this.people.setColorAt(i, color.setHex(CLOTHES[p.key % CLOTHES.length]!));
     });
@@ -1296,7 +1643,8 @@ export class LoopScene {
   private updateCallouts(u: SceneUpdate) {
     for (const [road, c] of this.callouts) {
       const info = u.callouts?.[road];
-      c.sprite.visible = !!info;
+      c.sprite.userData.hasInfo = !!info;
+      c.sprite.visible = !!info && this.camera.position.y<420;
       if (!info) continue;
       const key = JSON.stringify(info);
       if (key === c.key) continue;
@@ -1326,7 +1674,7 @@ export class LoopScene {
     let n = 0;
     let rings = 0;
     let sedans = 0;
-    for (const mesh of Object.values(this.parkedFleet)) mesh.count = 0;
+    this.parkedFleet.reset();
     this.followRing.visible = false;
     const now = performance.now();
     const dt = Math.min(0.25, Math.max(0, (now - this.lastCarsAt) / 1000));
@@ -1352,10 +1700,9 @@ export class LoopScene {
       m.compose(pos, q, scale);
       const followed = p.id === u.followId;
       const style = h % 9;
-      if (style < 3 && !followed) {
-        const mesh = style === 0 ? this.parkedFleet.van : this.parkedFleet.pickup;
-        mesh.setMatrixAt(mesh.count++, m);
-        mesh.instanceMatrix.needsUpdate = true;
+      if (style < 7 && !followed) {
+        m.compose(pos,q,one);
+        this.parkedFleet.place(h,m);
       } else {
         for (const part of parts) part.setMatrixAt(sedans, m);
         body.setColorAt(sedans++, color.setHex(followed ? FOLLOW : PAINT[h % PAINT.length]!));
@@ -1370,6 +1717,7 @@ export class LoopScene {
       }
       n++;
     }
+    this.parkedFleet.finish();
     this.drawn = seen;
     for (const part of parts) {
       part.count = sedans;
@@ -1414,6 +1762,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.precip.dispose();
     this.crowd?.dispose();
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
