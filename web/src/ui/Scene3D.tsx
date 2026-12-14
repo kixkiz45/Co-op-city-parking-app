@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
@@ -12,7 +13,14 @@ const LEGEND: Record<Mode, [string, string][]> = {
   arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.closed, "Closed by sign"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
 };
 
+const desktop = window.matchMedia("(min-width: 960px)");
+function subscribeDesktop(listener: () => void) {
+  desktop.addEventListener("change", listener);
+  return () => desktop.removeEventListener("change", listener);
+}
+
 interface Props {
+  toolsHost: HTMLDivElement | null;
   geo: LoopGeometry;
   site: SiteFixture;
   mode: Mode;
@@ -43,7 +51,7 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [ready, setReady] = useState(false);
@@ -84,61 +92,56 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
 
   useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
 
-  return (
-    <figure className="scene3d" aria-label="3D view of the loop">
-      <figcaption>
-        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
-      </figcaption>
-      <div className={`scene-wrap${onPickPoint ? " picking" : ""}`}>
-        {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
-      <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
-        {hud ? (
-          <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
-            <strong style={{ color: hud.color }}>{hud.value}</strong>
-            <span>{hud.label}</span>
-          </div>
-        ) : null}
-        {weather ? (
-          <div className="scene-weather" data-testid="scene-weather" data-kind={weather.kind}>
-            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
-          </div>
-        ) : null}
-        <div className="scene-legend" aria-hidden="true">
-          {LEGEND[mode].map(([c, t]) => (
-            <span key={t}><i style={{ background: c }} />{t}</span>
-          ))}
-        </div>
-      </div>
-      <div className="scene-tools">
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showSchoolyard()}>Zoom to P.S. 160 schoolyard</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(false)}>Loop South shops</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showNeighborhoodTraffic()}>Neighborhood traffic</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showParkwayFrontage()}>Parkway-side traffic</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showMall(true)}>Einstein Post Office</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.showEarhartHomes()}>Earhart Lane homes</button>
-        <button type="button" className="btn" disabled={!ready} onClick={()=>scene.current?.showBollerHomes()}>Boller Avenue homes &amp; church</button>
-        <button type="button" className="btn" disabled={!ready} onClick={()=>{
-          const time=scene.current?.previewTrain(true);
-          if(time!==undefined) onSeek(time);
-        }}>Train behind Erskine Place</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => {
-          const t = scene.current?.previewTrain();
-          if (t !== undefined) onSeek(t);
-        }}>Train on the river bridge</button>
-        <button type="button" className="btn" disabled={!ready || !update.schoolDay} onClick={() => {
-          onSeek(14*3600 + 26*60);
-          scene.current?.focusPoint(geo.pointAt("D",145,geo.sideOffset("D-out")));
-        }}>School buses · 2:26 PM</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => {
-          scene.current?.showSchoolFrontage();
-        }}>School-facing angled row</button>
-        <button type="button" className="btn" disabled={!ready} onClick={() => scene.current?.flyTo("C-out")}>
-          Back-in angle parking
-        </button>
-        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(false));}}>Show sun · 3 PM</button>
-        <button className="btn" disabled={!ready} onClick={()=>{if(scene.current)onSeek(scene.current.skyView(true));}}>Show moon · 9 PM</button>
+  const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktop.matches);
+  const jumpGroups = [
+    { label: "Places", views: [
+      ["P.S. 160 schoolyard", () => scene.current?.showSchoolyard()],
+      ["Loop South shops", () => scene.current?.showMall(false)],
+      ["Einstein Post Office", () => scene.current?.showMall(true)],
+      ["Earhart Lane homes", () => scene.current?.showEarhartHomes()],
+      ["Boller Avenue homes & church", () => scene.current?.showBollerHomes()],
+    ] },
+    { label: "Traffic and parking", views: [
+      ["Neighborhood traffic", () => scene.current?.showNeighborhoodTraffic()],
+      ["Parkway-side traffic", () => scene.current?.showParkwayFrontage()],
+      ["School-facing angled row", () => scene.current?.showSchoolFrontage()],
+      ["Back-in angle parking", () => scene.current?.flyTo("C-out")],
+    ] },
+    { label: "Timed scenes", views: [
+      ["Train behind Erskine Place", () => seek(scene.current?.previewTrain(true))],
+      ["Train on the river bridge", () => seek(scene.current?.previewTrain())],
+      ["School buses · 2:26 PM", () => {
+        onSeek(14*3600 + 26*60);
+        scene.current?.focusPoint(geo.pointAt("D",145,geo.sideOffset("D-out")));
+      }, !update.schoolDay],
+      ["Sun · 3 PM", () => seek(scene.current?.skyView(false))],
+      ["Moon · 9 PM", () => seek(scene.current?.skyView(true))],
+    ] },
+  ] as const;
+  function seek(t: number | undefined) { if (t !== undefined) onSeek(t); }
+  const tools = <section className="map-navigation" aria-label="Map controls">
+    <h3>Explore the map</h3>
+    <div className="camera-pair">
+      <button disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
+      <button disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
+    </div>
+    <label>Jump to
+      <select disabled={!ready} defaultValue="" onChange={e => {
+        const choice = e.currentTarget.value;
+        for (const group of jumpGroups) {
+          const view = group.views.find(([name]) => name === choice);
+          if (view) view[1]();
+        }
+        e.currentTarget.value = "";
+      }}>
+        <option value="" disabled>Choose a place or scene…</option>
+        {jumpGroups.map(group => <optgroup key={group.label} label={group.label}>
+          {group.views.map(([name, , disabled = false]: readonly [string, () => void, boolean?]) =>
+            <option key={name} value={name} disabled={disabled}>{name}</option>)}
+        </optgroup>)}
+      </select>
+    </label>
+    <div className="scene-settings">
         <label className="inline small graphics">
           Graphics{" "}
           <select
@@ -172,8 +175,36 @@ export function Scene3D({ geo, site, mode, version, update, focus, onSeek, reduc
             ))}
           </select>
         </label>
-        <span className="muted small">Drag to orbit, pinch or scroll to zoom, tap a curb to select it. Map data © OpenStreetMap contributors. People: Microsoft Rocketbox (MIT).</span>
+    </div>
+  </section>;
+
+  return (
+    <figure className="scene3d" aria-label="3D view of the loop">
+      <figcaption>
+        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
+      </figcaption>
+      <div className={`scene-wrap${onPickPoint ? " picking" : ""}`}>
+        {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
+      <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
+        {hud ? (
+          <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
+            <strong style={{ color: hud.color }}>{hud.value}</strong>
+            <span>{hud.label}</span>
+          </div>
+        ) : null}
+        {weather ? (
+          <div className="scene-weather" data-testid="scene-weather" data-kind={weather.kind}>
+            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
+          </div>
+        ) : null}
+        <div className="scene-legend" aria-hidden="true">
+          {LEGEND[mode].map(([c, t]) => (
+            <span key={t}><i style={{ background: c }} />{t}</span>
+          ))}
+        </div>
       </div>
+      {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
+      <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. People: Microsoft Rocketbox (MIT).</p>
     </figure>
   );
 }

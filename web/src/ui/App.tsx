@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
 import { loadScenario, loadStatic, type StaticData } from "../data/fixtures";
 import { LoopGeometry } from "../domain/geometry";
-import { MODE_LABEL, roadName, streetShort } from "../domain/labels";
+import { MODE_LABEL, buildingName, roadName, streetShort } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
 import { clockTime } from "../domain/time";
@@ -74,14 +74,10 @@ export function App() {
       <header className="hero">
         <div className="hero-inner">
           <div className="brand">
-            <svg className="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
-              <rect width="44" height="44" rx="12" fill="#ffd23f" />
-              <path d="M15 33V11h9a7 7 0 0 1 0 14h-9" fill="none" stroke="#0e3b2f" strokeWidth="5" strokeLinejoin="round" />
-              <rect x="7" y="36" width="30" height="3" rx="1.5" fill="#0e3b2f" />
-            </svg>
+            <span className="parking-mark" aria-hidden="true">P</span>
             <div>
               <h1>Co-op City Parking</h1>
-              <p>Know which curb is likely to have a space by the time you get there.</p>
+              <p>Section 5 / Bronx, NY</p>
             </div>
           </div>
           <span className="synthetic-badge" role="note">Synthetic demo · not real parking data</span>
@@ -97,10 +93,10 @@ export function App() {
           ) : null}
         </div>
         {fixture ? (
-          <div className="story">
+          <details className="story"><summary>Scenario details</summary>
             <p className="story-text"><strong>{fixture.scenario.sim_ref}: {fixture.scenario.name}.</strong> {fixture.scenario.description}</p>
             <div className="meta">Seed {fixture.scenario.seed} · {fixture.scenario.engine_version} · digest {fixture.event_digest.slice(7, 19)}…</div>
-          </div>
+          </details>
         ) : null}
       </header>
       {error ? <p role="alert" className="card error">{error}</p> : null}
@@ -263,10 +259,14 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
   const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
+      <div className="workspace-heading">
+        <h2>Find a curb</h2><div className="trip-summary"><span>Destination <b>{buildingName(settings.building)}</b></span><span>Arrival <b>{clockTime(start,targetT)}</b></span></div>
+      </div>
       <aside className="curb-sidebar" aria-label="Curb details">
         <div className="curb-summary">
           <span>{selected ? "Selected curb" : "Recommended curb"}</span>
@@ -288,6 +288,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <RuleChips rules={rules[activeCurb.segment] ?? []} moment={moment} />
           </> : <p>Select a curb on the map to see its signs.</p>}
         </section>
+        <div ref={setToolsHost} />
       </aside>
       <div className="col-map stage">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
@@ -318,6 +319,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         ) : null}
         {use3d && !no3dReason ? (
           <Scene3D
+            toolsHost={toolsHost}
             focus={streetFocus}
             onSeek={clock.setT}
             geo={geo}
