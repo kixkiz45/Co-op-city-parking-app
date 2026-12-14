@@ -1,3 +1,4 @@
+import { curbBayWidth } from "../domain/streetLayout";
 /**
  * Three.js view of the loop. Original procedural models only (no external models, textures or
  * basemap). It renders a projection of the shared snapshot and never owns state.
@@ -269,7 +270,7 @@ export class LoopScene {
       this.lightBars.push(bar);
       this.scene.add(bar);
     }
-    this.lanes = trafficLanes(site, new Set(geo.g.roads.map((r) => r.name)));
+    this.lanes = trafficLanes(site, geo.g.roads);
     this.walks = walks(site);
     const person = mergeGeometries([
       new THREE.CapsuleGeometry(0.24, 0.95, 4, 8).translate(0, 0.72, 0),
@@ -616,7 +617,7 @@ export class LoopScene {
     // Every mapped street, at its mapped shape. Highways a touch lower so local streets sit on top at ramps.
     for (const r of this.site.roads) {
       const hw = r.kind === "motorway" || r.kind === "trunk";
-      add(ribbon(r.line, r.width_m, hw ? 0.1 : 0.12), hw ? highway : asphalt);
+      add(ribbon(r.line, r.width_m + 2 * curbBayWidth(r,g.roads), hw ? 0.1 : 0.12), hw ? highway : asphalt);
       if (hw || r.kind === "tertiary" || r.kind === "secondary") add(ribbon(r.line, 0.18, 0.135), hw ? paint : yellow);
     }
     for (const p of this.site.paths) add(ribbon(p.line, p.kind === "cycleway" ? 2.6 : 2, 0.07), p.kind === "cycleway" ? cycleMat : footMat);
@@ -861,7 +862,7 @@ export class LoopScene {
   private buildTrees() {
     const rand = seededRandom(42);
     const spots: Vec2[] = [];
-    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 })),
+    const lines = [...this.site.roads.map((r) => ({ line: r.line, clear: r.width_m / 2 + curbBayWidth(r,this.geo.g.roads) + 3 })), ...this.site.paths.map((p) => ({ line: p.line, clear: 2.5 })),
       ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
       ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
@@ -1065,6 +1066,11 @@ export class LoopScene {
   focusPoint(point: Vec2) {
     const aim = v3(point, 2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+  }
+
+  showParkwayFrontage() {
+    const target = v3([-192,-120],1.5);
+    this.moveCamera(target.clone().add(new THREE.Vector3(-28,36,55)),target,false);
   }
 
   showSchoolFrontage() {

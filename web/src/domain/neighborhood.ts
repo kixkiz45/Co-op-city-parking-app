@@ -1,3 +1,4 @@
+import { curbBayWidth } from "./streetLayout";
 import { frontageStart, frontageHeading, frontageLength, frontagePoint, schoolFacingHeading } from "./schoolFrontage";
 import type { GeometryFixture, SiteFixture } from "../contract/types";
 import type { Vec2 } from "./geometry";
@@ -17,7 +18,8 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture)
   const junctions = site.roads.flatMap(r => [r.line[0]!, r.line[r.line.length - 1]!]);
   const keepClear = [...junctions, ...site.bus_stops.map(x => x.at), ...site.crossings.map(x => x.at)];
   for (const road of site.roads) {
-    if (!road.name || !["residential", "tertiary", "secondary", "unclassified"].includes(road.kind)) continue;
+    const bay = curbBayWidth(road,geometry.roads);
+    if (!road.name || !bay) continue;
     const loop = geometry.roads.find(r => r.name === road.name);
     let next = 4;
     for (let i = 1; i < road.line.length; i++) {
@@ -25,13 +27,13 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture)
       const length = distance(a, b);
       if (!length) continue;
       const dx = (b[0]-a[0])/length, dy = (b[1]-a[1])/length;
-      for (; next < length; next += 7.6) {
+      for (; next < length; next += 9.2) {
         const x = a[0]+dx*next, y = a[1]+dy*next;
         if (loop && distance([x,y],loop.start) + distance([x,y],loop.end) < distance(loop.start,loop.end)+15) continue;
         if (!geometry.buildings.some(t => distance(t.entrance,[x,y]) < 275)) continue;
         if (keepClear.some(p => distance(p,[x,y]) < 10)) continue;
         for (const side of [-1,1]) {
-          const offset = side*(road.width_m/2-1);
+          const offset = side*(road.width_m/2+bay/2);
           const at: Vec2 = [x+dy*offset,y-dx*offset];
           if(road.name==="Hutchinson River Parkway East" && side===-1){
             const along=(at[0]-frontageStart[0])*Math.cos(frontageHeading)+(at[1]-frontageStart[1])*Math.sin(frontageHeading);

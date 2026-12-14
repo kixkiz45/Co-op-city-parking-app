@@ -4,7 +4,8 @@
  * and every position is a pure function of (layout, time) so it needs no state.
  */
 import { mallPromenades } from "./einsteinMall";
-import type { SiteFixture } from "../contract/types";
+import { isReplayStreet } from "../domain/streetLayout";
+import type { GeometryFixture, SiteFixture } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
 
 export interface Lane {
@@ -36,7 +37,7 @@ export interface Mover {
 export const POLICE_EVERY = 23;
 
 const SPEED: Record<string, number> = { motorway: 22, trunk: 18, primary: 14, secondary: 12, tertiary: 11, unclassified: 9, residential: 8, service: 5 };
-const GAP: Record<string, number> = { motorway: 45, trunk: 55, primary: 70, secondary: 80, tertiary: 90, unclassified: 140, residential: 170, service: 220 };
+const GAP: Record<string, number> = { motorway: 45, trunk: 55, primary: 70, secondary: 80, tertiary: 50, unclassified: 90, residential: 76, service: 145 };
 
 function polyline(pts: Vec2[]): { cum: number[]; len: number } {
   const cum = [0];
@@ -68,16 +69,39 @@ export function along(lane: Pick<Lane, "pts" | "cum">, s: number): { x: number; 
 
 const near = (pts: Vec2[], r: number) => pts.some((p) => Math.hypot(p[0], p[1]) < r);
 
-/**
- * Traffic lanes for every drawn road within `radius` of the loop centre, except the loop's own
- * streets (`exclude`), whose cars come from the simulation. One-way roads get one lane per 3.6 m of
- * width; two-way roads get one lane each way.
+/** Join successive pieces of the same street before laying out its traffic lanes.
+ * Keep forks independent so a vehicle never jumps between branches.
  */
-export function trafficLanes(site: SiteFixture, exclude: ReadonlySet<string>, radius = 480): Lane[] {
+export function trafficLanes(site: SiteFixture, loop: GeometryFixture["roads"], radius = 650): Lane[] {
   const lanes: Lane[] = [];
-  site.roads.forEach((r, idx) => {
-    if (r.name && exclude.has(r.name)) return;
-    if (r.line.length < 2 || !near(r.line, radius)) return;
+  const roads = site.roads.filter(r => r.line.length > 1 && near(r.line, radius) && !isReplayStreet(r,loop));
+  const used = new Set<typeof roads[number]>();
+  roads.forEach((r, idx) => {
+    if (used.has(r)) return;
+    used.add(r);
+    const line = [...r.line];
+    if (r.name) {
+      const compatible = roads.filter(other => other.name === r.name && other.kind === r.kind &&
+        other.oneway === r.oneway && other.width_m === r.width_m);
+      for (const append of [true,false]) {
+        while (true) {
+          const end = append ? line[line.length-1]! : line[0]!;
+          const matches = compatible.flatMap(other => {
+            if (used.has(other)) return [];
+            const pts = other.line, first = pts[0]!, last = pts[pts.length-1]!;
+            const same = (p: Vec2) => p[0] === end[0] && p[1] === end[1];
+            if (same(append ? first : last)) return [{other, pts}];
+            if (!r.oneway && same(append ? last : first)) return [{other,pts:[...pts].reverse()}];
+            return [];
+          });
+          if (matches.length !== 1) break;
+          const {other,pts} = matches[0]!;
+          used.add(other);
+          if (append) line.push(...pts.slice(1));
+          else line.unshift(...pts.slice(0,-1));
+        }
+      }
+    }
     const speed = SPEED[r.kind] ?? 8;
     const gap = GAP[r.kind] ?? 200;
     const make = (pts: Vec2[], n: number) => {
@@ -86,11 +110,11 @@ export function trafficLanes(site: SiteFixture, exclude: ReadonlySet<string>, ra
     };
     if (r.oneway) {
       const n = Math.max(1, Math.round(r.width_m / 3.6));
-      for (let k = 0; k < n; k++) make(offsetLine(r.line, (k - (n - 1) / 2) * 3.4), k);
+      for (let k = 0; k < n; k++) make(offsetLine(line, (k - (n - 1) / 2) * 3.4), k);
     } else {
       const off = Math.max(1.6, r.width_m / 4);
-      make(offsetLine(r.line, off), 0);
-      make(offsetLine([...r.line].reverse(), off), 1);
+      make(offsetLine(line, off), 0);
+      make(offsetLine([...line].reverse(), off), 1);
     }
   });
   return lanes;
@@ -122,8 +146,8 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
     // A bounded pace change shared by a lane keeps following vehicles in order.
     const phase = li * 1.71;
     const travelled = t * lane.speed + lane.phase + lane.speed * 0.7 * (Math.sin(t/13 + phase) - Math.sin(phase));
-    const first = Math.floor(travelled / lane.gap);
-    for (let s = travelled - first * lane.gap, k = 0; s < lane.len && out.length < max; s += lane.gap, k++) {
+    const first = Math.floor(travelled / lane.gap) + 1;
+    for (let s = travelled - first * lane.gap, k = 0; s < lane.len + lane.gap * .16 && out.length < max; s += lane.gap, k++) {
       const car = first - k;
       if (unit(li, car) >= keep) continue;
       const position = s + (unit(li + 101, car) - 0.5) * lane.gap * 0.32;
