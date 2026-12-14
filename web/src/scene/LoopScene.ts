@@ -842,8 +842,7 @@ export class LoopScene {
       const shops = b.building_id === "B1";
       const c = v3(shops ? mallPoint(34,-55) : b.center);
       const e = v3(shops ? mallPoint(34,-95) : b.entrance);
-      const canopy = solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
-      canopy.castShadow = true;
+      if (!shops) solid(new THREE.BoxGeometry(6, 0.5, 6), concrete, e.x, 4.2, e.z);
       const label = labelSprite(b.name, "#0d1a16", "rgba(255,255,255,0.94)", 8);
       label.position.set(c.x, H + 16, c.z);
       this.scene.add(label);

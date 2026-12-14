@@ -22,7 +22,7 @@ function shopfront(names: string[]) {
   names.forEach((name, i) => {
     g.save(); g.translate(i * 448, 0);
     g.fillStyle = "#92755e"; g.fillRect(0, 0, 448, 256);
-    g.fillStyle = colors[i % colors.length]!; g.fillRect(4, 8, 440, 54);
+    g.fillStyle = name === "EINSTEIN POST OFFICE" ? "#203956" : colors[i % colors.length]!; g.fillRect(4, 8, 440, 54);
     g.font = "bold 24px Arial"; g.textAlign = "center"; g.fillStyle = "#fff3dc";
     g.fillText(name, 224, 44, 416);
     g.restore();
