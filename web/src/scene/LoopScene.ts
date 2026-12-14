@@ -5,6 +5,8 @@
 import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
 import { homeGeometry, isOutskirtsHome } from "./homes";
 import { crossing, railHeight, riverSurface, addWaterfront, addRailBridge } from "./riverBridge";
+import { frontagePoint, frontageLength, frontageHeading, schoolFacingHeading } from "../domain/schoolFrontage";
+import { schoolyard, yardPoint, yardBoundary } from "./schoolyard";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -206,6 +208,7 @@ export class LoopScene {
     this.sun.shadow.normalBias = 0.6;
 
     this.buildGround();
+    schoolyard(this.scene);
     this.buildRiverAndRail();
     this.buildCourts();
     this.buildSchoolBuses();
@@ -644,6 +647,12 @@ export class LoopScene {
       }
       box(len - 30, 0.02, 0.16, yellow, at(len / 2, 0, 0.25), heading, false);
     }
+    // The west shoulder widens into a diagonal bay opposite P.S. 160.
+    const middle=v3(frontagePoint(frontageLength/2),0.11);
+    box(frontageLength+4,0.2,8.5,asphalt,middle,frontageHeading);
+    for(let along=0.4;along<frontageLength;along+=3.2){
+      box(5,0.025,0.10,paint,v3(frontagePoint(along),0.235),schoolFacingHeading,false);
+    }
     // Stall ticks along every curb segment.
     const tickGeo = new THREE.BoxGeometry(0.12, 0.02, 2.2);
     for (const seg of SEGMENT_IDS) {
@@ -864,7 +873,7 @@ export class LoopScene {
       ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
       ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) => pointInRing(x,y,this.waterfront) ||
+    const blocked = (x: number, y: number) => pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
       this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
       this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
       [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
@@ -1066,6 +1075,16 @@ export class LoopScene {
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
   }
 
+  showSchoolFrontage() {
+    const aim=v3(frontagePoint(frontageLength*0.53),1.4);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(-34,32,9)),aim,false);
+  }
+
+  showSchoolyard() {
+    const aim=v3(yardPoint(14,24),2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(62,68,29)),aim,false);
+  }
+
   showEarhartHomes() {
     const target = new THREE.Vector3(-6, 4, 302);
     this.moveCamera(target.clone().add(new THREE.Vector3(35,27,52)), target, false);
@@ -1119,7 +1138,7 @@ export class LoopScene {
         this.visibleOuterSpaces.push(space);
         this.outerPads.setMatrixAt(openings++,transform.matrix);row.open++;continue;
       }
-      transform.position.copy(v3(space.at,0.14));
+      transform.position.copy(v3(space.at,0.22));
       transform.rotation.y = space.heading;
       transform.updateMatrix();
       for (const mesh of this.neighborhoodCars) mesh.setMatrixAt(count,transform.matrix);

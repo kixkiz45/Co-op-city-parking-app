@@ -1,3 +1,4 @@
+import { frontageStart, frontageHeading, frontageLength, frontagePoint, schoolFacingHeading } from "./schoolFrontage";
 import type { GeometryFixture, SiteFixture } from "../contract/types";
 import type { Vec2 } from "./geometry";
 
@@ -32,12 +33,21 @@ export function neighborhoodSpaces(site: SiteFixture, geometry: GeometryFixture)
         for (const side of [-1,1]) {
           const offset = side*(road.width_m/2-1);
           const at: Vec2 = [x+dy*offset,y-dx*offset];
+          if(road.name==="Hutchinson River Parkway East" && side===-1){
+            const along=(at[0]-frontageStart[0])*Math.cos(frontageHeading)+(at[1]-frontageStart[1])*Math.sin(frontageHeading);
+            if(along>=-3 && along<=frontageLength+3 && distance(at,frontagePoint(along))<12)continue;
+          }
           spaces.push({street:road.name, at, heading:Math.atan2(dy,dx)+(side<0 && !road.oneway ? Math.PI : 0),
             seed: Math.abs(Math.round(at[0]*97)*179+Math.round(at[1]*113))});
         }
       }
       next -= length;
     }
+  }
+  for(let along=2;along<frontageLength-2;along+=3.2){
+    const at=frontagePoint(along);
+    if(keepClear.some(p=>distance(p,at)<10))continue;
+    spaces.push({street:"Hutchinson River Parkway East",at,heading:schoolFacingHeading,seed:Math.abs(Math.round(along*7919))});
   }
   return spaces;
 }
