@@ -48,6 +48,25 @@ function architecture(scene:THREE.Scene,x:number,z:number,angle:number){
 const limestone=0xd6d0c1,metal=0x495458,glass=0x36505b;
 export const schoolFlagPosition = new THREE.Vector3(-90.8,.12,33.3);
 
+// Campus-side sidewalk of Hutchinson River Parkway East, across from the angled bays.
+export const schoolGatePosition=new THREE.Vector3(-147.95,0,66.21);
+export function schoolGate(scene:THREE.Scene){
+  const {box,finish}=architecture(scene,schoolGatePosition.x,schoolGatePosition.z,Math.atan2(84.23,56.96));
+  box(0,.095,7.4,3.9,.19,15.6,0xbab6aa);
+  for(const side of [-1,1]){
+    const hinge=side*2.05;
+    box(hinge,1.18,0,.38,2.36,.38,0x8c7061);
+    box(hinge,2.4,0,.5,.1,.5,limestone);
+    for(const h of [.35,1.88]){
+      box(side*6.1,h,0,8,.075,.085,metal);
+      box(hinge,h,1,.08,.075,2,metal);
+    }
+    for(let i=1;i<=30;i++)box(side*(2.15+i*.26),1.1,0,.045,1.72,.06,metal);
+    for(let i=1;i<8;i++)box(hinge,1.1,i*.25,.05,1.72,.05,metal);
+  }
+  finish();
+}
+
 export function schoolEntrance(scene:THREE.Scene,roof:number){
   const {box,finish}=architecture(scene,-109.26,28.09,-.509);
   // The campus front follows Einstein Loop South. The flag and glazed lobby stand on the apron.

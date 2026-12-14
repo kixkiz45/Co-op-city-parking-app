@@ -1,4 +1,4 @@
-import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition } from "./civicBuildings";
+import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition, schoolGate, schoolGatePosition } from "./civicBuildings";
 import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
 import { CurbCamera, curbFieldOfView } from "./curbCamera";
@@ -831,6 +831,7 @@ export class LoopScene {
     this.site.buildings.forEach((b, i) => {
       if(b.kind==="school" && b.name==="11x160 Campus"){
         schoolEntrance(this.scene,b.height_m);
+        schoolGate(this.scene);
         this.flag=schoolFlag(this.scene,schoolFlagPosition);
       }
       if (isOutskirtsHome(b)) {
@@ -1293,6 +1294,12 @@ export class LoopScene {
   showSchoolFlag(){
     const target=schoolFlagPosition.clone().add(new THREE.Vector3(0,3.4,0));
     this.moveCamera(target.clone().add(new THREE.Vector3(9,4,-22)),target,false);
+    this.camera.layers.disable(1);
+  }
+
+  showSchoolGate(){
+    const target=schoolGatePosition.clone().add(new THREE.Vector3(0,1.4,0));
+    this.moveCamera(target.clone().add(new THREE.Vector3(-16,4,-8)),target,false);
     this.camera.layers.disable(1);
   }
 

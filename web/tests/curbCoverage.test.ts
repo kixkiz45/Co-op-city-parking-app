@@ -1,4 +1,5 @@
 import {expect,it} from "vitest";
+import {pointInRing} from "../src/scene/models";
 import {geometry,readJson} from "./load";
 import type {SiteFixture} from "../src/contract/types";
 import {isHighway,streetCoverage} from "../src/domain/cameraCoverage";
@@ -23,13 +24,17 @@ it("does not apply the frontage count to highway vehicles",()=>{
 it("keeps the four calibrated roof cameras framed on distinct residential bays",async()=>{
   const {cameraMounts}=await import("../src/scene/curbCamera");
   const {neighborhoodSpaces}=await import("../src/domain/neighborhood");
-  const mounts=cameraMounts(neighborhoodSpaces(site,geometry));
+  const mounts=cameraMounts(neighborhoodSpaces(site,geometry),site);
   expect(mounts).toHaveLength(4);
   expect(new Set(mounts.map(m=>m.bay.seed)).size).toBe(4);
+  expect(mounts.find(m=>m.bay.street==="Boller Avenue")?.tower).toBe("B10");
   for(const m of mounts){
     expect(streetCoverage(site,m.bay.street)(...m.bay.at)).toBe(true);
     const pitch=Math.atan2(m.eye.y-m.aim.y,Math.hypot(m.eye.x-m.aim.x,m.eye.z-m.aim.z))*180/Math.PI;
     expect(m.eye.y).toBeGreaterThan(60);
-    expect(pitch).toBeGreaterThan(15);expect(pitch).toBeLessThan(40);
+    const roof=site.buildings.find(b=>b.building_id===m.tower)!;
+    expect(pointInRing(m.base.x,-m.base.z,roof.footprint)).toBe(true);
+    expect(m.eye.y).toBeCloseTo(roof.height_m+2.5);
+    expect(pitch).toBeGreaterThan(25);expect(pitch).toBeLessThan(65);
   }
 });

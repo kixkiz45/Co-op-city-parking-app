@@ -96,6 +96,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
     { label: "Places", views: [
       ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],
       ["P.S. 160 entrance & flag", () => scene.current?.showSchoolFlag()],
+      ["School gate on the frontage road", () => scene.current?.showSchoolGate()],
       ["P.S. 160 schoolyard", () => scene.current?.showSchoolyard()],
       ["Loop South shops", () => scene.current?.showMall(false)],
       ["Einstein Post Office", () => scene.current?.showMall(true)],

@@ -8,14 +8,13 @@ import {along,offsetLine,polyline} from "../domain/traffic";
 import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
-type Mount = {label:string; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
-// Survey-frame metres. Each lens sits just outside a street-facing parapet,
-// 2.5 m above its mapped roof. The view is across the road and level in roll.
+type Mount = {id:string;label:string;tower:string; base:THREE.Vector3; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
+// Mounts sit 0.65 m inside the selected street-facing roof edges in survey metres.
 const placements=[
-  {label:"Parkway tower 1",roof:[17.61,89.6,136.75],space:598676},
-  {label:"Parkway tower 2",roof:[66.42,66.6,-216.25],space:2586514},
-  {label:"Hunter tower 1",roof:[49.7,66.4,379.97],space:1375317},
-  {label:"Hunter tower 2",roof:[-120.22,71.4,164.5],space:3285408},
+  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,124.86],space:294587},
+  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-208.36,235.90],space:3889058},
+  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.50,126.22],space:598676},
+  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[13.53,148.65],space:576779},
 ] as const;
 
 // Keep roughly one residential block in frame regardless of rooftop setback.
@@ -24,11 +23,15 @@ export function curbFieldOfView(mount:Mount,aspect:number){
   return THREE.MathUtils.radToDeg(2*Math.atan(halfBlockWidth/(aspect*mount.eye.distanceTo(mount.aim))));
 }
 
-export function cameraMounts(spaces:NeighborhoodSpace[]):Mount[] {
-  return placements.flatMap(({label,roof,space})=>{
+export function cameraMounts(spaces:NeighborhoodSpace[],site:SiteFixture):Mount[] {
+  return placements.flatMap(({id,label,tower,roof,space})=>{
     const bay=spaces.find(s=>s.seed===space);
-    if(!bay)return [];
-    return [{label,bay,eye:new THREE.Vector3(...roof),aim:new THREE.Vector3(bay.at[0],.65,-bay.at[1])}];
+    const building=site.buildings.find(b=>b.building_id===tower);
+    if(!bay||!building)return [];
+    const base=new THREE.Vector3(roof[0],building.height_m+2.5,roof[1]);
+    const aim=new THREE.Vector3(bay.at[0],.65,-bay.at[1]);
+    const arm=aim.clone().sub(base).setY(0).normalize().multiplyScalar(3);
+    return [{id,label,tower,bay,base,eye:base.clone().add(arm),aim}];
   });
 }
 
@@ -89,7 +92,7 @@ export class CurbCamera {
   private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
-    this.mounts=cameraMounts(spaces);
+    this.mounts=cameraMounts(spaces,site);
     this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
     this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
     for(const m of this.mounts)this.staged.add(m.bay);
@@ -112,7 +115,9 @@ export class CurbCamera {
       head.lookAt(mount.aim);
       head.add(new THREE.Mesh(new THREE.BoxGeometry(.7,.55,1.1),shell));
       const glass=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.12,14).rotateX(Math.PI/2),lens);glass.position.z=.59;head.add(glass);scene.add(head);
-      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.4,8),shell);pole.position.copy(mount.eye);pole.position.y-=1.2;scene.add(pole);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.4,8),shell);pole.position.copy(mount.base);pole.position.y-=1.2;scene.add(pole);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,mount.base.distanceTo(mount.eye)),shell);
+      arm.position.copy(mount.base).lerp(mount.eye,.5);arm.lookAt(mount.eye);scene.add(arm);
     }
   }
   select(i:number){

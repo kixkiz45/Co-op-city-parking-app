@@ -6,7 +6,8 @@ type RoadCount={vol:string;yr:string;m:string;d:string;hh:string;mm:string};
 const archive:RoadCount={vol:"68",yr:"2014",m:"9",d:"5",hh:"10",mm:"15"};
 export function CameraDesk({scene,onActive}:{scene:LoopScene;onActive:(active:boolean)=>void}){
   const requested=new URLSearchParams(location.search).get("camera")?.replace("hunter-roof","hunter-tower");
-  const initial=scene.monitor.mounts.findIndex(m=>m.label.toLowerCase().replaceAll(" ","-")===requested);
+  const previous:Record<string,string>={"parkway-tower-1":"school-gate","parkway-tower-2":"school-angled-parking","hunter-tower-1":"boller-avenue","hunter-tower-2":"erdman-place"};
+  const initial=scene.monitor.mounts.findIndex(m=>m.id===(previous[requested??""]??requested));
   const [index,setIndex]=useState(initial),[open,setOpen]=useState(initial>=0),[clip,setClip]=useState(false);
   const [time,setTime]=useState(0),[paused,setPaused]=useState(false);
   const [events,setEvents]=useState<BayEvent[]>([]),[error,setError]=useState("");
@@ -67,7 +68,7 @@ export function CameraDesk({scene,onActive}:{scene:LoopScene;onActive:(active:bo
   return <section className="camera-desk" id="curb-cameras">
     <button className="btn" aria-expanded={open} onClick={()=>{if(open){choose(-1);setClip(false);}setOpen(!open);}}>Curb cameras {open?"−":"+"}</button>
     {open&&<><div className="camera-switches" aria-label="Building camera selection">{monitor.mounts.map((m,i)=><button key={m.label} aria-pressed={index===i} onClick={()=>choose(i)}>{m.label}</button>)}<button onClick={()=>choose(-1)}>Overview</button></div>
-    {mount&&<><strong>{mount.bay.street} · rooftop {Math.round(mount.eye.y)} m · {Math.floor(time/60)}m {time%60}s</strong><p aria-live="off">{phase<6?"Driver walking to the parked vehicle":phase<7?"Driver boards":phase<14?"Vehicle pulls away":phase<19?"Bay vacant":phase<26?"Next vehicle pulls in":"Replacement parked"} · Green vehicles / red pedestrians · simulated tracks</p><button onClick={()=>{monitor.paused=!monitor.paused;setPaused(monitor.paused);}}>{paused?"Resume sequence":"Pause sequence"}</button> <button onClick={()=>{monitor.restart();setPaused(false);setTime(0);}}>Replay turnover</button></>}
+    {mount&&<><strong>{mount.bay.street} · {mount.tower==="B10"?"Boller Avenue tower":mount.tower==="B7"?"Erdman Place tower":"Elgar Place tower"} rooftop {Math.round(mount.eye.y)} m · {Math.floor(time/60)}m {time%60}s</strong><p aria-live="off">{phase<6?"Driver walking to the parked vehicle":phase<7?"Driver boards":phase<14?"Vehicle pulls away":phase<19?"Bay vacant":phase<26?"Next vehicle pulls in":"Replacement parked"} · Green vehicles / red pedestrians · simulated tracks</p><button onClick={()=>{monitor.paused=!monitor.paused;setPaused(monitor.paused);}}>{paused?"Resume sequence":"Pause sequence"}</button> <button onClick={()=>{monitor.restart();setPaused(false);setTime(0);}}>Replay turnover</button></>}
     {mount&&<section className="camera-network" aria-label="Shared camera network">
       <div><strong>Camera network</strong><span>{direct.length} bays in view · {shared.length} shared by other cameras</span></div>
       <details><summary>See around the corner</summary>
