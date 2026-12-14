@@ -20,12 +20,16 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sensitivity", help="run the SIM-06 adoption sweep")
     sub.add_parser("digest", help="print each committed scenario's event digest")
     sub.add_parser("model", help="six months of synthetic history; train M1 and compare it with the blend")
+    sub.add_parser("departures", help="train the five-minute departure model on synthetic parking sessions")
     args = parser.parse_args(argv)
 
     if args.cmd == "build":
         result = build_all(with_reports=not args.skip_reports)
         for s in result["scenarios"]:
             print(f'{s["sim_ref"]}  {s["scenario_id"]:28s} {s["event_digest"]}')
+    elif args.cmd == "departures":
+        from .departures import build
+        build()
     elif args.cmd == "evaluate":
         from .baseline import evaluate
         from .build import eval_markdown, write_json

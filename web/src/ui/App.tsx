@@ -1,4 +1,7 @@
+import { departureForecast, type CurbDeparture } from "../domain/departures";
+import { DepartureWatch, departureText } from "./DepartureWatch";
 import { useDesktopLayout } from "./useDesktopLayout";
+import { LocalDesk, useLocalDesk, headline } from "./LocalDesk";
 import { NoticeRail } from "./Noticeboard";
 import { ArrivalGuide, CoraCard, type Expression } from "./ArrivalGuide";
 import { CommunityBrief, CurbTicker } from "./CommunityBrief";
@@ -287,6 +290,15 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const isDesktop = useDesktopLayout();
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
+  const departures=useMemo(()=>{
+    const snap=replay.at(minute);
+    const closing=closures(rules,momentOf(start,minute+300));
+    return Object.fromEntries(SEGMENT_IDS.map(seg=>[seg,departureForecast(data.departures,snap,seg,moment,!!closedNow[seg]||!!closing[seg])])) as Record<SegmentId,CurbDeparture>;
+  },[replay,minute,rules,start,data.departures,moment,closedNow]);
+  const [departureChoice,setDepartureChoice]=useState<SegmentId|null>(null);
+  const desk=useLocalDesk();
+  const departureSide=departureChoice??activeCurb?.segment??"B-in";
+  const departureUntil=clockTime(start,minute+300);
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
@@ -400,6 +412,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         </details><details><summary>Arrival alerts</summary><AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
         </details>
         </div>
+        <DepartureWatch forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
+          until={departureUntil} days={data.departures.days} onNotice={notify}/>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
@@ -461,11 +475,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>
+          <LocalDesk desk={desk}/>
           {!isDesktop && <Comparisons plan={plan} startUtc={start} />}
         </div>
       </div>
       <CommunityBrief/>
-      <ArrivalGuide geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+      <ArrivalGuide news={desk.stories.map(s=>headline(s.title)+" · Bronx Times, "+s.published.slice(0,10)).join("\n\n")} weather={desk.alerts?.map(a=>a.headline).join("\n")??"Live weather alert status is unavailable."} departure={departureText(departureSide,departures[departureSide],departureUntil)} geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
 
       <div className="col-wide" id="curb-signs">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} rules={rules} moment={moment} />

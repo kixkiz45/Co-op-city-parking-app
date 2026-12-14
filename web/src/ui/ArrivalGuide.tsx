@@ -75,7 +75,7 @@ function VideoPortrait({expression,active,preview=false}:{expression:Expression;
     {active&&welcome&&!preview&&!still&&<div className="cora-film-controls"><button onClick={replay}>Replay wave</button></div>}
   </div>;
 }
-export function ArrivalGuide({geometry,baseline,plan,streets,at,notices,onMap,open,onClose,onOpen,quiet}:{geometry:GeometryFixture;baseline:BaselineFixture;quiet:boolean;onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
+export function ArrivalGuide({news,weather,departure,geometry,baseline,plan,streets,at,notices,onMap,open,onClose,onOpen,quiet}:{news:string;weather:string;departure:string;geometry:GeometryFixture;baseline:BaselineFixture;quiet:boolean;onOpen:()=>void;plan:ArrivalPlan;streets:Street[];at:string;notices:string[];onMap:()=>void;open:boolean;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const timer=useRef<ReturnType<typeof setTimeout>>();
   const [expression,setExpression]=useState<Expression>("welcome");
@@ -106,7 +106,7 @@ export function ArrivalGuide({geometry,baseline,plan,streets,at,notices,onMap,op
     if(!q.trim())return;
     setLines(prev=>[...prev,{from:"you" as const,text:q.trim()}].slice(-30));
     clearTimeout(timer.current);setQuestion("");setExpression("thinking");setReply("Checking your trip…");
-    const result=await scheduledArrival(q,plan,geometry,baseline)??answer(q,plan,streets,at);
+    const result=/news|headline/i.test(q)?news:/weather|blizzard|storm|snow alert/i.test(q)?(weather||"The National Weather Service reported no active Section 5 alerts at the last check."):/leav(e|ing)|depart|about to move/i.test(q)?departure:await scheduledArrival(q,plan,geometry,baseline)??answer(q,plan,streets,at);
     const found=streets.some(({space,open})=>open>0 && q.toLowerCase().includes(space.street.toLowerCase()));
     timer.current=setTimeout(()=>{setExpression(found?"discovery":"pointing");setReply("");setLines(prev=>[...prev,{from:"cora" as const,text:result}].slice(-30));},650);
   }
@@ -118,7 +118,7 @@ export function ArrivalGuide({geometry,baseline,plan,streets,at,notices,onMap,op
     <VideoPortrait expression={expression} active={open}/><h2 id="guide-title">Cora <small>Arrival guide</small></h2>
     <div className="cora-thread" ref={thread} role="log" aria-label="Chat with Cora" aria-live="polite"><p className="cora-line"><strong>{greeting}</strong><br/>{answer("Where should I park?",plan,streets,at)}</p>
     {lines.map((line,i)=><p key={i} className={"cora-line "+line.from}><small>{line.from==="you"?"You":"Cora"}</small>{line.text}</p>)}{reply&&<p className="cora-line">{reply}</p>}</div>
-    <div className="guide-buttons">{["Why this curb?","What’s my backup?","Tuesday 3 PM + 20 minute drive","Local events?"].map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}{plan.best&&<button onClick={()=>{onClose();onMap();}}>Locate curb ↗</button>}</div>
+    <div className="guide-buttons">{["Will a car leave soon?","Why this curb?","What’s my backup?","Tuesday 3 PM + 20 minute drive","Local events?","Bronx headlines?"].map(q=><button key={q} onClick={()=>ask(q)}>{q}</button>)}{plan.best&&<button onClick={()=>{onClose();onMap();}}>Locate curb ↗</button>}</div>
     <form onSubmit={e=>{e.preventDefault();ask(question);}}><label htmlFor="guide-question">Ask about your trip</label><div><input id="guide-question" value={question} maxLength={240} onChange={e=>setQuestion(e.target.value)} placeholder="Which curb is closest?"/><button disabled={!question.trim()}>Ask</button></div></form>
     {notices.length>0&&<section><h3>Trip notices</h3><ul>{notices.map((n,i)=><li key={i}>{n}</li>)}</ul></section>}
   </dialog></>;
