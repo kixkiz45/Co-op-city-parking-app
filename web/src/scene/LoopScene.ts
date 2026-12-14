@@ -807,6 +807,19 @@ export class LoopScene {
           canopy.rotation.y = angle;
           const nx=Math.sin(angle), nz=Math.cos(angle);
           const out=pointInRing(doorway.x+nx*.45,-doorway.z-nz*.45,b.footprint)?-1:1;
+          if (b.residential) {
+            // Follow the entry normal until it reaches the street or another footprint.
+            let reach = 1.3;
+            for (let d = 1.8; d <= 22; d += .5) {
+              const x = doorway.x + nx*out*d, z = doorway.z + nz*out*d;
+              if (this.site.roads.some(r => distToLine(x,-z,r.line) <= r.width_m/2+.65) ||
+                  this.site.buildings.some(other => pointInRing(x,-z,other.footprint))) break;
+              reach = d;
+            }
+            const path = solid(new THREE.BoxGeometry(1.15,.09,reach),concrete,
+              doorway.x+nx*out*reach/2,.065,doorway.z+nz*out*reach/2);
+            path.rotation.y=angle;
+          }
           for (const side of [-1,1]){
             const entryPost=solid(new THREE.BoxGeometry(.12,2.2,.12),concrete,
               doorway.x+Math.cos(angle)*side*.98+nx*out,1.23,doorway.z-Math.sin(angle)*side*.98+nz*out);
@@ -909,6 +922,7 @@ export class LoopScene {
       if (pointInRing(x,y,this.waterfront) || pointInRing(x,y,mallBoundary) || pointInRing(x,y,yardBoundary) ||
           this.site.buildings.some(b => pointInRing(x,y,b.footprint)) ||
           this.site.roads.some(r => distToLine(x,y,r.line) < r.width_m/2-.3) ||
+          this.railTracks.some(t => distToLine(x,y,t.pts) < 2.4) ||
           distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 3) return [];
       const light = ["Gleditsia","Ginkgo","Cercis","Malus","Prunus","Pyrus"].includes(genus);
       const pine = ["Pinus","Picea","Juniperus"].includes(genus);
@@ -1163,8 +1177,8 @@ export class LoopScene {
   }
 
   showBollerHomes() {
-    const aim=v3([-252,-323],3);
-    this.moveCamera(aim.clone().add(new THREE.Vector3(48,49,33)),aim,false);
+    const aim=v3([-252,-307],2);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(59,48,44)),aim,false);
   }
 
   previewTrain(residential=false) {
