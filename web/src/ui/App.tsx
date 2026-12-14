@@ -209,6 +209,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const nearby = useMemo(() => nearbyOpenings(outerSpaces,
     parkingDestination,
     targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,parkingDestination,targetT,settings.walkToleranceM,limitToTrip]);
+  const [selectedStreet, setSelectedStreet] = useState("");
+  const parkingRow = nearby.find(row => row.space.street === selectedStreet) ?? nearby[0];
   const [watching, setWatching] = useState(false);
   const exampleCar = useMemo(
     () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
@@ -357,7 +359,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
       <div className="col-plan">
-        <section className="card">
+        <section className="card street-directory">
           <h2>Section 5 street parking</h2>
           <p>Simulated openings at {clockTime(start,targetT)}, sorted by straight-line distance to your destination. Confirm posted restrictions on each street.</p>
           <label>Parking near <select value={parkingNear} onChange={e => setParkingNear(e.target.value)}>
@@ -365,12 +367,19 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {searchPlaces.map(p => <option key={p.label}>{p.label}</option>)}
           </select></label>
           <label><input type="checkbox" checked={limitToTrip} onChange={e=>setLimitToTrip(e.target.checked)}/> Within my {settings.walkToleranceM} m walking limit</label>
-          {nearby.length ? <ul>{nearby.map(({space,open,meters}) => <li key={space.street}>
-            <strong>{space.street}</strong> · {open} simulated open · nearest {Math.round(meters)} m
-            {use3d && !no3dReason && <button className="btn" onClick={() => {
-              setStreetFocus([...space.at]); document.querySelector(".scene3d")?.scrollIntoView({block:"center"});
-            }}>View curb</button>}
-          </li>)}</ul> : <p>No simulated openings on additional streets within this distance.</p>}
+          {parkingRow ? <div className="street-results">
+            <table><caption>Simulated openings by street</caption>
+              <thead><tr><th scope="col">Street</th><th scope="col">Open</th><th scope="col">Nearest</th></tr></thead>
+              <tbody>{nearby.map(({space,open,meters}) => <tr key={space.street} className={space.street === parkingRow.space.street ? "current-street" : ""}>
+                <th scope="row"><label><input type="radio" name="parkingStreet" checked={space.street === parkingRow.space.street}
+                  onChange={() => setSelectedStreet(space.street)} />{space.street}</label></th>
+                <td>{open}</td><td>{Math.round(meters)} m</td>
+              </tr>)}</tbody>
+            </table>
+            {use3d && !no3dReason && <button className="btn street-focus" onClick={() => {
+              setStreetFocus([...parkingRow.space.at]); document.querySelector(".scene3d")?.scrollIntoView({block:"center"});
+            }}>Show selected street on map</button>}
+          </div> : <p>No simulated openings on additional streets within this distance.</p>}
           <details><summary>Street cleaning by block and side</summary>
             <label>Street <select aria-label="Street cleaning street" value={cleaningStreet} onChange={e => setCleaningStreet(e.target.value as keyof typeof cleaningRecords)}>
               {Object.keys(cleaningRecords).sort().map(street => <option key={street}>{street}</option>)}
