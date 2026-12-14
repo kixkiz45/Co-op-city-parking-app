@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
 import { loadScenario, loadStatic, type StaticData } from "../data/fixtures";
 import { LoopGeometry } from "../domain/geometry";
-import { MODE_LABEL, streetShort } from "../domain/labels";
+import { MODE_LABEL, roadName, streetShort } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
 import { clockTime } from "../domain/time";
@@ -14,7 +14,8 @@ import { PlanForm, type PlanSettings } from "./PlanForm";
 import { Comparisons, PlanResult } from "./PlanResult";
 import { Playback } from "./Playback";
 import { Schematic2D } from "./Schematic2D";
-import { SideList } from "./SideList";
+import { pct } from "./meta";
+import { RuleChips, SideList } from "./SideList";
 import cleaningRecords from "../domain/neighborhoodCleaning.json";
 import { nearbyOpenings, neighborhoodSpaces, spaceOpen } from "../domain/neighborhood";
 import { Scene3D } from "./Scene3D";
@@ -262,9 +263,32 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
   const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
+      <aside className="curb-sidebar" aria-label="Curb details">
+        <div className="curb-summary">
+          <span>{selected ? "Selected curb" : "Recommended curb"}</span>
+          {activeCurb ? <>
+            <h2>{roadName(activeCurb.segment[0]!)}</h2>
+            <p>{activeCurb.segment.endsWith("-in") ? "Inside curb" : "Outside curb"}</p>
+            <p><strong>{activeCurb.walkM} m</strong> walk</p>
+            <p>{activeCurb.closedBy ?? (activeCurb.forecast.p === null ? "No arrival estimate" : pct(activeCurb.forecast.p) + " simulated chance")}</p>
+          </> : <h2>No curb within your walk has a usable estimate</h2>}
+        </div>
+        <section className="curb-signs">
+          <h3>Posted signs <small>NYC DOT</small></h3>
+          {activeCurb ? <>
+            <div className="curb-switch">
+              {plan.sides.filter(s => s.segment[0] === activeCurb.segment[0]).map(s =>
+                <button key={s.segment} type="button" aria-pressed={s.segment === activeCurb.segment}
+                  onClick={() => setSelected(s.segment)}>{s.segment.endsWith("-in") ? "Inside curb" : "Outside curb"}</button>)}
+            </div>
+            <RuleChips rules={rules[activeCurb.segment] ?? []} moment={moment} />
+          </> : <p>Select a curb on the map to see its signs.</p>}
+        </section>
+      </aside>
       <div className="col-map stage">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
         <div className="stage-bar">

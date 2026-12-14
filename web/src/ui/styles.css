@@ -63,11 +63,28 @@ input, select, button { font: inherit; color: inherit; }
 .col-plan { order: 2; display: grid; gap: 16px; align-content: start; }
 .col-map { order: 1; display: grid; gap: 12px; align-content: start; }
 .col-wide { order: 3; }
+.curb-sidebar { display: none; }
 @media (min-width: 960px) {
-  .layout { grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); align-items: start; margin-top: -8px; }
-  .col-map { order: 1; position: sticky; top: 12px; }
-  .col-plan { order: 2; }
-  .col-wide { grid-column: 1 / -1; }
+  .layout { max-width: 1800px; padding: 20px 3.3vw; grid-template-columns: 264px minmax(0, 1fr); align-items: start; }
+  .curb-sidebar { display: block; background: white; border: 1px solid #d3dce9; border-radius: 13px; padding: 14px; color: #132540; }
+  .curb-summary { padding: 18px 16px; background: #153ea9; border-radius: 10px; color: white; }
+  .curb-summary > span { font-weight: 750; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: #d4e2ff; }
+  .curb-summary h2 { font-family: var(--num); font-size: 1.85rem; margin: 8px 0; }
+  .curb-summary p { margin: 3px 0; }
+  .curb-summary p + p { margin-top: 10px; }
+  .curb-signs { padding: 16px 4px 4px; }
+  .curb-signs h3 { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+  .curb-signs small { font-size: .7rem; letter-spacing: .08em; color: #536781; }
+  .curb-switch { display: flex; gap: 5px; margin: 10px 0; }
+  .curb-switch button { background: white; border: 1px solid #c1cfe2; border-radius: 20px; padding: 6px 10px; font-size: .8rem; cursor: pointer; }
+  .curb-switch button[aria-pressed=true] { background: #e6efff; color: #163f9e; border-color: #91aff0; }
+  .curb-signs .rule-chips { display: grid; gap: 8px; }
+  .curb-signs .rule-chip { white-space: normal; justify-self: start; }
+  .col-map.stage { background: #122d53; border-radius: 13px; box-shadow: none; }
+  .col-plan, .col-wide { grid-column: 1 / -1; }
+  .col-plan { grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+  .hero { background: #17396e; }
+  .hero-inner, .story { max-width: 1800px; padding-inline: 3.3vw; }
 }
 footer { max-width: 1320px; margin: 8px auto 32px; padding: 0 16px; }
 
