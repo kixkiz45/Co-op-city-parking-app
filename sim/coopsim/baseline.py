@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 
-from .config import load_raw, merge
+from .config import merge, scenario_config
 from .engine import simulate
 from .forecast import BIN_MIN, MIN_SUPPORT, MODEL_VERSION, b0, band, forecast, ingest, persistence_only
 from .geometry import Loop
@@ -22,12 +22,12 @@ HORIZONS_MIN = (15, 30, 60)
 
 
 def history_day_config(day: int) -> tuple[dict, int]:
-    raw = load_raw()
+    _, weekday = scenario_config("sim01-normal-weekday")
     seed = HISTORY_SEED + day
     rng = random.Random(f"history:{seed}")
     factor = round(rng.uniform(0.85, 1.15), 3)
     profiles = ("worker_daytime", "resident_errand", "visitor_short", "resident_evening")
-    cfg = merge(raw["base"], {"profile_scale": {p: factor for p in profiles}})
+    cfg = merge(weekday, {"profile_scale": {p: weekday.get("profile_scale", {}).get(p, 1) * factor for p in profiles}})
     return cfg, seed
 
 

@@ -16,25 +16,6 @@ export function BandBadge({ p, band }: { p: number | null; band: keyof typeof BA
   );
 }
 
-/** Big likelihood dial for the headline answer. The number is always in text too. */
-function ChanceRing({ p, band }: { p: number | null; band: keyof typeof BAND_META }) {
-  const r = 44;
-  const c = 2 * Math.PI * r;
-  const v = p ?? 0;
-  return (
-    <div className={`ring ${BAND_META[band].cls}`} aria-hidden="true">
-      <svg viewBox="0 0 104 104">
-        <circle className="track" cx="52" cy="52" r={r} fill="none" strokeWidth="10" />
-        <circle className="val" cx="52" cy="52" r={r} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} />
-      </svg>
-      <div className="ring-num">
-        <b>{p === null ? "–" : pct(p)}</b>
-        <span>{BAND_META[band].label}</span>
-      </div>
-    </div>
-  );
-}
-
 function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUtc: string; onShow?: (seg: SegmentId) => void }) {
   const { best, alternate, bestNow, fallback } = plan;
   const at = clockTime(startUtc, plan.input.targetT);
@@ -43,7 +24,6 @@ function PlanResultView({ plan, startUtc, onShow }: { plan: ArrivalPlan; startUt
       <div className="answer">
         <ModeLabel mode="arrival_forecast" detail={`for ${at}`} />
         <div className="answer-top">
-          <ChanceRing p={best ? best.forecast.p : null} band={best ? best.band : "unknown"} />
           <div>
             {best ? (
               <>
@@ -167,7 +147,7 @@ function ComparisonsView({ plan, startUtc }: { plan: ArrivalPlan; startUtc: stri
               <th scope="row">{c.minutesFromNow === 0 ? "Now" : `+${c.minutesFromNow} min`} <span className="muted">({clockTime(startUtc, c.targetT)})</span></th>
               <td>{c.best ? segmentName(c.best.segment) : "None within walk"}</td>
               <td>{c.best ? <BandBadge p={c.best.p} band={c.best.band} /> : <BandBadge p={null} band="unknown" />}</td>
-              <td className="muted">{c.m1Best ? `${c.m1Best.segment === c.best?.segment ? "Same" : segmentName(c.m1Best.segment)} · ${pct(c.m1Best.p)}` : "–"}</td>
+              <td className="muted"><span className="model-label">Trained model · </span>{c.m1Best ? `${c.m1Best.segment === c.best?.segment ? "Same" : segmentName(c.m1Best.segment)} · ${pct(c.m1Best.p)}` : "–"}</td>
             </tr>
           ))}
         </tbody>

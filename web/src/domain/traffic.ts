@@ -3,11 +3,13 @@
  * footpaths. It is scenery only. It never parks, never touches the curb model or the snapshot,
  * and every position is a pure function of (layout, time) so it needs no state.
  */
+import { isHighway } from "./cameraCoverage";
 import { isReplayStreet } from "./streetLayout";
 import type { GeometryFixture, SiteFixture } from "../contract/types";
 import type { Vec2 } from "./geometry";
 
 export interface Lane {
+  highway?:boolean;
   pts: Vec2[];
   /** Cumulative distance at each point. */
   cum: number[];
@@ -19,6 +21,7 @@ export interface Lane {
 }
 
 export interface Mover {
+  highway?:boolean;
   x: number;
   y: number;
   heading: number;
@@ -174,7 +177,7 @@ export function trafficLanes(site: SiteFixture, loop: GeometryFixture["roads"], 
     const gap = GAP[r.kind] ?? 200;
     const make = (pts: Vec2[], n: number) => {
       const { cum, len } = polyline(pts);
-      if (len > 20) lanes.push({ pts, cum, len, speed: speed * (0.92 + 0.04 * (n % 4)), gap, phase: (idx * 37 + n * 13) % gap });
+      if (len > 20) lanes.push({ highway:isHighway(r.kind), pts, cum, len, speed: speed * (0.92 + 0.04 * (n % 4)), gap, phase: (idx * 37 + n * 13) % gap });
     };
     if (r.oneway) {
       const n = Math.max(1, Math.round(r.width_m / 3.6));
@@ -206,7 +209,7 @@ function unit(lane: number, car: number): number {
  * that drive at the lane's speed; `level` (0..1) and the `max` budget only decide which slots hold a
  * car. So a change in traffic adds or removes cars but never moves one (no jumps).
  */
-export function trafficAt(lanes: readonly Lane[], t: number, level: number, max: number): Mover[] {
+export function trafficAt(lanes: readonly Lane[], t: number, level: number, max: number, count?:{quarterHour:number;contains:(x:number,y:number)=>boolean}): Mover[] {
   const out: Mover[] = [];
   const slots = lanes.reduce((n, l) => n + l.len / l.gap, 0);
   const keep = Math.min(Math.max(0.15, level), max / Math.max(1, slots));
@@ -217,11 +220,16 @@ export function trafficAt(lanes: readonly Lane[], t: number, level: number, max:
     const first = Math.floor(travelled / lane.gap) + 1;
     for (let s = travelled - first * lane.gap, k = 0; s < lane.len + lane.gap * .16; s += lane.gap, k++) {
       const car = first - k;
-      if (unit(li, car) >= keep) continue;
+      const sample=unit(li,car);
+      if ((!count || lane.highway) && sample>=keep)continue;
       const position = s + (unit(li + 101, car) - 0.5) * lane.gap * 0.32;
       if (position < 0 || position > lane.len) continue;
+      const pose=along(lane,position);
+      const threshold=count && !lane.highway && Math.sin(pose.heading)<0 && count.contains(pose.x,pose.y)
+        ? Math.min(1,count.quarterHour*lane.gap/(900*lane.speed)) : keep;
+      if(sample>=threshold)continue;
       const key = li * 7919 + (((car % 7919) + 7919) % 7919);
-      out.push({ ...along(lane, position), key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
+      out.push({ ...pose, highway:lane.highway, key, ...(key % POLICE_EVERY === 0 ? { police: true } : {}) });
     }
   });
   // A crowded scene must not starve streets near the end of the map file.

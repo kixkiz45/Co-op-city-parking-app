@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useDesktopLayout } from "./useDesktopLayout";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
 import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "../scene/LoopScene";
+import { CameraDesk } from "./CameraDesk";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
 import { fixedWeather, type WeatherKind } from "../domain/weather";
@@ -13,11 +15,7 @@ const LEGEND: Record<Mode, [string, string][]> = {
   arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.closed, "Closed by sign"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
 };
 
-const desktop = window.matchMedia("(min-width: 960px)");
-function subscribeDesktop(listener: () => void) {
-  desktop.addEventListener("change", listener);
-  return () => desktop.removeEventListener("change", listener);
-}
+
 
 interface Props {
   toolsHost: HTMLDivElement | null;
@@ -54,6 +52,7 @@ function savedGraphics(): GraphicsMode {
 export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
+  const [monitorActive,setMonitorActive]=useState(false);
   const [ready, setReady] = useState(false);
   const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
   const [weatherChoice, setWeatherChoice] = useState<"auto" | WeatherKind>("auto");
@@ -92,10 +91,16 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
 
   useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
 
-  const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktop.matches);
+  useEffect(()=>{
+    if(mode!=="simulation" && scene.current && scene.current.monitor.index>=0){scene.current.selectMonitor(-1);setMonitorActive(false);}
+  },[mode]);
+
+  const isDesktop = useDesktopLayout();
   const jumpGroups = [
     { label: "Places", views: [
       ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],
+      ["P.S. 160 entrance & flag", () => scene.current?.showSchoolFlag()],
+      ["School gate on the frontage road", () => scene.current?.showSchoolGate()],
       ["P.S. 160 schoolyard", () => scene.current?.showSchoolyard()],
       ["Loop South shops", () => scene.current?.showMall(false)],
       ["Einstein Post Office", () => scene.current?.showMall(true)],
@@ -122,7 +127,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   function seek(t: number | undefined) { if (t !== undefined) onSeek(t); }
   const tools = <section className="map-navigation" aria-label="Map controls">
     <h3>Explore the map</h3>
-    <div className="camera-pair">
+    <fieldset className="camera-controls" disabled={monitorActive}><div className="camera-pair">
       <button disabled={!ready} onClick={() => scene.current?.resetCamera()}>Overview</button>
       <button disabled={!ready} onClick={() => scene.current?.streetView()}>Street level</button>
     </div>
@@ -142,7 +147,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
         </optgroup>)}
       </select>
     </label>
-    <div className="scene-settings">
+    </fieldset><div className="scene-settings">
         <label className="inline small graphics">
           Graphics{" "}
           <select
@@ -181,13 +186,10 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
 
   return (
     <figure className="scene3d" aria-label="3D view of the loop">
-      <figcaption>
-        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
-      </figcaption>
-      <div className={`scene-wrap${onPickPoint ? " picking" : ""}`}>
+      <div className={`scene-wrap${monitorActive ? " monitoring" : ""}${onPickPoint ? " picking" : ""}`}>
         {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
-        {hud ? (
+        {hud && !monitorActive ? (
           <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
             <strong style={{ color: hud.color }}>{hud.value}</strong>
             <span>{hud.label}</span>
@@ -198,12 +200,16 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
             {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
           </div>
         ) : null}
-        <div className="scene-legend" aria-hidden="true">
+        <div hidden={monitorActive} className="scene-legend" aria-hidden="true">
           {LEGEND[mode].map(([c, t]) => (
             <span key={t}><i style={{ background: c }} />{t}</span>
           ))}
         </div>
       </div>
+      <figcaption>
+        <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
+      </figcaption>
+      {mode==="simulation" && ready && scene.current && <CameraDesk buildings={geo.g.buildings} scene={scene.current} onActive={setMonitorActive}/>}
       {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
       <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. Canopy: NYC Parks and The Nature Conservancy. People: Microsoft Rocketbox (MIT).</p>
     </figure>

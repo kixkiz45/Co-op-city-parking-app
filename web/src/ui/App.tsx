@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { departureForecast, type CurbDeparture } from "../domain/departures";
+import { DepartureWatch, departureText } from "./DepartureWatch";
+import { useDesktopLayout } from "./useDesktopLayout";
+import { LocalDesk, useLocalDesk, headline } from "./LocalDesk";
+import { NoticeRail } from "./Noticeboard";
+import { ArrivalGuide, CoraCard, type Expression } from "./ArrivalGuide";
+import { CommunityBrief, CurbTicker } from "./CommunityBrief";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Mode, ScenarioFixture, SegmentId } from "../contract/types";
 import { loadScenario, loadStatic, type StaticData } from "../data/fixtures";
 import { LoopGeometry } from "../domain/geometry";
-import { MODE_LABEL, buildingName, roadName, streetShort } from "../domain/labels";
+import { MODE_LABEL, roadName, segmentName, streetShort } from "../domain/labels";
 import { ingest } from "../domain/observations";
 import { planArrival } from "../domain/plan";
 import { clockTime } from "../domain/time";
@@ -103,8 +110,8 @@ export function App() {
       {error ? <p role="alert" className="card error">{error}</p> : null}
       {data && fixture ? <Demo key={fixture.scenario.scenario_id} data={data} fixture={fixture} /> : !error ? <div className="layout"><p className="card">Loading synthetic scenario…</p></div> : null}
       <footer className="muted small">
-        Phase D demonstration. Roads A–D and Buildings 1–4 are a schematic, not a survey or an address. No accounts, location, cameras or outbound
-        messages. Every recommendation is a suggestion, never a reservation.
+        Section 5 parking prototype. Rooftop views simulate curb activity. Camera records cover residential parking bays.
+        Parking forecasts are estimates. Confirm posted signs when you arrive.
       </footer>
     </div>
   );
@@ -215,7 +222,9 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     parkingDestination,
     targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,parkingDestination,targetT,settings.walkToleranceM,limitToTrip]);
   const [selectedStreet, setSelectedStreet] = useState("");
-  const parkingRow = nearby.find(row => row.space.street === selectedStreet) ?? nearby[0];
+  const [allStreets, setAllStreets] = useState(false);
+  const visibleStreets = allStreets ? nearby : nearby.slice(0,4);
+  const parkingRow = visibleStreets.find(row => row.space.street === selectedStreet) ?? nearby[0];
   const [watching, setWatching] = useState(false);
   const exampleCar = useMemo(
     () => findExampleCar(fixture.events, (id) => motion.eventsOf(id), settings.building, settings.entry, watching ? watchFrom : targetT),
@@ -234,8 +243,24 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     }),
     [mode, plan, snapshot, fixture.capacities, closedNow],
   );
+  const [guideOpen,setGuideOpen] = useState(false);
+  const [expression,setExpression] = useState<Expression>("welcome");
+  const [notices,setNotices] = useState<string[]>([]);
+  const notify = useCallback((message:string)=>{
+    setNotices(previous=>[message,...previous.filter(n=>n!==message)].slice(0,5));
+    setExpression("discovery");
+  },[]);
+  const bestSegment = plan.best?.segment;
+  const previousBest = useRef(bestSegment);
+  useEffect(()=>{
+    if(bestSegment && previousBest.current!==bestSegment){
+      notify("Your arrival forecast now favors "+segmentName(bestSegment)+".");
+    }
+    previousBest.current=bestSegment;
+  },[bestSegment,notify]);
   const showOnMap = useCallback(
     (seg: SegmentId) => {
+      setExpression("pointing");
       setSelected(seg);
       document.querySelector(".col-map")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
     },
@@ -252,6 +277,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   );
   const bestIdx = plan.best ? SEGMENT_IDS.indexOf(plan.best.segment) : -1;
   const route = reach && bestIdx >= 0 ? reach[bestIdx]!.path : null;
+  const openGuide = useCallback(()=>setGuideOpen(true),[]);
   const startWatching = () => {
     if (!exampleCar) return;
     setWatchFrom(exampleCar.enterT);
@@ -266,15 +292,23 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
   const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const isDesktop = useDesktopLayout();
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
+  const departures=useMemo(()=>{
+    const snap=replay.at(minute);
+    const closing=closures(rules,momentOf(start,minute+300));
+    return Object.fromEntries(SEGMENT_IDS.map(seg=>[seg,departureForecast(data.departures,snap,seg,moment,!!closedNow[seg]||!!closing[seg])])) as Record<SegmentId,CurbDeparture>;
+  },[replay,minute,rules,start,data.departures,moment,closedNow]);
+  const [departureChoice,setDepartureChoice]=useState<SegmentId|null>(null);
+  const desk=useLocalDesk();
+  const departureSide=departureChoice??activeCurb?.segment??"B-in";
+  const departureUntil=clockTime(start,minute+300);
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
-      <div className="workspace-heading">
-        <h2>Find a curb</h2><div className="trip-summary"><span>Destination <b>{buildingName(settings.building)}</b></span><span>Arrival <b>{clockTime(start,targetT)}</b></span></div>
-      </div>
       <aside className="curb-sidebar" aria-label="Curb details">
+        <div className="curb-tools-card">
         <div className="curb-summary">
           <span>{selected ? "Selected curb" : "Recommended curb"}</span>
           {activeCurb ? <>
@@ -295,9 +329,12 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <RuleChips rules={rules[activeCurb.segment] ?? []} moment={moment} />
           </> : <p>Select a curb on the map to see its signs.</p>}
         </section>
-        <div ref={setToolsHost} />
+        <div ref={setToolsHost} /><NoticeRail/>
+        </div>
+        <CoraCard expression={expression} openGuide={openGuide}/>
+        {isDesktop && <Comparisons plan={plan} startUtc={start} />}
       </aside>
-      <div className="col-map stage">
+      <div className="col-map stage" id="trip-map">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
         <div className="stage-bar">
         <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
@@ -361,15 +398,55 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             }}
           />
         ) : null}
+        <div className="map-actions" id="after-parking">
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic · Section 5 street parking</summary>
           <Schematic2D spaces={outerSpaces} parkingTime={mode==="arrival_forecast"?targetT:minute} geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
         </details>
+        <details><summary>Follow an arrival</summary><WatchArrival
+          car={exampleCar}
+          live={exampleCar ? snapshot.vehicles.get(exampleCar.vehicleId) : undefined}
+          t={second}
+          startUtc={start}
+          building={settings.building}
+          watching={watching}
+          onWatch={startWatching}
+          onStop={stopWatching}
+        />
+        </details><details><summary>Parking reminder</summary><ParkedCard parked={parked} suggested={plan.best?.segment ?? null} rules={rules} asOf={minute} startUtc={start} onChange={setParked} />
+        </details><details><summary>Arrival alerts</summary><AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
+        </details>
+        </div>
+        <DepartureWatch forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
+          until={departureUntil} days={data.departures.days} onNotice={notify}/>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
       </div>
+      <div className="workspace-heading">
+        <CurbTicker streets={nearby} at={clockTime(start,targetT)} onSelect={street=>{setSelectedStreet(street);setAllStreets(true);}}/>
+        <nav className="trip-links" aria-label="Parking sections">
+          <a href="#trip-map">Map</a><a href="#street-parking">Street parking</a>
+          <a href="#curb-signs">Curb signs</a><a href="#community">Community</a>
+        </nav>
+      </div>
+      <section className="trip-first" aria-label="Trip settings">
+        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
+        <WhereAreYou
+          origin={origin}
+          landmarks={places}
+          anchor={data.site.anchor}
+          picking={picking}
+          onPicking={startPicking}
+          onChange={setOrigin}
+          bestDriveS={plan.best?.driveS ?? null}
+        />
+      </section>
       <div className="col-plan">
-        <section className="card street-directory">
+        <div className="forecast-stack">
+          <PlanResult plan={plan} startUtc={start} onShow={showOnMap} />
+        </div>
+        <div className="street-stack">
+        <section className="card street-directory" id="street-parking">
           <h2>Section 5 street parking</h2>
           <p>Simulated openings at {clockTime(start,targetT)}, sorted by straight-line distance to your destination. Confirm posted restrictions on each street.</p>
           <label>Parking near <select value={parkingNear} onChange={e => setParkingNear(e.target.value)}>
@@ -380,12 +457,13 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           {parkingRow ? <div className="street-results">
             <table><caption>Simulated openings by street</caption>
               <thead><tr><th scope="col">Street</th><th scope="col">Open</th><th scope="col">Nearest</th></tr></thead>
-              <tbody>{nearby.map(({space,open,meters}) => <tr key={space.street} className={space.street === parkingRow.space.street ? "current-street" : ""}>
+              <tbody>{visibleStreets.map(({space,open,meters}) => <tr key={space.street} className={space.street === parkingRow.space.street ? "current-street" : ""}>
                 <th scope="row"><label><input type="radio" name="parkingStreet" checked={space.street === parkingRow.space.street}
                   onChange={() => setSelectedStreet(space.street)} />{space.street}</label></th>
                 <td>{open}</td><td>{Math.round(meters)} m</td>
               </tr>)}</tbody>
             </table>
+            {nearby.length > 4 && <button className="btn" aria-expanded={allStreets} onClick={() => setAllStreets(!allStreets)}>{allStreets ? "Show nearest four" : `See all ${nearby.length} streets`}</button>}
             {use3d && !no3dReason && <button className="btn street-focus" onClick={() => {
               setStreetFocus([...parkingRow.space.at]); document.querySelector(".scene3d")?.scrollIntoView({block:"center"});
             }}>Show selected street on map</button>}
@@ -402,37 +480,14 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>
-        <WhereAreYou
-          origin={origin}
-          landmarks={places}
-          anchor={data.site.anchor}
-          picking={picking}
-          onPicking={startPicking}
-          onChange={setOrigin}
-          bestDriveS={plan.best?.driveS ?? null}
-        />
-        <PlanResult
-          plan={plan}
-          startUtc={start}
-          onShow={showOnMap}
-        />
-        <PlanForm value={settings} onChange={setSettings} asOf={minute} startUtc={start} duration={duration} buildings={buildingIds} />
-
-        <Comparisons plan={plan} startUtc={start} />
-        <WatchArrival
-          car={exampleCar}
-          live={exampleCar ? snapshot.vehicles.get(exampleCar.vehicleId) : undefined}
-          t={second}
-          startUtc={start}
-          building={settings.building}
-          watching={watching}
-          onWatch={startWatching}
-          onStop={stopWatching}
-        />
-        <ParkedCard parked={parked} suggested={plan.best?.segment ?? null} rules={rules} asOf={minute} startUtc={start} onChange={setParked} />
-        <AlertsPanel ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
+          <LocalDesk desk={desk}/>
+          {!isDesktop && <Comparisons plan={plan} startUtc={start} />}
+        </div>
       </div>
-      <div className="col-wide">
+      <CommunityBrief/>
+      <ArrivalGuide news={desk.stories.map(s=>headline(s.title)+" · Bronx Times, "+s.published.slice(0,10)).join("\n\n")} weather={desk.alerts?.map(a=>a.headline).join("\n")??"Live weather alert status is unavailable."} departure={departureText(departureSide,departures[departureSide],departureUntil)} geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+
+      <div className="col-wide" id="curb-signs">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} rules={rules} moment={moment} />
       </div>
     </main>

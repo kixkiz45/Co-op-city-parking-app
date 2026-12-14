@@ -1,0 +1,236 @@
+import * as THREE from "three";
+import type { SiteFixture } from "../contract/types";
+import type { NeighborhoodSpace } from "../domain/neighborhood";
+import { streetCoverage } from "../domain/cameraCoverage";
+import { CameraNetwork, type BayChange } from "../domain/cameraNetwork";
+import { spaceOpen } from "../domain/neighborhood";
+import {along,offsetLine,polyline} from "../domain/traffic";
+import { PassengerFleet } from "./passengerFleet";
+
+export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
+type Mount = {id:string;label:string;tower:string; base:THREE.Vector3; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
+// Mounts sit 0.65 m inside the selected street-facing roof edges in survey metres.
+const placements=[
+  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,124.86],space:294587},
+  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-208.36,235.90],space:3889058},
+  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.50,126.22],space:598676},
+  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[13.53,148.65],space:576779},
+  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-98.81,316.74],space:2020184},
+  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[51.53,378.36],space:778549},
+  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.64,151.59],space:1454953},
+  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[47.47,363.95],space:951845},
+] as const;
+
+// Rectilinear simulated lens, 7.2 mm active sensor width and 2.4 mm focal length.
+const sensorWidthMm=7.2;
+const focalLengthMm=2.4;
+const halfHorizontalTangent=sensorWidthMm/(2*focalLengthMm);
+export const curbHorizontalFov=THREE.MathUtils.radToDeg(2*Math.atan(halfHorizontalTangent));
+
+// Three.js accepts a vertical field of view. Preserve the lens width across screen sizes.
+export function curbFieldOfView(aspect:number){
+  return THREE.MathUtils.radToDeg(2*Math.atan(halfHorizontalTangent/aspect));
+}
+
+export function curbFrameWidth(mount:Mount){
+  return 2*mount.eye.distanceTo(mount.aim)*halfHorizontalTangent;
+}
+
+export function cameraMounts(spaces:NeighborhoodSpace[],site:SiteFixture):Mount[] {
+  return placements.flatMap(({id,label,tower,roof,space})=>{
+    const bay=spaces.find(s=>s.seed===space);
+    const building=site.buildings.find(b=>b.building_id===tower);
+    if(!bay||!building)return [];
+    const base=new THREE.Vector3(roof[0],building.height_m+2.5,roof[1]);
+    const aim=new THREE.Vector3(bay.at[0],.65,-bay.at[1]);
+    const arm=aim.clone().sub(base).setY(0).normalize().multiplyScalar(3);
+    return [{id,label,tower,bay,base,eye:base.clone().add(arm),aim}];
+  });
+}
+
+/** Connect each bay to the adjoining travel lane, following bends at either end. */
+function curbManeuver(site:SiteFixture,bay:NeighborhoodSpace){
+  let nearest=Infinity,center=new THREE.Vector2(),tangent=new THREE.Vector2(1,0);
+  let road=site.roads.find(r=>r.name===bay.street)!;
+  for(const candidate of site.roads.filter(r=>r.name===bay.street)){
+    for(let i=1;i<candidate.line.length;i++){
+      const [ax,ay]=candidate.line[i-1]!,[bx,by]=candidate.line[i]!,dx=bx-ax,dy=by-ay;
+      const length=Math.hypot(dx,dy);if(!length)continue;
+      const t=THREE.MathUtils.clamp(((bay.at[0]-ax)*dx+(bay.at[1]-ay)*dy)/(length*length),0,1);
+      const x=ax+t*dx,y=ay+t*dy,d=Math.hypot(x-bay.at[0],y-bay.at[1]);
+      if(d<nearest){nearest=d;center.set(x,y);tangent.set(dx/length,dy/length);road=candidate;}
+    }
+  }
+  const reverse=!road.oneway && (bay.at[0]-center.x)*tangent.y-(bay.at[1]-center.y)*tangent.x<0;
+  const pts=offsetLine(reverse?[...road.line].reverse():road.line,road.width_m/4);
+  const path={pts,...polyline(pts)};
+  let origin=0;nearest=Infinity;
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1]!,b=pts[i]!,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+    if(!len)continue;
+    const t=THREE.MathUtils.clamp(((bay.at[0]-a[0])*dx+(bay.at[1]-a[1])*dy)/(len*len),0,1);
+    const d=Math.hypot(a[0]+t*dx-bay.at[0],a[1]+t*dy-bay.at[1]);
+    if(d<nearest){nearest=d;origin=path.cum[i-1]!+t*len;}
+  }
+  return (phase:number)=>{
+    if(phase>=14&&phase<19)return null;
+    const travel=phase<7||phase>=26?0:phase<14?(phase-7)**1.7:-((26-phase)**1.7);
+    const lane=along(path,THREE.MathUtils.clamp(origin+travel,0,path.len));
+    const blend=THREE.MathUtils.smoothstep(Math.abs(travel),0,7);
+    const turn=Math.atan2(Math.sin(lane.heading-bay.heading),Math.cos(lane.heading-bay.heading));
+    return {x:THREE.MathUtils.lerp(bay.at[0],lane.x,blend),y:THREE.MathUtils.lerp(bay.at[1],lane.y,blend),heading:bay.heading+blend*turn};
+  };
+}
+
+export class CurbCamera {
+  readonly mounts:Mount[];
+  index=-1;
+  elapsed=0;
+  paused=false;
+  private overlay=document.createElement("canvas");
+  private readonly maneuvers:ReturnType<typeof curbManeuver>[];
+  readonly network=new CameraNetwork();
+  readonly staged=new Set<NeighborhoodSpace>();
+  onChange?: (change:BayChange)=>void;
+  censusMinute=-1;
+  private lastSample=-1;
+  private anchor=0;
+  private coverageAspect=0;
+  private coverage=new Map<NeighborhoodSpace,number[]>();
+  private fleet=new PassengerFleet(placements.length);
+  private people:THREE.Mesh[];
+  private readonly spaces:NeighborhoodSpace[];
+  private lastDraw=-1;
+  parked:NeighborhoodSpace[]=[];
+  private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
+  private readonly masks:ReturnType<typeof streetCoverage>[];
+  constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
+    this.mounts=cameraMounts(spaces,site);
+    this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
+    this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
+    for(const m of this.mounts)this.staged.add(m.bay);
+    // An object behind a facade cannot be observed by this camera.
+    this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
+      if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<500))return [];
+      return building.footprint.map(([x,y],i)=>{
+        const end=building.footprint[(i+1)%building.footprint.length]!;
+        return {x,y,dx:end[0]-x,dy:end[1]-y,roof:building.height_m};
+      });
+    }));
+    this.masks=this.mounts.map(m=>streetCoverage(site,m.bay.street));
+    this.overlay.className="detector-overlay";this.overlay.hidden=true;host.append(this.overlay);
+    const coat=new THREE.MeshStandardMaterial({color:0xbb6147});
+    this.people=this.mounts.map(()=>{const mesh=new THREE.Mesh(person,coat);mesh.visible=false;scene.add(mesh);return mesh;});
+    scene.add(this.fleet.group);
+    const shell=new THREE.MeshStandardMaterial({color:0xe4e6e1}),lens=new THREE.MeshStandardMaterial({color:0x152531});
+    for(const mount of this.mounts){
+      const head=new THREE.Group();head.position.copy(mount.eye);
+      head.lookAt(mount.aim);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(.7,.55,1.1),shell));
+      const glass=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.12,14).rotateX(Math.PI/2),lens);glass.position.z=.59;head.add(glass);scene.add(head);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.4,8),shell);pole.position.copy(mount.base);pole.position.y-=1.2;scene.add(pole);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,mount.base.distanceTo(mount.eye)),shell);
+      arm.position.copy(mount.base).lerp(mount.eye,.5);arm.lookAt(mount.eye);scene.add(arm);
+    }
+  }
+  select(i:number){
+    this.index=i;this.lastDraw=-1;
+    this.overlay.hidden=i<0;
+    for(const person of this.people)person.visible=false;
+  }
+  private phaseOffset(i:number){return (i-this.anchor+this.mounts.length)%this.mounts.length*32/this.mounts.length;}
+  phaseAt(i:number){return (this.elapsed+this.phaseOffset(i))%32;}
+  restart(anchor=this.index){this.anchor=anchor;this.elapsed=0;this.paused=false;this.lastDraw=-1;this.lastSample=-1;this.network.reset();}
+  get bay(){return this.mounts[this.index]?.bay;}
+  private blocked(index:number,x:number,y:number){
+    const eye=this.mounts[index]!.eye,dx=x-eye.x,dy=y+eye.z;
+    return this.silhouettes[index]!.some(edge=>{
+      const det=dx*edge.dy-dy*edge.dx;
+      if(Math.abs(det)<1e-7)return false;
+      const ax=edge.x-eye.x,ay=edge.y+eye.z;
+      const t=(ax*edge.dy-ay*edge.dx)/det,u=(ax*dy-ay*dx)/det;
+      return t>0 && t<1 && u>=0 && u<=1 && eye.y+(1.6-eye.y)*t<edge.roof;
+    });
+  }
+  private calibrate(aspect:number){
+    this.coverage.clear();this.coverageAspect=aspect;
+    this.mounts.forEach((m,i)=>{
+      const sensor=new THREE.PerspectiveCamera(curbFieldOfView(aspect),aspect,1,4000);
+      sensor.position.copy(m.eye);sensor.lookAt(m.aim);sensor.updateMatrixWorld();
+      for(const bay of this.spaces){
+        const [x,y]=bay.at;
+        if(bay.street!==m.bay.street||!this.masks[i]!(x,y)||this.blocked(i,x,y))continue;
+        const p=new THREE.Vector3(x,1.6,-y).project(sensor);
+        if(Math.abs(p.x)>.98||Math.abs(p.y)>.98||Math.abs(p.z)>1||m.eye.distanceTo(new THREE.Vector3(x,1.6,-y))>440)continue;
+        const sources=this.coverage.get(bay)??[];sources.push(i);this.coverage.set(bay,sources);
+      }
+    });
+  }
+  get totalBays(){return this.spaces.length;}
+  frame(dt:number,camera:THREE.PerspectiveCamera,cars:Track[],people:Track[]){
+    const bay=this.bay;
+    this.fleet.group.visible=this.censusMinute>=0;
+    if(this.censusMinute<0){
+      for(const person of this.people)person.visible=false;
+      return;
+    }
+    if(!this.paused)this.elapsed+=dt;
+    const sensorAspect=bay?camera.aspect:16/9;
+    if(this.coverageAspect!==sensorAspect)this.calibrate(sensorAspect);
+    const phase=this.phaseAt(this.index),second=Math.floor(this.elapsed);
+    if(second!==this.lastSample){
+      this.lastSample=second;
+      for(const [space,sources] of this.coverage){
+        const staged=this.mounts.findIndex(m=>m.bay===space);
+        const t=staged>=0?this.phaseAt(staged):0;
+        const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
+        const change=this.network.observe(space,occupied,sources,second);
+        if(change)this.onChange?.(change);
+      }
+    }
+    this.fleet.reset();
+    let x=Infinity,y=Infinity,heading=bay?.heading??0;
+    this.mounts.forEach((m,i)=>{
+      const phase=this.phaseAt(i);
+      const space=m.bay,dx=Math.cos(space.heading),dy=Math.sin(space.heading);
+      const car=this.maneuvers[i]!(phase);
+      if(car){
+        const pose=new THREE.Object3D();pose.position.set(car.x,.22,-car.y);pose.rotation.y=car.heading;pose.updateMatrix();
+        this.fleet.place(space.seed+Math.floor((this.elapsed+this.phaseOffset(i)+13)/32),pose.matrix);
+      }
+      const person=this.people[i]!;person.visible=phase<6;
+      person.position.set(space.at[0]+dy*(7-phase),.23,-space.at[1]+dx*(7-phase));
+      if(i===this.index&&car){x=car.x;y=car.y;heading=car.heading;}
+    });
+    this.fleet.finish();
+    if(!bay)return;
+    if(this.elapsed-this.lastDraw<.12&&!this.paused)return;
+    this.lastDraw=this.elapsed;
+    const canvas=this.overlay,w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
+    const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
+      if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
+      if(this.blocked(this.index,px,py))return;
+      let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
+      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
+        const len=ped?.35:2.25,wid=ped?.35:.98;
+        const p=new THREE.Vector3(px+a*len*Math.cos(heading)-b*wid*Math.sin(heading),height,-py-a*len*Math.sin(heading)-b*wid*Math.cos(heading)).project(camera);
+        if(p.z>1||p.z< -1)return;
+        const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
+      }
+      if(r<0||l>w||bottom<0||top>h)return;
+      ctx.strokeStyle=ctx.fillStyle=ped?"#ff6868":"#54ffac";ctx.lineWidth=1.5;ctx.strokeRect(l,top,r-l,bottom-top);
+      ctx.font="bold 11px monospace";ctx.fillText(label,l,Math.max(11,top-3));
+    };
+    const inside=this.masks[this.index]!;
+    for(const s of this.parked)if(s.street===bay.street)mark(s.at[0],s.at[1],s.heading,"");
+    for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"V"+c.key);
+    for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"P"+p.key,true);
+    if(Number.isFinite(x)&&inside(x,y))mark(x,y,heading,phase<7||phase>=26?"PARKED":"MOVING");
+    const person=this.people[this.index]!;
+    if(person.visible)mark(person.position.x,-person.position.z,0,"WALKING",true);
+  }
+  dispose(){this.overlay.remove();}
+}

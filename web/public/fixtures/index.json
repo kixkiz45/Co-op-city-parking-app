@@ -11,7 +11,7 @@
    "name": "Normal weekday",
    "file": "scenarios/sim01-normal-weekday.json",
    "seed": 20261110,
-   "event_digest": "sha256:33af3698d6de764e91db1df4769efc57eab14a9bf7aa62eb810275f1fa2df089"
+   "event_digest": "sha256:c908bb92cfa777c1f8ce7ca9b120c48f32a00993bc6e834735a0a6b58a71652c"
   },
   {
    "scenario_id": "sim02-garage-interruption",
@@ -43,7 +43,7 @@
    "name": "Best now is not best at arrival",
    "file": "scenarios/sim05-now-vs-arrival.json",
    "seed": 20261114,
-   "event_digest": "sha256:224d091ae52b0465c6e7f2d714178ceb296d9d592963707601620683d167884f"
+   "event_digest": "sha256:73fc61170855672024bd7b5ab5d8d55543526b482fbd37a6659764ab4fce3fe1"
   },
   {
    "scenario_id": "sim06-herding",

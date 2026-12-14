@@ -1,4 +1,4 @@
-import { useMemo, useRef, memo } from "react";
+import { useEffect, useMemo, useRef, memo } from "react";
 import { alertLog, type AlertEntry, type AlertOutcome, type AlertSubscription } from "../domain/alerts";
 import type { ArrivalPlan, PlanContext } from "../domain/plan";
 import { buildingName, segmentName } from "../domain/labels";
@@ -14,6 +14,7 @@ const OUTCOME_TEXT: Record<AlertOutcome, string> = {
 };
 
 interface Props {
+  onNotice?: (text:string)=>void;
   ctx: PlanContext;
   plan: ArrivalPlan;
   asOf: number;
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** In-app mock alerts. No SMS, push, email or network request exists in this code path. */
-function AlertsPanelView({ ctx, plan, asOf, startUtc, sub, onChange }: Props) {
+function AlertsPanelView({ ctx, plan, asOf, startUtc, sub, onChange, onNotice }: Props) {
   const cache = useRef(new Map());
   const key = sub ? JSON.stringify(sub) : "";
   const cacheKey = useRef("");
@@ -33,6 +34,13 @@ function AlertsPanelView({ ctx, plan, asOf, startUtc, sub, onChange }: Props) {
   }
   const log: AlertEntry[] = useMemo(() => (sub && asOf >= sub.createdT ? alertLog(ctx, sub, asOf, cache.current) : []), [ctx, sub, asOf]);
   const delivered = log.filter((e) => e.outcome === "delivered");
+  const newest = delivered[delivered.length-1];
+  const last = useRef("");
+  useEffect(()=>{
+    if(!newest){last.current="";return;}
+    const id=key+newest.dedupeKey+newest.t;
+    if(last.current!==id){last.current=id;onNotice?.(newest.message);}
+  },[key,newest,onNotice]);
   const held = log.filter((e) => e.outcome !== "delivered");
   const create = () =>
     onChange({

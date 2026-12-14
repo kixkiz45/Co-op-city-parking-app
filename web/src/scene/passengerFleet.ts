@@ -120,6 +120,7 @@ function model(type:keyof typeof profiles) {
 }
 
 const kinds=Object.keys(profiles) as (keyof typeof profiles)[];
+export const passengerLength = (seed:number) => profiles[kinds[seed % kinds.length]!]![0];
 const templates=new Map<keyof typeof profiles,ReturnType<typeof model>>();
 const enamel=new THREE.MeshPhysicalMaterial({roughness:.34,metalness:.35,clearcoat:.85,clearcoatRoughness:.2,side:THREE.DoubleSide});
 const detail=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.22,side:THREE.DoubleSide});
