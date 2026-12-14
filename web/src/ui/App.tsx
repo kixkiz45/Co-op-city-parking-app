@@ -1,3 +1,4 @@
+import { useDesktopLayout } from "./useDesktopLayout";
 import { NoticeRail } from "./Noticeboard";
 import { ArrivalGuide, CoraCard, type Expression } from "./ArrivalGuide";
 import { CommunityBrief, CurbTicker } from "./CommunityBrief";
@@ -283,6 +284,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
   const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const isDesktop = useDesktopLayout();
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
@@ -313,9 +315,24 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         <div ref={setToolsHost} /><NoticeRail/>
         </div>
         <CoraCard expression={expression} openGuide={openGuide}/>
+        {isDesktop && <Comparisons plan={plan} startUtc={start} />}
       </aside>
       <div className="col-map stage" id="trip-map">
         <LiveSummary text={`${MODE_LABEL[mode]}: ${hud.value} ${hud.label}.${mode==="simulation"?` ${regionalOpen} open on surrounding streets.`:""}`} stepKey={`${mode}|${minute}|${settings.building}`} />
+        <div className="stage-bar">
+        <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
+          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab mode-${m}`} onClick={() => setMode(m)}>
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+        <div className="view-toggle">
+          <label className="inline">
+            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
+          </label>
+        </div>
+        </div>
         {dayNotice(moment) ? (
           <p className="notice small day-notice" data-testid="day-notice" role="status">
             {dayNotice(moment)}
@@ -364,20 +381,6 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             }}
           />
         ) : null}
-        <div className="stage-bar">
-        <div className="mode-tabs" role="tablist" aria-label="Evidence mode">
-          {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab mode-${m}`} onClick={() => setMode(m)}>
-              {MODE_LABEL[m]}
-            </button>
-          ))}
-        </div>
-        <div className="view-toggle">
-          <label className="inline">
-            <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
-          </label>
-        </div>
-        </div>
         <div className="map-actions" id="after-parking">
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic · Section 5 street parking</summary>
@@ -458,7 +461,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             {(["D-in","D-out"] as const).map(id => <p key={id}><strong>{id === "D-in" ? "Inside curb" : "School-side curb"}</strong> · {rules[id]?.map(ruleText).join(" · ")}</p>)}
           </details>
         </section>
-          <Comparisons plan={plan} startUtc={start} />
+          {!isDesktop && <Comparisons plan={plan} startUtc={start} />}
         </div>
       </div>
       <CommunityBrief/>

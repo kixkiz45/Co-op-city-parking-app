@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useDesktopLayout } from "./useDesktopLayout";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Mode, SegmentId, SiteFixture } from "../contract/types";
 import type { LoopGeometry } from "../domain/geometry";
@@ -14,11 +15,7 @@ const LEGEND: Record<Mode, [string, string][]> = {
   arrival_forecast: [[COLOR.high, "High"], [COLOR.medium, "Medium"], [COLOR.low, "Low"], [COLOR.closed, "Closed by sign"], [COLOR.unknown, "No estimate"], ["#a46bff", "Arrival preview"]],
 };
 
-const desktop = window.matchMedia("(min-width: 960px)");
-function subscribeDesktop(listener: () => void) {
-  desktop.addEventListener("change", listener);
-  return () => desktop.removeEventListener("change", listener);
-}
+
 
 interface Props {
   toolsHost: HTMLDivElement | null;
@@ -94,7 +91,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
 
   useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
 
-  const isDesktop = useSyncExternalStore(subscribeDesktop, () => desktop.matches);
+  const isDesktop = useDesktopLayout();
   const jumpGroups = [
     { label: "Places", views: [
       ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],

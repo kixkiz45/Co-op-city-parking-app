@@ -657,7 +657,7 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .scene3d figcaption {margin:6px 2px;}
 .camera-desk {margin:0;padding:5px 0;}
 @media(min-width:960px){
-  .curb-sidebar .cora-card {display:grid;grid-template-columns:43% 1fr;flex:none;height:124px;min-height:0;}
+  .curb-sidebar .cora-card {display:grid;grid-template-columns:51% 1fr;flex:none;height:170px;min-height:0;}
   .cora-card .cora-film {position:relative;inset:auto;height:100%;min-width:0;border-radius:0;}
   .cora-card .cora-film video,.cora-card .cora-film img {object-position:54% center;}
   .cora-card-copy {align-self:center;margin:0;padding:9px;background:white;color:#142d4d;}
@@ -666,4 +666,15 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
   .cora-card-copy button {font-size:.77rem;padding:7px 8px;}
   .cora-card .cora-film-controls {bottom:2px;top:auto;right:3px;}
   .cora-card .cora-film-controls button {font-size:.62rem;}
+}
+
+@media(min-width:960px){
+  .curb-sidebar > .card {padding:12px;flex:none;margin:0;}
+  .curb-sidebar .cmp {font-size:.8rem;width:100%;}
+  .curb-sidebar .cmp thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+  .curb-sidebar .cmp tbody {display:block;}
+  .curb-sidebar .cmp tr {display:grid;grid-template-columns:65px 1fr;gap:3px 8px;padding:7px 0;border-bottom:1px solid var(--line);}
+  .curb-sidebar .cmp th,.curb-sidebar .cmp td {padding:0;border:0;text-align:left;}
+  .curb-sidebar .cmp th {grid-row:span 2;}
+  .curb-sidebar .cmp th span {display:block;}
 }
