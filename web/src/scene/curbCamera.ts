@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { SiteFixture } from "../contract/types";
 import type { NeighborhoodSpace } from "../domain/neighborhood";
 import { streetCoverage } from "../domain/cameraCoverage";
+import { CameraNetwork, type BayChange } from "../domain/cameraNetwork";
+import { spaceOpen } from "../domain/neighborhood";
 import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
@@ -29,14 +31,25 @@ export class CurbCamera {
   elapsed=0;
   paused=false;
   private overlay=document.createElement("canvas");
-  private fleet=new PassengerFleet(1);
-  private person:THREE.Mesh;
+  readonly network=new CameraNetwork();
+  readonly staged=new Set<NeighborhoodSpace>();
+  onChange?: (change:BayChange)=>void;
+  censusMinute=-1;
+  private lastSample=-1;
+  private anchor=0;
+  private coverageAspect=0;
+  private coverage=new Map<NeighborhoodSpace,number[]>();
+  private fleet=new PassengerFleet(4);
+  private people:THREE.Mesh[];
+  private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
   parked:NeighborhoodSpace[]=[];
   private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
     this.mounts=cameraMounts(spaces);
+    this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
+    for(const m of this.mounts)this.staged.add(m.bay);
     // An object behind a facade cannot be observed by this camera.
     this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
       if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<310))return [];
@@ -47,8 +60,9 @@ export class CurbCamera {
     }));
     this.masks=this.mounts.map(m=>streetCoverage(site,m.bay.street));
     this.overlay.className="detector-overlay";this.overlay.hidden=true;host.append(this.overlay);
-    this.person=new THREE.Mesh(person,new THREE.MeshStandardMaterial({color:0xbb6147}));this.person.visible=false;
-    scene.add(this.person,this.fleet.group);
+    const coat=new THREE.MeshStandardMaterial({color:0xbb6147});
+    this.people=this.mounts.map(()=>{const mesh=new THREE.Mesh(person,coat);mesh.visible=false;scene.add(mesh);return mesh;});
+    scene.add(this.fleet.group);
     const shell=new THREE.MeshStandardMaterial({color:0xe4e6e1}),lens=new THREE.MeshStandardMaterial({color:0x152531});
     for(const mount of this.mounts){
       const head=new THREE.Group();head.position.copy(mount.eye);
@@ -59,26 +73,72 @@ export class CurbCamera {
     }
   }
   select(i:number){
-    this.index=i;this.elapsed=0;this.paused=false;this.lastDraw=-1;
-    this.overlay.hidden=i<0;this.fleet.group.visible=i>=0;this.person.visible=false;
+    if(this.index<0 && i>=0)this.restart(i);
+    this.index=i;this.lastDraw=-1;
+    this.overlay.hidden=i<0;this.fleet.group.visible=i>=0;
+    for(const person of this.people)person.visible=false;
   }
+  phaseAt(i:number){return (this.elapsed+(i-this.anchor+4)%4*7)%32;}
+  restart(anchor=this.index){this.anchor=anchor;this.elapsed=0;this.paused=false;this.lastDraw=-1;this.lastSample=-1;this.network.reset();}
   get bay(){return this.mounts[this.index]?.bay;}
-  frame(dt:number,camera:THREE.Camera,cars:Track[],people:Track[]){
+  private blocked(index:number,x:number,y:number){
+    const eye=this.mounts[index]!.eye,dx=x-eye.x,dy=y+eye.z;
+    return this.silhouettes[index]!.some(edge=>{
+      const det=dx*edge.dy-dy*edge.dx;
+      if(Math.abs(det)<1e-7)return false;
+      const ax=edge.x-eye.x,ay=edge.y+eye.z;
+      const t=(ax*edge.dy-ay*edge.dx)/det,u=(ax*dy-ay*dx)/det;
+      return t>0 && t<1 && u>=0 && u<=1 && eye.y+(1.6-eye.y)*t<edge.roof;
+    });
+  }
+  private calibrate(aspect:number,fov:number){
+    this.coverage.clear();this.coverageAspect=aspect;
+    this.mounts.forEach((m,i)=>{
+      const sensor=new THREE.PerspectiveCamera(fov,aspect,1,4000);
+      sensor.position.copy(m.eye);sensor.lookAt(m.aim);sensor.updateMatrixWorld();
+      for(const bay of this.spaces){
+        const [x,y]=bay.at;
+        if(bay.street!==m.bay.street||!this.masks[i]!(x,y)||this.blocked(i,x,y))continue;
+        const p=new THREE.Vector3(x,1.6,-y).project(sensor);
+        if(Math.abs(p.x)>.98||Math.abs(p.y)>.98||Math.abs(p.z)>1||m.eye.distanceTo(new THREE.Vector3(x,1.6,-y))>230)continue;
+        const sources=this.coverage.get(bay)??[];sources.push(i);this.coverage.set(bay,sources);
+      }
+    });
+  }
+  get totalBays(){return this.spaces.length;}
+  frame(dt:number,camera:THREE.PerspectiveCamera,cars:Track[],people:Track[]){
     const bay=this.bay;if(!bay)return;
     if(!this.paused)this.elapsed+=dt;
-    const phase=this.elapsed%32;
-    const dx=Math.cos(bay.heading),dy=Math.sin(bay.heading);
-    const displacement=phase<7?0:phase<14?(phase-7)**1.7:phase<19?Infinity:phase<26?-((26-phase)**1.7):0;
-    const side=Number.isFinite(displacement)?Math.min(3,Math.abs(displacement)*.4):0;
-    const x=bay.at[0]+displacement*dx-side*dy,y=bay.at[1]+displacement*dy+side*dx;
-    this.fleet.reset();
-    if(Number.isFinite(displacement)){
-      const pose=new THREE.Object3D();pose.position.set(x,.22,-y);pose.rotation.y=bay.heading;pose.updateMatrix();
-      this.fleet.place(bay.seed+Math.floor((this.elapsed+13)/32),pose.matrix);
+    if(this.coverageAspect!==camera.aspect)this.calibrate(camera.aspect,camera.fov);
+    const phase=this.phaseAt(this.index),second=Math.floor(this.elapsed);
+    if(second!==this.lastSample){
+      this.lastSample=second;
+      for(const [space,sources] of this.coverage){
+        if(this.censusMinute<0&&!this.staged.has(space))continue;
+        const staged=this.mounts.findIndex(m=>m.bay===space);
+        const t=staged>=0?this.phaseAt(staged):0;
+        const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
+        const change=this.network.observe(space,occupied,sources,second);
+        if(change)this.onChange?.(change);
+      }
     }
+    this.fleet.reset();
+    let x=0,y=0;
+    this.mounts.forEach((m,i)=>{
+      const phase=this.phaseAt(i);
+      const space=m.bay,dx=Math.cos(space.heading),dy=Math.sin(space.heading);
+      const displacement=phase<7?0:phase<14?(phase-7)**1.7:phase<19?Infinity:phase<26?-((26-phase)**1.7):0;
+      const side=Number.isFinite(displacement)?Math.min(3,Math.abs(displacement)*.4):0;
+      const px=space.at[0]+displacement*dx-side*dy,py=space.at[1]+displacement*dy+side*dx;
+      if(Number.isFinite(displacement)){
+        const pose=new THREE.Object3D();pose.position.set(px,.22,-py);pose.rotation.y=space.heading;pose.updateMatrix();
+        this.fleet.place(space.seed+Math.floor((this.elapsed+13)/32),pose.matrix);
+      }
+      const person=this.people[i]!;person.visible=phase<6;
+      person.position.set(space.at[0]+dy*(7-phase),.23,-space.at[1]+dx*(7-phase));
+      if(i===this.index){x=px;y=py;}
+    });
     this.fleet.finish();
-    this.person.visible=phase<6;
-    this.person.position.set(bay.at[0]+dy*(7-phase),.23,-bay.at[1]+dx*(7-phase));
     if(this.elapsed-this.lastDraw<.12&&!this.paused)return;
     this.lastDraw=this.elapsed;
     const canvas=this.overlay,w=canvas.clientWidth,h=canvas.clientHeight;
@@ -87,15 +147,7 @@ export class CurbCamera {
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
     const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
       if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>220)return;
-      const eye=this.mounts[this.index]!.eye;
-      const dx=px-eye.x,dy=py+eye.z;
-      if(this.silhouettes[this.index]!.some(edge=>{
-        const det=dx*edge.dy-dy*edge.dx;
-        if(Math.abs(det)<1e-7)return false;
-        const ax=edge.x-eye.x,ay=edge.y+eye.z;
-        const t=(ax*edge.dy-ay*edge.dx)/det,u=(ax*dy-ay*dx)/det;
-        return t>0 && t<1 && u>=0 && u<=1 && eye.y+(1.6-eye.y)*t<edge.roof;
-      }))return;
+      if(this.blocked(this.index,px,py))return;
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
       for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
         const len=ped?.35:2.25,wid=ped?.35:.98;
@@ -112,7 +164,8 @@ export class CurbCamera {
     for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"V"+c.key);
     for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"P"+p.key,true);
     mark(x,y,bay.heading,phase<7||phase>=26?"PARKED":"MOVING");
-    if(this.person.visible)mark(this.person.position.x,-this.person.position.z,0,"WALKING",true);
+    const person=this.people[this.index]!;
+    if(person.visible)mark(person.position.x,-person.position.z,0,"WALKING",true);
   }
   dispose(){this.overlay.remove();}
 }

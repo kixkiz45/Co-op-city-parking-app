@@ -1,4 +1,4 @@
-export type BayEvent={id:string; source:"simulation"|"video"; camera:string; street:string; kind:"parked"|"departed"; seconds:number; recorded:string; refill:number|null};
+export type BayEvent={id:string; source:"simulation"|"video"; camera:string; bayId?:number; sourceCameras?:string[]; street:string; kind:"parked"|"departed"; seconds:number; recorded:string; refill:number|null};
 let database:Promise<IDBDatabase>|undefined;
 function open(){
   return database??=new Promise((resolve,reject)=>{

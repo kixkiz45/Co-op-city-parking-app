@@ -1,3 +1,4 @@
+import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
 import { CurbCamera } from "./curbCamera";
 import { apartmentWindows, DrivingLights, streetIllumination } from "./nightLighting";
@@ -174,6 +175,7 @@ export class LoopScene {
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
   private schoolDay = false;
+  private flag?:ReturnType<typeof schoolFlag>;
   private weather: Weather | null = null;
   private weatherKey = "";
   private readonly precip = new Precipitation();
@@ -826,6 +828,7 @@ export class LoopScene {
       new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
+      if(b.kind==="school" && b.name==="11x160 Campus")this.flag=schoolFlag(this.scene,b.height_m);
       if (isOutskirtsHome(b)) {
         solid(homeGeometry(b),[cladding[i % cladding.length]!,shingles[i % shingles.length]!]);
         // Put the entrance on a substantial wall facing a mapped footpath.
@@ -1119,7 +1122,7 @@ export class LoopScene {
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
-    const streetlightOutput = 0.75;
+    const streetlightOutput = 0.60;
     for (const mat of this.nightGlow) mat.emissiveIntensity = streetlightOutput * (0.05 + 1.1 * night);
     this.streetField.strength.value= streetlightOutput * .925 * night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;
@@ -1222,7 +1225,7 @@ export class LoopScene {
 
   selectMonitor(index:number){
     const mount=this.monitor.mounts[index];
-    this.monitor.select(-1);
+    this.monitor.select(index);
     this.controls.enabled=true;
     this.controls.minDistance=25;
     if(mount){
@@ -1230,7 +1233,7 @@ export class LoopScene {
       this.moveCamera(mount.eye,mount.aim,false);
       this.camera.layers.disable(1);
 
-      this.controls.enabled=false;this.monitor.select(index);
+      this.controls.enabled=false;
     }else this.resetCamera();
     this.resize();
     this.lastStreetMinute=-2;
@@ -1283,6 +1286,12 @@ export class LoopScene {
     const aim = v3(mallPoint(32,north ? -92 : 0),2.6);
     const eye = v3(mallPoint(north ? 18 : 16,north ? -117 : 26),6.8);
     this.moveCamera(eye,aim,false);
+  }
+
+  showSchoolFlag(){
+    const target=new THREE.Vector3(-65.56,15.2,76.345);
+    this.moveCamera(target.clone().add(new THREE.Vector3(10,6,24)),target,false);
+    this.camera.layers.disable(1);
   }
 
   showSchoolyard() {
@@ -1340,6 +1349,8 @@ export class LoopScene {
   private updateNeighborhood(seconds: number, visible: boolean) {
     const minute = visible ? Math.floor(seconds/60) : -1;
     if (minute === this.lastStreetMinute) return;
+    if(this.lastStreetMinute>=0 && Math.abs(minute-this.lastStreetMinute)>1)this.monitor.network.reset();
+    this.monitor.censusMinute=minute;
     this.lastStreetMinute = minute;
     const transform = new THREE.Object3D();
     this.neighborhoodCars.reset();
@@ -1348,7 +1359,7 @@ export class LoopScene {
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
-      if(space===this.monitor.bay)continue;
+      if(this.monitor.index>=0 && this.monitor.staged.has(space))continue;
       let row=rows.get(space.street);
       if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
       if (spaceOpen(space,minute*60)) {
@@ -1478,6 +1489,7 @@ export class LoopScene {
     const dt = Math.min(0.05, this.monitorDt);
     const t = this.timer.elapsedTime;
     this.updateAmbient(this.reducedMotion ? 0 : t);
+    if(this.mapOnscreen&&!this.reducedMotion)this.flag?.update(t);
     this.precip.update(dt, this.camera.position, this.reducedMotion);
     if (this.intro) {
       this.intro.t = Math.min(1, this.intro.t + dt / 1.8);
@@ -1857,6 +1869,7 @@ export class LoopScene {
 
   dispose() {
     this.disposed = true;
+    this.flag?.dispose();
     this.monitor.dispose();
     this.streetField.dispose();
     this.precip.dispose();

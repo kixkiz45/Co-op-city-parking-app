@@ -98,6 +98,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   const jumpGroups = [
     { label: "Places", views: [
       ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],
+      ["P.S. 160 rooftop flag", () => scene.current?.showSchoolFlag()],
       ["P.S. 160 schoolyard", () => scene.current?.showSchoolyard()],
       ["Loop South shops", () => scene.current?.showMall(false)],
       ["Einstein Post Office", () => scene.current?.showMall(true)],

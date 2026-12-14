@@ -646,3 +646,7 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 .map-actions .card {margin:0;box-shadow:none;}
 .camera-desk {border-block:1px solid #d7e2ec;padding:6px 0;margin:0 0 8px;}
 .camera-desk>button:first-child {color:#174288;background:#eef4ff;font-weight:700;}
+.camera-network {border-left:3px solid #3866ac;background:#f3f6fb;padding:8px 12px;margin:8px 0;}
+.camera-network>div {display:flex;align-items:baseline;gap:5px 16px;flex-wrap:wrap;}
+.camera-network summary {color:#244a81;cursor:pointer;}
+.camera-network button {margin:4px 5px 4px 0;}
