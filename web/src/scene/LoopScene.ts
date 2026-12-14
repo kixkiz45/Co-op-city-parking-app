@@ -649,7 +649,9 @@ export class LoopScene {
     }
     // The west shoulder widens into a diagonal bay opposite P.S. 160.
     const middle=v3(frontagePoint(frontageLength/2),0.11);
-    box(frontageLength+4,0.2,8.5,asphalt,middle,frontageHeading);
+    middle.x += 3*Math.sin(frontageHeading);
+    middle.z += 3*Math.cos(frontageHeading);
+    box(frontageLength+4,0.2,14.5,asphalt,middle,frontageHeading);
     for(let along=0.4;along<frontageLength;along+=3.2){
       box(5,0.025,0.10,paint,v3(frontagePoint(along),0.235),schoolFacingHeading,false);
     }
@@ -873,7 +875,7 @@ export class LoopScene {
       ...(this.site.rails ?? []).map((r) => ({ line: r.line, clear: 6 })),
       ...(this.site.waterways ?? []).filter((w) => w.kind === "river").map((w) => ({ line: w.line, clear: 38 }))];
     const loopLines = this.geo.g.roads.map((r) => ({ line: [r.start, r.end] as [number, number][], clear: this.geo.g.road_width_m / 2 + 5 }));
-    const blocked = (x: number, y: number) => pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
+    const blocked = (x: number, y: number) => distToLine(x,y,[frontagePoint(0),frontagePoint(frontageLength)]) < 8 || pointInRing(x,y,yardBoundary) || pointInRing(x,y,this.waterfront) ||
       this.site.buildings.some((b) => pointInRing(x, y, b.footprint) || distToLine(x, y, [...b.footprint, b.footprint[0]!]) < 4) ||
       this.site.areas.some((a) => (a.kind === "parking" || a.kind === "water" || a.kind === "pitch" || a.kind === "playground") && pointInRing(x, y, a.ring)) ||
       [...lines, ...loopLines].some((l) => distToLine(x, y, l.line) < l.clear);
