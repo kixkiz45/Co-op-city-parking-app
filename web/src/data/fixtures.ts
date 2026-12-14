@@ -1,4 +1,5 @@
-import type { BaselineFixture, FixtureIndex, GeometryFixture, ScenarioFixture, SiteFixture } from "../contract/types";
+import type { BaselineFixture, CalendarFixture, FixtureIndex, GeometryFixture, ScenarioFixture, SiteFixture } from "../contract/types";
+import { setCalendar } from "../domain/calendar";
 import { setPlaceNames } from "../domain/labels";
 import { CONTRACT_VERSION } from "../contract/types";
 
@@ -17,17 +18,20 @@ export interface StaticData {
   geometry: GeometryFixture;
   baseline: BaselineFixture;
   site: SiteFixture;
+  calendar: CalendarFixture;
 }
 
 export async function loadStatic(): Promise<StaticData> {
-  const [index, geometry, baseline, site] = await Promise.all([
+  const [index, geometry, baseline, site, calendar] = await Promise.all([
     getJson<FixtureIndex>("index.json"),
     getJson<GeometryFixture>("geometry.json"),
     getJson<BaselineFixture>("baseline.json"),
     getJson<SiteFixture>("site.json"),
+    getJson<CalendarFixture>("calendar.json"),
   ]);
   setPlaceNames(geometry);
-  return { index, geometry, baseline, site };
+  setCalendar(calendar);
+  return { index, geometry, baseline, site, calendar };
 }
 
 export async function loadScenario(file: string): Promise<ScenarioFixture> {

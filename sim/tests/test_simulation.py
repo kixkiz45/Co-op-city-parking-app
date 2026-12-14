@@ -26,8 +26,8 @@ def built(loop):
 
 
 def test_required_scenarios_exist():
-    # SIM-01..07 from the SRS, plus SIM-08 (street cleaning, from the posted NYC signs).
-    assert sorted(s["sim_ref"] for s in RAW["scenarios"]) == [f"SIM-0{i}" for i in range(1, 9)]
+    # SIM-01..07 from the SRS, plus SIM-08 (street cleaning, from the posted NYC signs) and SIM-09 (a holiday).
+    assert sorted(s["sim_ref"] for s in RAW["scenarios"]) == [f"SIM-0{i}" for i in range(1, 10)]
 
 
 @pytest.mark.parametrize("sid", SCENARIOS)

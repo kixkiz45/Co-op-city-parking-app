@@ -163,6 +163,17 @@ export interface SiteFixture {
   waterways?: { kind: string; name: string | null; line: [number, number][] }[];
 }
 
+/** NYC holidays, meter holidays and school closures (config/nyc_calendar.json). Dates are local YYYY-MM-DD. */
+export interface CalendarFixture {
+  contract_version: string;
+  label: string;
+  sources: Record<string, string>;
+  asp_coverage: { from: string; to: string };
+  asp_suspended: { date: string; name: string; meters_suspended?: boolean }[];
+  school_years: { first_day: string; last_day: string; verified: boolean }[];
+  school_closed: { from: string; to: string; name: string; verified: boolean }[];
+}
+
 export interface BaselineFixture {
   kind: "baseline";
   contract_version: string;

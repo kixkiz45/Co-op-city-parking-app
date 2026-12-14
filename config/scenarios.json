@@ -434,6 +434,24 @@
         "walk_tolerance_m": 250,
         "talking_point": "At 9:15 the swept side has emptied and the other side is packed; at 11 it refills."
       }
+    },
+    {
+      "scenario_id": "sim09-holiday",
+      "sim_ref": "SIM-09",
+      "name": "Holiday Wednesday (Veterans Day)",
+      "description": "Wednesday 11 November 2026 is Veterans Day: NYC suspends alternate side parking, so nobody is swept off at 9:30, and public schools are closed, so the school side is open all day. Meters still run (only six major holidays stop them).",
+      "seed": 20261119,
+      "overrides": {
+        "start_utc": "2026-11-11T05:00:00Z",
+        "start_local_note": "Wednesday 2026-11-11 00:00 America/New_York (EST, UTC-5)"
+      },
+      "demo": {
+        "now_t": 33300,
+        "eta_min": 15,
+        "building_id": "B1",
+        "walk_tolerance_m": 250,
+        "talking_point": "Same Wednesday 9:15 as SIM-08, but a holiday: no sweeping, no school zone, so both sides stay parked."
+      }
     }
   ]
 }

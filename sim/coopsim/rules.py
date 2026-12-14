@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .calendar import day_status
 from .config import hhmm_to_s
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -39,14 +40,17 @@ def local_day(cfg: dict) -> tuple[str, bool]:
     """Weekday of the scenario's first local day, and whether schools are open (cfg can override)."""
     start = datetime.fromisoformat(cfg["start_utc"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
     weekday = WEEKDAYS[start.weekday()]
-    return weekday, cfg.get("school_day", weekday not in ("Sat", "Sun"))
+    return weekday, cfg.get("school_day", day_status(start.date()).school_day)
 
 
 class DayRules:
     def __init__(self, curb_rules: dict, cfg: dict):
         self.weekday, self.school_day = local_day(cfg)
-        # NYC suspends alternate side parking on legal and religious holidays.
-        self.cleaning_suspended = bool(cfg.get("asp_suspended", False))
+        start = datetime.fromisoformat(cfg["start_utc"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+        status = day_status(start.date())
+        # NYC suspends alternate side parking on legal and religious holidays (config/nyc_calendar.json).
+        self.cleaning_suspended = bool(cfg.get("asp_suspended", status.asp_suspended))
+        self.meters_suspended = status.meters_suspended
         self.windows: dict[str, list[Window]] = {}
         self.meters: dict[str, Meter] = {}
         for sid, seg in curb_rules.get("segments", {}).items():
@@ -56,7 +60,7 @@ class DayRules:
                     wins.append(Window(hhmm_to_s(r["start"]), hhmm_to_s(r["end"]), "street_cleaning"))
                 elif r["kind"] == "school_no_standing" and self.school_day:
                     wins.append(Window(hhmm_to_s(r["start"]), hhmm_to_s(r["end"]), "school_zone"))
-                elif r["kind"] == "metered" and self.weekday in r["days"]:
+                elif r["kind"] == "metered" and self.weekday in r["days"] and not self.meters_suspended:
                     self.meters[sid] = Meter(hhmm_to_s(r["start"]), hhmm_to_s(r["end"]), r["max_hours"] * 3600)
             self.windows[sid] = wins
 

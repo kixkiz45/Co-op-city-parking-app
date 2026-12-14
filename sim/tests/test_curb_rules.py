@@ -52,7 +52,7 @@ from coopsim.replay import replay  # noqa: E402
 def days():
     loop = Loop.load()
     out = {}
-    for sid in ("sim01-normal-weekday", "sim08-street-cleaning"):
+    for sid in ("sim01-normal-weekday", "sim08-street-cleaning", "sim09-holiday"):
         spec, cfg = scenario_config(sid)
         out[sid] = simulate(loop, cfg, spec["seed"])
     return out
@@ -119,3 +119,37 @@ def test_towers_south_of_loop_south_drive_in_from_the_side_streets(days):
     south = {b for b, rec in loop.buildings.items() if rec.get("home") and rec["faces_road"] == "D"}
     entries = [e["entry_id"] for e in sim.events if e["type"] == "enter" and e.get("building_id") in south]
     assert entries.count("E3") > len(entries) / 2
+
+
+def test_on_a_holiday_wednesday_nobody_is_swept_and_the_school_zone_is_open(days):
+    sim = days["sim09-holiday"]
+    assert not any(e.get("reason") == "street_cleaning" for e in sim.events)
+    residents_in_school_zone = [
+        e for e in sim.events
+        if e["type"] == "park" and e.get("segment_id") == "D-out" and 7 * 3600 <= e["t"] < 18 * 3600
+        and sim.vehicles[e["vehicle_id"]].profile != "school_staff"
+    ]
+    assert residents_in_school_zone
+
+
+# --- the NYC calendar ---------------------------------------------------------------------------
+from datetime import date  # noqa: E402
+
+from coopsim.calendar import day_status  # noqa: E402
+
+
+def test_calendar_suspends_cleaning_on_holidays_and_meters_only_on_major_ones():
+    vets = day_status(date(2026, 11, 11))
+    assert vets.asp_suspended and not vets.meters_suspended and vets.holiday == "Veterans Day"
+    xmas = day_status(date(2026, 12, 25))
+    assert xmas.asp_suspended and xmas.meters_suspended
+    assert not day_status(date(2026, 11, 18)).asp_suspended
+
+
+def test_calendar_knows_school_days_recesses_and_summer():
+    assert day_status(date(2026, 11, 10)).school_day
+    assert not day_status(date(2026, 11, 14)).school_day  # Saturday
+    assert day_status(date(2026, 12, 28)).school_closure == "Winter recess"
+    assert day_status(date(2027, 4, 26)).school_closure == "Spring recess"
+    assert not day_status(date(2026, 9, 9)).school_day  # before the first day
+    assert day_status(date(2026, 9, 10)).school_day

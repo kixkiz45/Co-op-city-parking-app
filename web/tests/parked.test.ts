@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import type { CurbRule } from "../src/contract/types";
 import { currentDeadline, loadParked, moveDeadlines, reminders, saveParked } from "../src/domain/parked";
-import { geometry } from "./load";
+import type { CalendarFixture } from "../src/contract/types";
+import { setCalendar } from "../src/domain/calendar";
+import { geometry, readJson } from "./load";
 
 const rulesOf = (seg: string) => geometry.segments.find((s) => s.segment_id === seg)!.curb_rules!.rules as CurbRule[];
 // Scenarios in these tests start Tuesday 2026-11-10 at local midnight.
@@ -68,5 +70,25 @@ describe("I parked here", () => {
     expect(loadParked("sim01", store)).toBeNull();
     mem.set("coop-parked", "not json");
     expect(loadParked("sim01", store)).toBeNull();
+  });
+});
+
+describe("I parked here, on the real NYC calendar", () => {
+  afterEach(() => setCalendar(null));
+
+  test("Veterans Day: no sweeper on Wednesday the 11th, so the next move is the following Wednesday; the meter still runs", () => {
+    setCalendar(readJson<CalendarFixture>("calendar.json"));
+    const d = moveDeadlines(rulesOf("D-in"), START, 21 * H);
+    expect(d.map((x) => [x.kind, x.atT])).toEqual([
+      ["metered", WED + 9 * H],
+      ["sweeping", WED + 7 * 24 * H + 9.5 * H],
+    ]);
+  });
+
+  test("no school-zone deadline on a school holiday", () => {
+    setCalendar(readJson<CalendarFixture>("calendar.json"));
+    const d = moveDeadlines(rulesOf("D-out"), START, 20 * H);
+    // Tuesday evening: Wednesday is Veterans Day, so the school zone next applies Thursday at 7.
+    expect(d.find((x) => x.kind === "school_no_standing")!.atT).toBe(WED + 24 * H + 7 * H);
   });
 });
