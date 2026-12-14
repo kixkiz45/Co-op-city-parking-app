@@ -3,6 +3,7 @@
  * basemap). It renders a projection of the shared snapshot and never owns state.
  */
 import { neighborhoodSpaces, spaceOpen, type NeighborhoodSpace } from "../domain/neighborhood";
+import { homeGeometry, isOutskirtsHome } from "./homes";
 import { fleetMesh } from "./fleet";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -347,7 +348,7 @@ export class LoopScene {
     this.controls.enableDamping = !reducedMotion;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.006;
     this.controls.minDistance = 25;
-    this.controls.maxDistance = 900;
+    this.controls.maxDistance = 1600;
     // Grabbing the view stops any camera move in progress.
     this.controls.addEventListener("start", () => (this.intro = null));
     this.resetCamera(!reducedMotion);
@@ -720,8 +721,36 @@ export class LoopScene {
       return m;
     };
     const storefront = new THREE.MeshStandardMaterial({map: neighborhoodTexture("shop", 19, -4.4), roughness: 0.64});
+    const homeWall = new THREE.MeshStandardMaterial({map:neighborhoodTexture("home",1), side:THREE.DoubleSide, roughness:0.89});
+    const shingles = [0x444447,0x544c47,0x514c4b].map(color =>
+      new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:0.96}));
     const balconies: THREE.Matrix4[] = [];
     this.site.buildings.forEach((b, i) => {
+      if (isOutskirtsHome(b)) {
+        solid(homeGeometry(b),[homeWall,shingles[i % shingles.length]!]);
+        // Put the entrance on a substantial wall facing a mapped footpath.
+        let nearest = Infinity;
+        let doorway: THREE.Vector3 | undefined;
+        let angle = 0;
+        for (let j = 0; j < b.footprint.length; j++) {
+          const a = b.footprint[j]!, c = b.footprint[(j + 1) % b.footprint.length]!;
+          const length = Math.hypot(c[0]-a[0],c[1]-a[1]);
+          if (length < 5) continue;
+          const x = a[0] + (c[0]-a[0])*0.26, y = a[1]+(c[1]-a[1])*0.26;
+          const distance = Math.min(...this.site.paths.map(path => distToLine(x,y,path.line)));
+          if (distance >= nearest) continue;
+          nearest = distance;
+          doorway = v3([x,y]);
+          angle = Math.atan2(c[1]-a[1],c[0]-a[0]);
+        }
+        if (doorway) {
+          const porch = solid(new THREE.BoxGeometry(2.3,0.19,2.6),concrete,doorway.x,0.12,doorway.z);
+          porch.rotation.y = angle;
+          const canopy = solid(new THREE.BoxGeometry(2.4,0.17,2.4),shingles[i % shingles.length]!,doorway.x,2.42,doorway.z);
+          canopy.rotation.y = angle;
+        }
+        return;
+      }
       const pool = skins[b.kind];
       const skin = pool[i % pool.length]!;
       solid(extrudeFootprint(b.footprint, b.height_m), [roofMat, skin]);
@@ -962,11 +991,15 @@ export class LoopScene {
   }
 
   resetCamera(animate = false) {
-    const origin = new THREE.Vector3(0, 0, 0);
-    if (animate) this.camera.position.set(-320, 520, 520);
-    // Portrait screens see less width, so stand further back to keep all four streets in frame.
-    const portrait = this.host.clientWidth < this.host.clientHeight * 0.95;
-    this.moveCamera(new THREE.Vector3(-150, 230, 210).multiplyScalar(portrait ? 1.3 : 1), origin, animate);
+    const bounds = new THREE.Box3();
+    for (const building of this.geo.g.buildings) bounds.expandByPoint(v3(building.center));
+    for (const building of this.site.buildings.filter(isOutskirtsHome))
+      for (const p of building.footprint) bounds.expandByPoint(v3(p));
+    const center = bounds.getCenter(new THREE.Vector3());
+    const portrait = this.host.clientWidth < this.host.clientHeight;
+    const extent = bounds.getSize(new THREE.Vector3()).length();
+    const offset = new THREE.Vector3(-0.2,0.85,0.67).multiplyScalar(extent*(portrait ? 1.45 : 1.12));
+    this.moveCamera(center.clone().add(offset),center,animate);
   }
 
   /** Eases (or jumps, with reduced motion) the camera to look at a curb side from across the street. */
@@ -996,6 +1029,11 @@ export class LoopScene {
   focusPoint(point: Vec2) {
     const aim = v3(point, 2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+  }
+
+  showEarhartHomes() {
+    const target = new THREE.Vector3(-6, 4, 302);
+    this.moveCamera(target.clone().add(new THREE.Vector3(35,27,52)), target, false);
   }
 
   previewTrain() {
