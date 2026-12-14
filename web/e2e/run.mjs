@@ -106,6 +106,17 @@ const open = async (page, query = "", { live = false } = {}) => {
   await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
   return Date.now() - t0;
 };
+/**
+ * Waits until the scenario clock has ticked twice. The first frames after load build the 3D scene
+ * and can stall the page for seconds on a CI runner's software renderer, so a timing check must
+ * start once frames are flowing, not at page load.
+ */
+const clockFlowing = async (page) => {
+  for (let i = 0; i < 2; i++) {
+    const t = await page.getByTestId("scenario-clock").getAttribute("data-t");
+    await page.waitForFunction((t0) => document.querySelector("[data-testid=scenario-clock]")?.getAttribute("data-t") !== t0, t, { timeout: 20000, polling: 100 });
+  }
+};
 const versions = (page) =>
   page.evaluate(() => ({
     list: document.querySelector("[data-testid=side-list]")?.getAttribute("data-snapshot-version"),
@@ -148,6 +159,7 @@ async function main() {
     await journey("The scene opens alive: cars drive without pressing Play", ["VIS-01", "VIS-03"], {}, async (page) => {
       await open(page, "", { live: true });
       const clockT = async () => Number(await page.getByTestId("scenario-clock").getAttribute("data-t"));
+      await clockFlowing(page);
       const before = await clockT();
       // Real time: the clock runs at street speed, so a few seconds must pass on their own.
       await page.waitForTimeout(5000);
@@ -251,7 +263,8 @@ async function main() {
       expectTrue(/Move by Wed 9:30 AM/.test(later), `after the meter closes the sweep should matter: "${later}"`);
       expectTrue(/Tomorrow: street cleaning 9:30 AM/.test(inbox), `no evening-before sweep reminder: "${inbox}"`);
       await page.reload();
-      await page.getByTestId("move-by").waitFor({ timeout: 10000 });
+      await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
+      await page.getByTestId("move-by").waitFor({ timeout: 15000 });
       await page.getByRole("button", { name: "I'm leaving now" }).click();
       await page.getByText("Did you just park?").waitFor();
       return inbox.replace(/\s+/g, " ").slice(0, 90);
@@ -262,6 +275,8 @@ async function main() {
       const before = await page.getByTestId("scenario-clock").innerText();
       await page.getByRole("button", { name: /Play/ }).click();
       await page.waitForTimeout(1500);
+      // A slow runner may not have drawn a frame yet; the clock must still move once frames come.
+      await page.waitForFunction((b) => document.querySelector("[data-testid=scenario-clock]")?.innerText !== b, before, { timeout: 10000, polling: 100 }).catch(() => {});
       await page.getByRole("button", { name: /Pause/ }).click();
       const after = await page.getByTestId("scenario-clock").innerText();
       expectTrue(before !== after, "clock did not advance");

@@ -297,6 +297,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
               origin: origin?.at ?? null,
               route,
               timeOfDay: clock.t,
+              schoolDay: moment.schoolDay,
               destination: settings.building,
             }}
           />

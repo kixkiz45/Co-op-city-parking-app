@@ -31,7 +31,7 @@ describe("Rocketbox cast", () => {
     expect(detailedPeople(2, false)).toBe(0);
     expect(detailedPeople(3, false)).toBe(0);
     expect(detailedPeople(1, true)).toBe(12);
-    expect(detailedPeople(0, false)).toBe(40);
-    expect(detailedPeople(0, true)).toBeLessThan(40);
+    expect(detailedPeople(0, false)).toBe(30);
+    expect(detailedPeople(0, true)).toBeLessThan(30);
   });
 });

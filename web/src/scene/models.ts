@@ -23,33 +23,84 @@ export function facadeBox(w: number, h: number, d: number): THREE.BoxGeometry {
   return g;
 }
 
-function extrudeProfile(points: [number, number][], width: number, bevel: number): THREE.BufferGeometry {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 4 });
-  g.translate(0, 0, -width / 2);
-  g.computeVertexNormals();
-  return g;
+/** Cross-sections along the body taper the hood, roof and rear in all three dimensions. */
+function coachwork(sections: [number, number, number, number, number][]): THREE.BufferGeometry {
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  for (const [x, bottom, top, baseWidth, roofWidth] of sections) {
+    vertices.push(x, bottom, -baseWidth, x, top, -roofWidth, x, top, roofWidth, x, bottom, baseWidth);
+  }
+  for (let i = 0; i < sections.length - 1; i++) {
+    for (let j = 0; j < 4; j++) {
+      const a = i * 4 + j, b = i * 4 + (j + 1) % 4;
+      indices.push(a, b, a + 4, b, b + 4, a + 4);
+    }
+  }
+  const last = 4 * (sections.length - 1);
+  indices.push(0, 2, 1, 0, 3, 2, last, last + 1, last + 2, last, last + 2, last + 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-/** Car parts in a frame where +x is the front and y is up; origin on the ground at the car's centre. */
 export function carGeometries() {
-  const body = extrudeProfile(
-    [
-      [-2.28, 0.32], [2.22, 0.32], [2.34, 0.62], [2.18, 0.92], [0.95, 1.02], [0.3, 1.47], [-1.15, 1.49],
-      [-1.9, 1.06], [-2.3, 0.98], [-2.36, 0.6],
-    ],
-    1.72,
-    0.08,
-  );
-  const glass = extrudeProfile([[0.9, 1.06], [0.3, 1.43], [-1.12, 1.45], [-1.84, 1.08]], 1.8, 0);
+  const chassis = coachwork([
+    [-2.32,.44,.78,.68,.71], [-2.13,.34,.96,.84,.82], [-1.45,.31,1.04,.90,.85],
+    [.85,.31,1.01,.91,.85], [1.95,.35,.87,.84,.79], [2.29,.44,.69,.69,.70],
+  ]);
+  const glass = coachwork([[-1.59,.98,1.03,.82,.79],[-.96,1,1.49,.84,.67],
+    [-.18,1,1.53,.84,.66],[.24,1,1.45,.84,.65],[.99,.96,1.01,.83,.79]]);
+  const roof = new THREE.SphereGeometry(1, 14, 8).scale(.68,.075,.68).translate(-.42,1.49,0);
+  const pillar = new THREE.BoxGeometry(.09,.48,.06);
+  const pieces = [chassis, roof, ...[-1,1].map(side => pillar.clone().rotateX(-side*.34).translate(-.45,1.24,side*.755))];
+  for (const piece of pieces) piece.deleteAttribute("uv");
+  const body = mergeGeometries(pieces).toNonIndexed();
+  // Project each panel onto the side, rear or front elevation of the same vehicle.
+  const panels = body.getAttribute("position");
+  const uv: number[] = [];
+  const triangle = new THREE.Triangle();
+  const normal = new THREE.Vector3();
+  for (let i = 0; i < panels.count; i += 3) {
+    triangle.a.fromBufferAttribute(panels, i);
+    triangle.b.fromBufferAttribute(panels, i + 1);
+    triangle.c.fromBufferAttribute(panels, i + 2);
+    triangle.getNormal(normal);
+    for (let j = i; j < i + 3; j++) {
+      const x = panels.getX(j), y = panels.getY(j), z = panels.getZ(j);
+      let u = 8 + (x + 2.32) * 383 / 4.61;
+      let v = 128 - y * 80;
+      if (Math.abs(normal.x) > 0.66) {
+        const rear = normal.x < 0;
+        u = 200 + z * (rear ? 86 : 92) * (rear ? -1 : 1);
+        v = (rear ? 259 : 396) - y * 79;
+      } else if (normal.y > 0.7) {
+        // Use the silver hood paint on upward-facing panels.
+        u = 299 + (x + 2.32) * 7;
+        v = 47 + z * 2;
+      }
+      uv.push(u / 400, 1 - v / 400);
+    }
+  }
+  body.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   const wheelOne = new THREE.CylinderGeometry(0.35, 0.35, 0.26, 14);
   wheelOne.rotateX(Math.PI / 2);
   const wheels = mergeGeometries(
     [[1.42, 0.86], [1.42, -0.86], [-1.42, 0.86], [-1.42, -0.86]].map(([x, z]) => wheelOne.clone().translate(x!, 0.35, z!)),
   )!;
+  const trim: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    for (const axle of [-1.42, 1.42]) {
+      trim.push(new THREE.CylinderGeometry(0.235, 0.235, 0.028, 14)
+        .rotateX(Math.PI / 2).translate(axle, 0.35, side * 0.994));
+    }
+    trim.push(new THREE.BoxGeometry(0.24, 0.10, 0.17).translate(0.54, 1.09, side * 0.91));
+  }
+  trim.push(new THREE.BoxGeometry(0.025, 0.16, 0.37).translate(-2.32, 0.59, 0));
   const lamp = (x: number) =>
-    mergeGeometries([0.58, -0.58].map((z) => new THREE.BoxGeometry(0.08, 0.16, 0.38).translate(x, 0.74, z)))!;
-  return { body, glass, wheels, head: lamp(2.31), tail: lamp(-2.37) };
+    mergeGeometries([0.58, -0.58].map((z) => new THREE.BoxGeometry(0.13, 0.12, 0.39).translate(x, 0.73, z)))!;
+  return { body, glass, wheels, trim: mergeGeometries(trim), head: lamp(2.22), tail: lamp(-2.29) };
 }
 
 /** Paint colours weighted like a real car park: mostly white, grey, black and silver. */
@@ -64,22 +115,8 @@ export function hashId(id: string): number {
   return h >>> 0;
 }
 
-/** Round deciduous crown and a layered conifer, merged so each tree type is one draw call. */
-export function treeGeometries() {
-  const trunk = new THREE.CylinderGeometry(0.35, 0.55, 4, 6).translate(0, 2, 0);
-  const crownA = new THREE.IcosahedronGeometry(3.6, 1).translate(0, 6.4, 0);
-  const crownB = new THREE.IcosahedronGeometry(2.4, 1).translate(1.4, 7.8, 0.6);
-  const round = mergeGeometries([crownA, crownB])!;
-  const conifer = mergeGeometries([
-    new THREE.ConeGeometry(3.2, 5, 8).translate(0, 5, 0),
-    new THREE.ConeGeometry(2.5, 4.2, 8).translate(0, 7.6, 0),
-    new THREE.ConeGeometry(1.7, 3.4, 8).translate(0, 10, 0),
-  ])!;
-  return { trunk, round, conifer };
-}
-
 /** A flat strip of the given width along a polyline (x east, y north), lying at height h. */
-export function ribbon(line: [number, number][], width: number, h: number): THREE.BufferGeometry {
+export function ribbon(line: [number, number][], width: number, h: number, lateralOffset = 0): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
@@ -97,7 +134,9 @@ export function ribbon(line: [number, number][], width: number, h: number): THRE
     const nx = -dy * (width / 2);
     const ny = dx * (width / 2);
     // three.js frame: x east, y up, z south.
-    pos.push(p[0] + nx, h, -(p[1] + ny), p[0] - nx, h, -(p[1] - ny));
+    const cx = p[0] - dy * lateralOffset;
+    const cy = p[1] + dx * lateralOffset;
+    pos.push(cx + nx, h, -(cy + ny), cx - nx, h, -(cy - ny));
     uv.push(run / 4, 0, run / 4, 1);
     if (i > 0) {
       const k = i * 2;

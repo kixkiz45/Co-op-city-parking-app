@@ -105,6 +105,41 @@ export function noiseTexture(seed: number, base: string, spread: number, size = 
   return toTexture(c);
 }
 
+/** A weathered pair of painted keys and regulation lines on the existing court footprint. */
+export function courtTexture(): THREE.CanvasTexture {
+  const [surface, ctx] = canvas(512, 896);
+  ctx.fillStyle = "#69776c";
+  ctx.fillRect(0, 0, 512, 896);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#e5dfc9";
+  ctx.strokeRect(18, 18, 476, 860);
+  ctx.beginPath();
+  ctx.moveTo(18, 448);
+  ctx.lineTo(494, 448);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(256, 448, 54, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const reverse of [false, true]) {
+    ctx.save();
+    if (reverse) {
+      ctx.translate(512, 896);
+      ctx.rotate(Math.PI);
+    }
+    ctx.fillStyle = "#976956";
+    ctx.fillRect(181, 18, 150, 165);
+    ctx.strokeRect(181, 18, 150, 165);
+    ctx.beginPath();
+    ctx.arc(256, 183, 57, 0, Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(256, 57, 199, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+  return toTexture(surface);
+}
+
 /** Square paving slabs. */
 export function pavingTexture(): THREE.CanvasTexture {
   const [c, ctx] = canvas(128, 128);
