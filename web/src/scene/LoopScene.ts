@@ -1138,7 +1138,7 @@ export class LoopScene {
     this.scene.environmentIntensity = 0.15 + 0.6 * d.day;
     this.renderer.toneMappingExposure = 1.0 + 0.25 * night;
     for (const f of this.facades) f.emissiveIntensity = night * (.60 + .30 * Math.min(1,Math.abs(secondsOfDay-3*3600)/(5*3600)));
-    const streetlightOutput = 0.60;
+    const streetlightOutput = 0.45;
     for (const mat of this.nightGlow) mat.emissiveIntensity = streetlightOutput * (0.05 + 1.1 * night);
     this.streetField.strength.value= streetlightOutput * .925 * night;
     this.trafficLights.group.visible=this.replayLights.group.visible=night>.23;

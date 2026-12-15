@@ -1,4 +1,3 @@
-import {cameraColors} from "../domain/cameraStatus";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { curbFrameWidth, curbHorizontalFov } from "../scene/curbCamera";
 import type { GeometryFixture } from "../contract/types";
@@ -90,7 +89,7 @@ export function CameraDesk({scene,onActive,buildings}:{scene:LoopScene;buildings
           <strong>{camera.label} ↗</strong> {rows.filter(r=>!r.occupied).length} open / {rows.length} shared bays · seen {Math.max(0,time-rows[0]!.seenAt)}s ago
         </button>)}
       </details></section>
-    {mount&&<><div className="camera-key" aria-label="Camera detection colors">{Object.entries(cameraColors).map(([name,color])=><span key={name}><i style={{background:color}}/>{name}</span>)}</div><strong>{mount.bay.street} · {buildings.find(b=>b.building_id===mount.tower)?.name} · lens {Math.round(mount.eye.y)} m above ground · {Math.round(curbHorizontalFov)}° wide · {Math.round(curbFrameWidth(mount))} m across at target · {Math.floor(time/60)}m {time%60}s</strong><p aria-live="off">{phase<6?"Driver walking to the parked vehicle":phase<7?"Driver boards":phase<14?"Vehicle pulls away":phase<19?"Bay vacant":phase<26?"Next vehicle pulls in":"Replacement parked"} · Simulated tracks · departure times are estimates</p><button onClick={()=>{monitor.paused=!monitor.paused;setPaused(monitor.paused);}}>{paused?"Resume sequence":"Pause sequence"}</button> <button onClick={()=>{monitor.restart();setPaused(false);setTime(0);}}>Replay turnover</button></>}
+    {mount&&<><strong>{mount.bay.street} · {buildings.find(b=>b.building_id===mount.tower)?.name} · lens {Math.round(mount.eye.y)} m above ground · {Math.round(curbHorizontalFov)}° wide · {Math.round(curbFrameWidth(mount))} m across at target · {Math.floor(time/60)}m {time%60}s</strong><p aria-live="off">{phase<6?"Driver walking to the parked vehicle":phase<7?"Driver boards":phase<14?"Vehicle pulls away":phase<19?"Bay vacant":phase<26?"Next vehicle pulls in":"Replacement parked"} · Simulated tracks · departure times are estimates</p><button onClick={()=>{monitor.paused=!monitor.paused;setPaused(monitor.paused);}}>{paused?"Resume sequence":"Pause sequence"}</button> <button onClick={()=>{monitor.restart();setPaused(false);setTime(0);}}>Replay turnover</button></>}
     <div className="camera-switches">
       <strong>{frame?frame.cameras.length+" cameras · Saved at "+frame.seconds+"s":"Starting network"}</strong>
       {frame&&<span>{mount?mount.label:"Network"} · {visible.filter(t=>t.status==="Moving").length} moving · {visible.filter(t=>t.status==="Parked"||t.status.includes("min")).length} parked · {visible.filter(t=>t.status==="Vacant").length} vacant</span>}
