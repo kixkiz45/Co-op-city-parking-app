@@ -170,6 +170,12 @@ export function labelSprite(text: string, fg: string, bg: string, height = 6): T
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  if(bg==="transparent"){
+    ctx.strokeStyle="rgba(8,21,35,.9)";
+    ctx.lineWidth=12;
+    ctx.lineJoin="round";
+    ctx.strokeText(text,w/2,68);
+  }
   ctx.fillText(text, w / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -232,7 +238,7 @@ export function beamTexture(): THREE.CanvasTexture {
 
 /**
  * Draws a street callout (street name, then one row per curb side with a colour dot and its value,
- * with a pointer underneath) into `target`, reusing the canvas. Returns [width, height] in pixels.
+ * with a narrow text halo) into `target`, reusing the canvas. Returns [width, height] in pixels.
  */
 export function drawCallout(target: HTMLCanvasElement, street: string, rows: { side: string; value: string; color: string }[]): [number, number] {
   const title = "800 44px 'Figtree Variable', system-ui, sans-serif";
@@ -254,31 +260,33 @@ export function drawCallout(target: HTMLCanvasElement, street: string, rows: { s
   target.width = w;
   target.height = h;
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "rgba(10,22,18,0.9)";
-  ctx.beginPath();
-  ctx.roundRect(4, 4, w - 8, boxH, 26);
-  ctx.moveTo(w / 2 - 18, boxH + 2);
-  ctx.lineTo(w / 2, h - 2);
-  ctx.lineTo(w / 2 + 18, boxH + 2);
-  ctx.fill();
+  // Leave the map visible between glyphs, even over a bright roof.
+  ctx.strokeStyle="rgba(8,21,35,.90)";
+  ctx.lineJoin="round";
+  ctx.lineWidth=9;
+  const write=(text:string,x:number,y:number)=>{
+    ctx.strokeText(text,x,y);
+    ctx.fillText(text,x,y);
+  };
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.font = title;
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(street, 28, 44);
+  write(street, 28, 44);
   rows.forEach((r, i) => {
     const y = 72 + i * rowH + rowH / 2;
     ctx.fillStyle = r.color;
     ctx.beginPath();
     ctx.arc(42, y, 13, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fill();
     ctx.font = label;
-    ctx.fillStyle = "#b9cec5";
-    ctx.fillText(r.side, 66, y);
+    ctx.fillStyle = "#f5faff";
+    write(r.side, 66, y);
     ctx.textAlign = "right";
     ctx.font = big;
     ctx.fillStyle = r.color;
-    ctx.fillText(r.value, w - 28, y + 2);
+    write(r.value, w - 28, y + 2);
     ctx.textAlign = "left";
   });
   return [w, h];

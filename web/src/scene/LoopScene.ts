@@ -377,7 +377,7 @@ export class LoopScene {
       const canvas = document.createElement("canvas");
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite:false, transparent: true, toneMapped:false, sizeAttenuation: false }));
       sprite.layers.set(1);
       sprite.center.set(0.5, 0);
       sprite.renderOrder = 12;
@@ -1432,11 +1432,12 @@ export class LoopScene {
       let label=this.outerLabels.get(street);
       if(label?.userData.text!==text){
         if(label){this.scene.remove(label);label.material.map?.dispose();label.material.dispose();}
-        label=labelSprite(text,"#ffffff","rgba(13,59,46,0.94)",7);
+        label=labelSprite(text,"#ffffff","transparent",7);
         label.userData.text=text;label.userData.streetPoint=row.at;label.position.copy(v3(row.at,10));
         this.outerLabels.set(street,label);this.scene.add(label);
       }
-      if(label)label.visible=true;
+      label.userData.open=row.open;
+      label.visible=true;
     }
     this.host.dataset.neighborhoodOpen=String(openings);
     this.host.dataset.neighborhoodCars = String(this.neighborhoodCars.count);
@@ -1571,6 +1572,20 @@ export class LoopScene {
     if(!this.reducedMotion)this.water.normalMap!.offset.set(t*.006,t*.012);
     const altitude=Math.max(0,this.camera.position.y);
     for(const c of this.callouts.values()) c.sprite.visible=!!c.sprite.userData.hasInfo && altitude<420;
+    // At neighborhood scale show useful openings first and suppress overlapping names.
+    const occupied:{x:number;y:number;half:number}[]=[];
+    const screen=new THREE.Vector3();
+    this.camera.updateMatrixWorld();
+    for(const label of this.outerLabels.values()){
+      label.visible=false;
+      if(this.lastStreetMinute<0 || (altitude>420&&!label.userData.open))continue;
+      screen.copy(label.position).project(this.camera);
+      if(Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1)continue;
+      const half=label.scale.x*this.camera.projectionMatrix.elements[0]!/2;
+      if(occupied.some(r=>Math.abs(r.y-screen.y)<.07&&Math.abs(r.x-screen.x)<r.half+half+.02))continue;
+      occupied.push({x:screen.x,y:screen.y,half});
+      label.visible=true;
+    }
     const fog=this.scene.fog as THREE.Fog;
     fog.near=520+altitude;fog.far=1500+altitude*1.8;
     this.sky.group.scale.setScalar(1.9);
