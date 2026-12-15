@@ -28,6 +28,7 @@ interface Props {
   update: SceneUpdate;
   departureAlert?:string;
   marker?: [number,number];
+  tour?:{segment?:SegmentId;at:[number,number]};
   focus?: [number,number];
   onSeek: (t: number) => void;
   reducedMotion: boolean;
@@ -53,7 +54,7 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ weatherChoice,setWeatherChoice,toolsHost, geo, site, mode, version, update, focus, marker, departureAlert, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ weatherChoice,setWeatherChoice,toolsHost, geo, site, mode, version, update, tour, focus, marker, departureAlert, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [monitorActive,setMonitorActive]=useState(false);
@@ -98,6 +99,13 @@ export function Scene3D({ weatherChoice,setWeatherChoice,toolsHost, geo, site, m
     if(scene.current.monitor.index>=0){scene.current.selectMonitor(-1);setMonitorActive(false);}
     scene.current.focusPoint(focus);
   },[focus,ready]);
+  useEffect(()=>{
+    if(!ready||!tour||!scene.current)return;
+    const view=scene.current;
+    if(view.monitor.index>=0){view.selectMonitor(-1);setMonitorActive(false);}
+    if(tour.segment)view.flyTo(tour.segment,true);
+    else view.focusPoint(tour.at,true);
+  },[tour,ready]);
   useEffect(()=>{scene.current?.markDeparture(monitorActive?undefined:marker);},[marker,ready,monitorActive]);
 
   useEffect(()=>{
