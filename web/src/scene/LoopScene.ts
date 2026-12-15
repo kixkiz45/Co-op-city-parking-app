@@ -1,3 +1,6 @@
+import {activity} from "../domain/activity";
+import {streetServices,makeSweeper} from "./streetServices";
+import {type Conditions,speedFactor,schoolRush} from "../domain/lifecycle";
 import {mallBridge} from "./mallBridge";
 import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition, schoolGate, schoolGatePosition } from "./civicBuildings";
 import {schoolFlag} from "./schoolFlag";
@@ -63,6 +66,8 @@ const PREVIEW = 0xa46bff;
 const YOU = 0x3da5ff;
 
 export interface SceneUpdate {
+  capacities?:Record<string,number>;
+  conditions?:Conditions;
   poses: Pose[] | null;
   curbColors: Record<SegmentId, string>;
   meters: Partial<Record<SegmentId, { fraction: number; color: string }>> | null;
@@ -177,6 +182,9 @@ export class LoopScene {
   /** Scenario clock (seconds) from the latest update; the train runs on it. */
   private sceneT = 0;
   private schoolDay = false;
+  private readonly sweeper=makeSweeper();
+  private conditions?:Conditions;
+  private trafficClock=0;
   private flag?:ReturnType<typeof schoolFlag>;
   private weather: Weather | null = null;
   private weatherKey = "";
@@ -257,7 +265,7 @@ export class LoopScene {
     this.buildSchoolBuses();
     this.scene.add(this.precip.group);
     this.buildRoads();
-    addParkwayStop(this.scene,site);
+    addParkwayStop(this.scene);this.scene.add(this.sweeper);
     this.buildCurbs();
     this.pavement = new Pavement(this.scene);
     this.buildBuildings();
@@ -1412,7 +1420,7 @@ export class LoopScene {
       if(this.monitor.staged.has(space))continue;
       let row=rows.get(space.street);
       if(!row){row={at:space.at,open:0};rows.set(space.street,row);}
-      if (spaceOpen(space,minute*60)) {
+      if (spaceOpen(space,minute*60,this.conditions)) {
         transform.position.copy(v3(space.at,.35));transform.rotation.y=space.heading;transform.updateMatrix();
         this.visibleOuterSpaces.push(space);
         this.outerPads.setMatrixAt(openings++,transform.matrix);row.open++;continue;
@@ -1596,9 +1604,14 @@ export class LoopScene {
   update(u: SceneUpdate, version: number) {
     if (u.weather !== undefined) this.setWeather(u.weather);
     if (u.timeOfDay !== undefined) {
-      this.sceneT = u.timeOfDay;
+      this.sceneT = this.monitor.scenarioSeconds = u.timeOfDay;
       this.schoolDay = !!u.schoolDay;
       this.setTime(u.timeOfDay);
+    }
+    if(this.conditions!==u.conditions){
+      this.conditions=this.monitor.conditions=u.conditions;
+      this.lastStreetMinute=-2;
+      this.monitor.resetConditions();
     }
     this.updateNeighborhood(u.neighborhoodTime ?? this.sceneT,u.poses !== null);
     this.highlight = u.highlight;
@@ -1700,7 +1713,17 @@ export class LoopScene {
   }
 
   private updateAmbient(t: number) {
-    const level = trafficLevel(Number.isNaN(this.lastTime) ? 61200 : this.lastTime);
+    const c=this.conditions;
+    const demand=c?activity(c,this.sceneT):undefined;
+    const level=trafficLevel(this.sceneT)*(demand?.drive??1)*(c?.school&&schoolRush(this.sceneT)?1.16:1);
+    this.trafficClock+=Math.max(0,t-this.lastAmbient)*(c?speedFactor(c):1);
+    const service=c&&this.showTraffic?streetServices(this.geo,c,this.sceneT):undefined;
+    const sweep=service?.sweeper;
+    this.sweeper.visible=!!sweep;
+    if(sweep){this.sweeper.position.set(sweep.x,0,-sweep.y);this.sweeper.rotation.y=sweep.heading;}
+    this.host.dataset.scheduledBuses=service?.buses.map(b=>b.route).join(",")??"";
+    this.host.dataset.riders=String(service?.riders.length??0);
+    this.host.dataset.sweeping=String(!!sweep);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -1708,7 +1731,8 @@ export class LoopScene {
     const pos = new THREE.Vector3();
     const color = new THREE.Color();
     const frontage=this.frontageQuarterHour===null?undefined:{quarterHour:this.frontageQuarterHour,contains:this.frontageContains};
-    const cars = this.showTraffic ? trafficAt(this.lanes,t,level,MAX_THROUGH,frontage) : [];
+    const cars = this.showTraffic ? trafficAt(this.lanes,this.trafficClock,level,MAX_THROUGH-(service?.buses.length??0),frontage).filter(car=>!service?.buses.some(b=>Math.hypot(car.x-b.x,car.y-b.y)<7)) : [];
+    if(service)cars.push(...service.buses);
     const [body] = this.through;
     const [red, blue] = this.lightBars;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -1721,7 +1745,7 @@ export class LoopScene {
     for (const mesh of Object.values(this.trafficFleet)) mesh.count = 0;
     cars.forEach(c => {
       m.compose(pos.set(c.x, 0.2, -c.y), q.setFromAxisAngle(up, c.heading), one);
-      const variant = c.key % 97;
+      const variant = c.route?0:c.key % 97||1;
       const heavy=variant<6 && !c.police;
       const passenger=!c.police && variant%4!==0;
       this.trafficLights.place(m,heavy ? (variant===0?10.8:7.2) : passenger?passengerLength(c.key):4.55);
@@ -1752,14 +1776,16 @@ export class LoopScene {
     }
     if (body!.instanceColor) body!.instanceColor.needsUpdate = true;
     // Fewer people out late at night.
-    const crowd = Math.min(1, 0.15 + level);
+    const crowd=demand?.paths??Math.min(1,.15+level);
     const game = gameAt(this.courts, t, Number.isNaN(this.lastTime) ? 61200 : this.lastTime);
-    const folk = [...peopleAt(this.walks, t, crowd, MAX_PEOPLE - game.players.length), ...game.players];
+    const riders=service?.riders??[];
+    const folk = [...peopleAt(this.walks, this.trafficClock, crowd, MAX_PEOPLE - game.players.length-riders.length,demand&&{...demand,leaving:this.sceneT>=12*3600}), ...game.players,...riders];
     game.balls.forEach((b, i) => this.balls.setMatrixAt(i, m.makeTranslation(b.x, b.h, -b.y)));
     this.balls.count = game.balls.length;
     this.balls.instanceMatrix.needsUpdate = true;
     const dt = Math.min(0.1, Math.max(0, t - this.lastAmbient));
-    this.monitor.frame(this.monitorDt,this.camera,cars,folk);
+    const school=schoolBusesAt(this.geo,this.sceneT,this.schoolDay).map(b=>({...b,key:62000000+b.key,route:"School bus"}));
+    this.monitor.frame(this.monitorDt,this.camera,[...cars,...school,...(sweep?[sweep]:[])],folk);
     this.lastAmbient = t;
     this.crowd?.update(folk, this.camera, dt, this.reducedMotion);
     const detailed = this.crowd?.detailed;
@@ -1777,6 +1803,8 @@ export class LoopScene {
     this.updateSchoolBuses(this.sceneT, t);
     this.host.dataset.throughCars = String(cars.length);
     this.host.dataset.people = String(folk.length);
+    const output=this.host.parentElement?.querySelector(".pedestrian-count");
+    if(output&&output.textContent!==String(folk.length))output.textContent=String(folk.length);
     this.host.dataset.players = String(game.players.length);
     this.host.dataset.police = String(police);
     this.host.dataset.detailedPeople = String(detailed?.size ?? 0);
@@ -1799,7 +1827,7 @@ export class LoopScene {
         if (n >= MAX_OPEN) break;
         const p = this.geo.slotPoint(seg, slot);
         m.compose(new THREE.Vector3(p[0], 0.34, -p[1]), q, one);
-        this.monitor.loopSpaces.push({x:p[0],y:p[1],heading:this.geo.parkedHeading(seg),key:seg+"-"+slot,status:"Vacant"});
+        this.monitor.loopSpaces.push({x:p[0],y:p[1],heading:this.geo.parkedHeading(seg),key:seg+"-"+slot,bay:seg+"-"+slot,street:seg,status:"Vacant"});
         this.openPads.setMatrixAt(n, m);
         this.openBeams.setMatrixAt(n, m);
         this.openPads.setColorAt(n, color);
@@ -1869,7 +1897,7 @@ export class LoopScene {
       seen.set(raw.id, d);
       const p = { ...raw, x: d.x, y: d.y, heading: d.h };
       const h = hashId(p.id);
-      this.monitor.loopVehicles.push({x:p.x,y:p.y,heading:p.heading,key:p.id,status:p.state==="parked"?"Parked":"Moving"});
+      this.monitor.loopVehicles.push({x:p.x,y:p.y,heading:p.heading,key:p.id,bay:p.bay,street:p.street,status:p.state==="parked"?"Parked":"Moving"});
       // About one car in four is a taller, longer SUV.
       const suv = h % 4 === 0;
       scale.set(suv ? 1.08 : 1, suv ? 1.18 : 1, suv ? 1.06 : 1);

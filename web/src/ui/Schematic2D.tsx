@@ -10,6 +10,7 @@ import { BAND_META, STATUS_META, pct } from "./meta";
 import { ModeLabel } from "./ModeLabel";
 
 interface Props {
+  conditions?:import("../domain/lifecycle").Conditions;
   spaces?: NeighborhoodSpace[];
   parkingTime?: number;
   geo: LoopGeometry;
@@ -49,7 +50,7 @@ function sideStyle(mode: Mode, plan: ArrivalPlan, snap: Snapshot, seg: SegmentId
 }
 
 /** 2D schematic: a complete equivalent of the 3D view for every decision (VIS-07). */
-function Schematic2DView({ spaces=[], parkingTime=0, geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed, origin, route, onPickPoint }: Props) {
+function Schematic2DView({ conditions,spaces=[], parkingTime=0, geo, site, mode, plan, snapshot, selected, onSelect, ghost, ghostLabel, followed, origin, route, onPickPoint }: Props) {
   const g = geo.g;
   const best = plan.best?.segment;
   const corners = g.roads.map((r) => r.start);
@@ -92,7 +93,7 @@ function Schematic2DView({ spaces=[], parkingTime=0, geo, site, mode, plan, snap
         {site?.buildings.filter((b) => !b.building_id && b.footprint.some(inBox)).map((b, i) => (
           <polygon key={`b${i}`} points={b.footprint.map(P).join(" ")} className="site-building" />
         ))}
-        {mode!=="last_observed" && spaces.map((s,i)=><circle key={i} cx={s.at[0]} cy={-s.at[1]} r={spaceOpen(s,parkingTime)?2.5:1.3} fill={spaceOpen(s,parkingTime)?"#008858":"#595e64"}/>)}
+        {mode!=="last_observed" && spaces.map((s,i)=><circle key={i} cx={s.at[0]} cy={-s.at[1]} r={spaceOpen(s,parkingTime,conditions)?2.5:1.3} fill={spaceOpen(s,parkingTime,conditions)?"#008858":"#595e64"}/>)}
         {site?.rails?.map((r,i)=><polyline key={i} points={r.line.map(P).join(" ")} fill="none" stroke="#697077" strokeWidth={1.6}/>)}
         <polygon points={loopPts} className="road-loop" strokeWidth={g.road_width_m} />
         {g.buildings.map((b) => {

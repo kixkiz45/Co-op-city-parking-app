@@ -1,3 +1,4 @@
+import {parkingCycle,type Conditions} from "./lifecycle";
 import { trafficLanes, type Lane } from "./traffic";
 import { curbBayWidth } from "./streetLayout";
 import { frontageStart, frontageHeading, frontageLength, frontagePoint, schoolFacingHeading } from "./schoolFrontage";
@@ -83,7 +84,8 @@ export function clearTrafficPaths(spaces: NeighborhoodSpace[], lanes: Lane[]) {
   });
 }
 
-export function spaceOpen(space: NeighborhoodSpace, seconds: number) {
+export function spaceOpen(space: NeighborhoodSpace, seconds: number,c?:Conditions) {
+  if(c)return parkingCycle(space,seconds,c);
   const period = 1200 + space.seed % 1800;
   // A vacated bay stays available briefly. These dwell times are prototype assumptions.
   const hour = (seconds % 86400) / 3600;
@@ -93,11 +95,11 @@ export function spaceOpen(space: NeighborhoodSpace, seconds: number) {
 }
 
 /** Nearest simulated opening on each street within the trip's distance limit. */
-export function nearbyOpenings(spaces: NeighborhoodSpace[], destination: Vec2, seconds: number, limit: number) {
+export function nearbyOpenings(spaces: NeighborhoodSpace[], destination: Vec2, seconds: number, limit: number,c?:Conditions) {
   const streets = new Map<string,{space:NeighborhoodSpace; meters:number; open:number}>();
   for (const space of spaces) {
     const meters = distance(space.at,destination);
-    if (meters > limit || !spaceOpen(space,seconds)) continue;
+    if (meters > limit || !spaceOpen(space,seconds,c)) continue;
     const row = streets.get(space.street);
     if (!row) streets.set(space.street,{space,meters,open:1});
     else { row.open++; if (meters < row.meters) {row.space=space;row.meters=meters;} }

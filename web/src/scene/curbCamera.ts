@@ -10,7 +10,7 @@ import { spaceOpen } from "../domain/neighborhood";
 import {along,offsetLine,polyline} from "../domain/traffic";
 import { PassengerFleet } from "./passengerFleet";
 
-export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
+export type Track = {route?:string;highway?:boolean;x:number;y:number;key:number;heading:number};
 type Mount = {id:string;label:string;tower:string; base:THREE.Vector3; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
 // Mounts sit just inside the selected street-facing roof edges in survey metres.
 export const placements=[
@@ -95,6 +95,9 @@ export class CurbCamera {
   readonly network=new CameraNetwork();
   readonly staged=new Set<NeighborhoodSpace>();
   onChange?: (change:BayChange)=>void;
+  conditions?:import("../domain/lifecycle").Conditions;
+  resetConditions(){this.network.reset();this.statusMinute=-1;}
+  scenarioSeconds=0;
   censusMinute=-1;
   private lastSample=-1;
   readonly loopVehicles:StreetTrack[]=[];
@@ -197,7 +200,7 @@ export class CurbCamera {
     this.recordingTime+=dt;
     const second=Math.floor(this.elapsed);
     const sample=Math.floor(this.recordingTime);
-    const capture=sample!==this.recordedSecond;
+    const capture=sample!==this.recordedSecond||this.statusMinute!==this.censusMinute;
     const draw=!!bay&&(this.elapsed-this.lastDraw>=.12||this.paused);
     const stagedTracks:StreetTrack[]=[];
     if(second!==this.lastSample){
@@ -205,8 +208,8 @@ export class CurbCamera {
       for(const [space,sources] of this.coverage){
         const staged=this.mountByBay.get(space)??-1;
         const t=staged>=0?this.phaseAt(staged):0;
-        const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
-        const change=this.network.observe(space,occupied,sources,second);
+        const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60,this.conditions);
+        const change=this.network.observe(space,occupied,sources,second,staged>=0?second:this.censusMinute*60);
         if(change)this.onChange?.(change);
       }
     }
@@ -234,7 +237,7 @@ export class CurbCamera {
       this.statuses.clear();
     }
     const moving:StreetTrack[]=[...this.loopVehicles,...this.loopSpaces,...stagedTracks];
-    for(const c of cars)if(!c.highway)moving.push({key:"traffic-"+c.key,x:c.x,y:c.y,heading:c.heading,status:"Moving"});
+    for(const c of cars)if(!c.highway)moving.push({key:"traffic-"+c.key,route:c.route,x:c.x,y:c.y,heading:c.heading,status:"Moving"});
     for(const p of people)moving.push({key:"walk-"+p.key,x:p.x,y:p.y,heading:p.heading,status:"Walking"});
 
     // Project into each fixed rooftop lens without rendering extra WebGL scenes.
@@ -296,16 +299,16 @@ export class CurbCamera {
         if(!sources.includes(i)||this.staged.has(space))continue;
         let status=this.statuses.get(space);
         if(!status){
-          status=bayStatus(space,this.censusMinute*60);
+          status=bayStatus(space,this.censusMinute*60,this.conditions);
           this.statuses.set(space,status);
         }
-        mark({key:"bay-"+space.seed,x:space.at[0],y:space.at[1],heading:space.heading,status},true);
+        mark({key:"bay-"+space.seed,bay:"bay-"+space.seed,street:space.street,x:space.at[0],y:space.at[1],heading:space.heading,status},true);
       }
       for(const track of moving)mark(track);
     });
     if(capture){
       this.recordedSecond=sample;
-      this.onFrame?.(fuseTracks(feeds,sample));
+      this.onFrame?.({...fuseTracks(feeds,sample),conditions:this.conditions,minute:this.censusMinute,scenarioSeconds:this.scenarioSeconds});
     }
   }
   dispose(){this.overlay.remove();}

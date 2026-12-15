@@ -1,3 +1,4 @@
+import {calibrate} from "./cameraLearning";
 /**
  * Resident arrival plan (SRS FR-02..06, §07 ranking). Pure function of fixture data and the
  * evidence cutoff: it mirrors the proposed POST /v1/arrival-plans response without a server.
@@ -105,6 +106,7 @@ export interface ArrivalPlan {
 }
 
 export interface PlanContext {
+  cameraAvailability?:(segment:SegmentId,t:number)=>[number,number]|undefined;
   fixture: Pick<ScenarioFixture, "observations" | "capacities" | "clock">;
   geometry: Pick<GeometryFixture, "walk_m" | "detour_s" | "fallback_facilities"> & Partial<Pick<GeometryFixture, "segments">>;
   baseline: BaselineFixture;
@@ -121,6 +123,11 @@ function assess(ctx: PlanContext, ing: IngestResult, input: PlanInput, targetT: 
     const driveS = input.driveS ? input.driveS[segment] ?? null : undefined;
     const reachT = driveS != null ? targetT + Math.round(driveS) : targetT;
     const f = forecast(segment, input.asOf, reachT, latest, ctx.baseline, ctx.fixture.clock.day_type);
+    const evidence=ctx.cameraAvailability?.(segment,reachT);
+    if(f.p!==null&&evidence&&evidence[1]>=10){
+      f.p=calibrate(f.p,evidence);
+      f.model_version+="+local-camera";
+    }
     const walkM = ctx.geometry.walk_m[input.building]?.[segment] ?? Infinity;
     const detourS = ctx.geometry.detour_s[input.entry][segment];
     const rules = ctx.geometry.segments?.find((s) => s.segment_id === segment)?.curb_rules?.rules ?? [];

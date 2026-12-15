@@ -1,10 +1,11 @@
-export type BayEvent={id:string; source:"simulation"|"video"; camera:string; bayId?:number; sourceCameras?:string[]; street:string; kind:"parked"|"departed"; seconds:number; recorded:string; refill:number|null};
+import type {Sample} from "./cameraLearning";
+export type BayEvent={scenarioSeconds?:number;conditions?:import("./lifecycle").Conditions;at?:[number,number];id:string; source:"simulation"|"video"; camera:string; bayId?:number; sourceCameras?:string[]; street:string; kind:"parked"|"departed"; seconds:number; recorded:string; refill:number|null};
 let database:Promise<IDBDatabase>|undefined;
 function open(){
   return database??=new Promise((resolve,reject)=>{
-    const r=indexedDB.open("coop-curb-observations",3);
-    r.onupgradeneeded=()=>{for(const name of ["events","samples","traffic"])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name,{keyPath:"id"});};
-    r.onsuccess=()=>resolve(r.result);r.onerror=()=>{database=undefined;reject(r.error);};
+    const r=indexedDB.open("coop-curb-observations",4);
+    r.onupgradeneeded=()=>{for(const name of ["events","samples","traffic","training"])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name,{keyPath:"id"});};
+    r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();database=undefined;};resolve(r.result);};r.onerror=()=>{database=undefined;reject(r.error);};
   });
 }
 export async function record(event:BayEvent){
@@ -46,8 +47,9 @@ export async function cameraEstimate(day:string,minute:number){
   return best?`Separately, marked bays on ${best.street} were estimated vacant ${Math.round(100*best.p)}% of the time from clips on ${best.n} matching days (smoothed estimate).`:"";
 }
 
-export type StreetTrack = {key:string;x:number;y:number;heading:number;status:import("./cameraStatus").CameraStatus};
+export type StreetTrack = {street?:string;bay?:string;route?:string;key:string;x:number;y:number;heading:number;status:import("./cameraStatus").CameraStatus};
 export type StreetFrame = {
+  conditions?:import("./lifecycle").Conditions;minute?:number;scenarioSeconds?:number;
   cameras:string[];seconds:number;recorded:string;source:"simulation";
   tracks:(StreetTrack & {sources:string[]})[];
 };
@@ -105,5 +107,22 @@ export async function trafficArchive(){
     };
     tx.onabort=()=>reject(tx.error);
     tx.oncomplete=()=>resolve(new Blob([...chunks,"]"],{type:"application/json"}));
+  });
+}
+
+export async function saveTraining(sample:Sample){
+  const db=await open();
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction("training","readwrite");
+    tx.objectStore("training").put(sample);
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+  });
+  window.dispatchEvent(new Event("camera-trained"));
+}
+export async function trainingData(){
+  const db=await open();
+  return new Promise<Sample[]>((resolve,reject)=>{
+    const r=db.transaction("training").objectStore("training").getAll();
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
   });
 }

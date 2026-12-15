@@ -1,3 +1,7 @@
+import {activity,type DayPattern,type Season} from "../domain/activity";
+import {bucket,learnedCounts,type Sample} from "../domain/cameraLearning";
+import {trainingData} from "../domain/cameraData";
+import {arrivals} from "../domain/lifecycle";
 import {streetDeparture} from "../domain/streetDeparture";
 import {placements} from "../scene/curbCamera";
 import {segmentName as departureName} from "../domain/labels";
@@ -36,7 +40,7 @@ import type { AlertSubscription } from "../domain/alerts";
 import { curbCallouts, curbColors, observedMeters, openSlots, sceneHud } from "./colors";
 import { LiveSummary } from "./LiveSummary";
 import { clock12, ruleText, closedLabel, closures, dayNotice, momentOf } from "../domain/curbRules";
-import { weatherAt } from "../domain/weather";
+import { fixedWeather,type WeatherKind,weatherAt } from "../domain/weather";
 import { dayInfo } from "../domain/model";
 import { WhereAreYou } from "./WhereAreYou";
 import { ParkedCard } from "./ParkedCard";
@@ -92,6 +96,7 @@ export function App() {
               <p>Section 5 / Bronx, NY</p>
             </div>
           </div>
+          <nav className="desktop-nav" aria-label="Main"><a href="#trip-map">Parking map</a><a href="#curb-cameras" onClick={()=>document.querySelector<HTMLDetailsElement>(".camera-desk details.network-info")?.setAttribute("open","")}>Cameras</a><a href="#after-parking">My alerts</a><a href="#community">Neighborhood</a></nav>
           <span className="synthetic-badge" role="note">Synthetic demo · not real parking data</span>
           {data ? (
             <label className="scenario-pick">
@@ -138,7 +143,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
   const [alertSub, setAlertSub] = useState<AlertSubscription | null>(null);
-  const planCtx = useMemo(() => {
+  const basePlanCtx = useMemo(() => {
     const rulesBySide = Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []]));
     const m1 = { weights: data.model.weights, modelVersion: data.model.model_version, day: dayInfo(fixture.clock.start_utc, rulesBySide) };
     return { fixture, geometry: data.geometry, baseline: data.baseline, m1 };
@@ -183,13 +188,38 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const minute = Math.floor(second / 60) * 60;
   const rules = useMemo(() => Object.fromEntries(data.geometry.segments.map((s) => [s.segment_id, s.curb_rules?.rules ?? []])), [data.geometry]);
   const moment = useMemo(() => momentOf(fixture.clock.start_utc, minute), [fixture, minute]);
-  const weather = useMemo(() => weatherAt(fixture.clock.start_utc, minute), [fixture, minute]);
+  const [weatherChoice,setWeatherChoice]=useState<"auto"|WeatherKind>("auto");
+  const weather=useMemo(()=>{
+    const scheduled=weatherAt(fixture.clock.start_utc,minute);
+    return weatherChoice==="auto"?scheduled:fixedWeather(weatherChoice,scheduled.tempF);
+  },[fixture,minute,weatherChoice]);
+  const [season,setSeason]=useState<Season>("fall");
+  const [pattern,setPattern]=useState<DayPattern|"auto">("auto");
+  const conditions=useMemo(()=>{
+    const day:DayPattern=pattern==="auto"?(moment.holiday?"holiday":"weekday"):pattern;
+    const date=pattern==="auto"?fixture.clock.start_utc.slice(0,10).replaceAll("-",""):
+      {friday:"20261113",sunday:"20261115",eve:"20261125",holiday:"20261111",weekday:"20261110"}[pattern];
+    return {date,scenario:scenarioId,season,pattern:day,weather:weather.kind,
+      school:pattern==="auto"?moment.schoolDay:day==="friday"||day==="weekday"||day==="eve",
+      holiday:day==="holiday",sweeping:pattern==="auto"&&moment.weekday==="Wed"&&!moment.aspSuspended};
+  },[fixture,scenarioId,weather.kind,moment.schoolDay,moment.holiday,moment.weekday,moment.aspSuspended,season,pattern]);
+  const activityNow=activity(conditions,minute);
   const closedNow = useMemo(
     () => Object.fromEntries(Object.entries(closures(rules, moment)).map(([seg, r]) => [seg, closedLabel(r)])) as Partial<Record<SegmentId, string>>,
     [rules, moment],
   );
   const snapshot = replay.at(second);
   const ing = useMemo(() => ingest(fixture.observations, fixture.capacities, minute), [fixture, minute]);
+  const [samples,setSamples]=useState<Sample[]>([]);
+  useEffect(()=>{
+    let active=true;
+    const refresh=()=>{void trainingData().then(rows=>{if(active)setSamples(rows);}).catch(()=>{});};
+    refresh();window.addEventListener("camera-trained",refresh);
+    return ()=>{active=false;window.removeEventListener("camera-trained",refresh);};
+  },[]);
+  const counts=useMemo(()=>learnedCounts(samples,conditions,minute/60),[samples,conditions,minute]);
+  const availability=useMemo(()=>learnedCounts(samples,conditions,minute/60,"availability"),[samples,conditions,minute]);
+  const planCtx=useMemo(()=>({...basePlanCtx,cameraAvailability:(side:SegmentId,t:number)=>availability[bucket(conditions,t/60,side)]}),[basePlanCtx,availability,conditions]);
   const plan = useMemo(
     () =>
       planArrival(
@@ -225,7 +255,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     data.geometry.buildings.find(b => b.building_id === settings.building)!.entrance;
   const nearby = useMemo(() => nearbyOpenings(outerSpaces,
     parkingDestination,
-    targetT, limitToTrip ? settings.walkToleranceM : Infinity), [outerSpaces,parkingDestination,targetT,settings.walkToleranceM,limitToTrip]);
+    targetT, limitToTrip ? settings.walkToleranceM : Infinity,conditions), [conditions,outerSpaces,parkingDestination,targetT,settings.walkToleranceM,limitToTrip]);
   const [selectedStreet, setSelectedStreet] = useState("");
   const [allStreets, setAllStreets] = useState(false);
   const visibleStreets = allStreets ? nearby : nearby.slice(0,4);
@@ -296,15 +326,15 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
 
   const start = fixture.clock.start_utc;
   const hud = sceneHud(mode, plan, snapshot, clockTime(start, targetT), closedNow);
-  const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute)).length,[outerSpaces,minute]);
+  const regionalOpen = useMemo(()=>outerSpaces.filter(space=>spaceOpen(space,minute,conditions)).length,[conditions,outerSpaces,minute]);
   const isDesktop = useDesktopLayout();
   const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
   const activeCurb = selected ? plan.sides.find(side => side.segment === selected) : plan.best;
   const departures=useMemo(()=>{
     const snap=replay.at(minute);
     const closing=closures(rules,momentOf(start,minute+300));
-    return Object.fromEntries(SEGMENT_IDS.map(seg=>[seg,departureForecast(data.departures,snap,seg,moment,!!closedNow[seg]||!!closing[seg])])) as Record<SegmentId,CurbDeparture>;
-  },[replay,minute,rules,start,data.departures,moment,closedNow]);
+    return Object.fromEntries(SEGMENT_IDS.map(seg=>[seg,departureForecast(data.departures,snap,seg,moment,!!closedNow[seg]||!!closing[seg],counts[bucket(conditions,minute/60,seg)])])) as Record<SegmentId,CurbDeparture>;
+  },[replay,minute,rules,start,data.departures,moment,closedNow,counts,conditions]);
   const [departureChoice,setDepartureChoice]=useState<SegmentId|null>(()=>SEGMENT_IDS.find(id=>id===demoWatch)??null);
   const desk=useLocalDesk();
   const departureSide=departureChoice??activeCurb?.segment??"B-in";
@@ -312,19 +342,21 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [outerStreet,setOuterStreet]=useState(()=>outerSpaces.find(s=>s.street===demoWatch)?.street??"");
   const [tracking,setTracking]=useState(false);
   const streetNames=useMemo(()=>Array.from(new Set(outerSpaces.map(s=>s.street))).sort(),[outerSpaces]);
-  const nextStreetBay=useMemo(()=>streetDeparture(outerSpaces,outerStreet,minute,stagedBays),[outerSpaces,outerStreet,minute]);
+  const nextBus=arrivals(conditions.date,second,0,3600)[0];
+  const streetStats=counts[bucket(conditions,minute/60,outerStreet)];
+  const nextStreetBay=useMemo(()=>streetDeparture(outerSpaces,outerStreet,minute,stagedBays,conditions),[conditions,outerSpaces,outerStreet,minute]);
   const candidate=useMemo(()=>{
     if(outerStreet){
       const next=nextStreetBay;
       if(!next)return;
-      return {at:next.space.at,key:outerStreet+":"+next.space.seed,message:outerStreet+" · Bay "+next.bay+" may clear in about "+next.minutes+" min. Based on repeating simulated vacancies."};
+      return {at:next.space.at,key:outerStreet+":"+next.space.seed,message:outerStreet+" · Bay "+next.bay+" may clear in about "+next.minutes+" min. Based on simulated parking patterns."+(streetStats&&streetStats[1]>=10?" Camera history: "+streetStats[0]+" of "+streetStats[1]+" occupied bays cleared within five minutes on this street.":"")};
     }
     const bay=departures[departureSide].bay;
     if(!bay||bay.probability<.6)return;
     const id=snapshot.slots[departureSide].get(bay.slot);
     if(!id||replay.at(minute).slots[departureSide].get(bay.slot)!==id)return;
     return {at:geo.slotPoint(departureSide,bay.slot),key:departureSide+":"+id,message:departureName(departureSide)+" · Bay "+(bay.slot+1)+" has a "+Math.round(bay.probability*100)+"% simulated chance of leaving by "+departureUntil+"."};
-  },[departures,departureSide,departureUntil,outerStreet,nextStreetBay,minute,geo,snapshot,replay]);
+  },[departures,departureSide,departureUntil,outerStreet,nextStreetBay,minute,geo,snapshot,replay,streetStats]);
   const previewStarted=useRef(false);
   useEffect(()=>{
     if(demoWatch&&candidate&&!previewStarted.current){
@@ -351,7 +383,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   }
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
-    <main className="layout">
+    <main className="layout resident">
       <aside className="curb-sidebar" aria-label="Curb details">
         <div className="curb-tools-card">
         <div className="curb-summary">
@@ -374,9 +406,9 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             <RuleChips rules={rules[activeCurb.segment] ?? []} moment={moment} />
           </> : <p>Select a curb on the map to see its signs.</p>}
         </section>
-        <div ref={setToolsHost} /><NoticeRail/>
+        {!isDesktop&&<NoticeRail/>}
         </div>
-        <CoraCard expression={expression} openGuide={openGuide}/>
+        {!isDesktop&&<CoraCard expression={expression} openGuide={openGuide}/>}
         {isDesktop && <Comparisons plan={plan} startUtc={start} />}
       </aside>
       <div className="col-map stage" id="trip-map">
@@ -389,6 +421,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
             </button>
           ))}
         </div>
+        {isDesktop&&use3d&&!no3dReason&&mode==="simulation"&&<div id="camera-picker"/>}
         <div className="view-toggle">
           <label className="inline">
             <input type="checkbox" checked={use3d && !no3dReason} disabled={!!no3dReason} onChange={(e) => setUse3d(e.target.checked)} /> 3D view
@@ -412,7 +445,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           </div>
         ) : null}
         {use3d && !no3dReason ? (
-          <Scene3D
+          <Scene3D weatherChoice={weatherChoice} setWeatherChoice={setWeatherChoice}
             toolsHost={toolsHost}
             focus={streetFocus} marker={tracking&&mode==="simulation"?candidate?.at:undefined} departureAlert={tracking&&mode==="simulation"?candidate?.message:undefined}
             onSeek={clock.setT}
@@ -437,16 +470,63 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
               route,
               neighborhoodTime: mode === "arrival_forecast" ? targetT : clock.t,
               timeOfDay: clock.t,
-              schoolDay: moment.schoolDay,
+              capacities:fixture.capacities,conditions,schoolDay: conditions.school,
               weather,
               destination: settings.building,
             }}
           />
         ) : null}
+        <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
+        <details className="learning"><summary>Camera learning · {Object.values(counts).reduce((n,p)=>n+p[1],0)} completed bay observations {nextBus&&" · "+nextBus[2]+" at "+clockTime(start,nextBus[0])}</summary>
+          <p>All eight simulated views contribute once per visible bay. Five uninterrupted minutes are required. With 10 comparable observations, local departure rates adjust the five-minute vehicle forecast on the loop.</p>
+          <p>{Object.values(availability).reduce((n,p)=>n+p[1],0)} complete curb scans. At least 10 matching scans with every bay visible are needed to adjust an arrival estimate. Missing views are excluded.</p>
+          <p>{conditions.holiday?"Holiday service":conditions.school?"School day · staff departures 2:50–3:15 PM":"School closed"} · {weather.label} · {conditions.sweeping?"Sweeper pass 10–10:06 AM":"No scheduled sweeper pass"}</p>
+          <p><a href="https://www.mta.info/developers">MTA scheduled arrivals</a> at four Einstein Loop stops. Passenger loads, staff shifts and weather effects are synthetic.</p>
+        </details>
+        <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
+      </div>
+      <div className="resident-strip">
+        <div className="watch-tile">
+          {isDesktop&&<><h3>Departure watch</h3><p>{candidate?.message??"Watch a curb for a likely opening in the next five minutes."}</p></>}
+          <details open={!isDesktop}><summary>Watch a curb or street</summary>
+        <DepartureWatch street={outerStreet} streets={streetNames} onStreet={street=>{setOuterStreet(street);setTracking(false);}}
+          action={<>
+            {!tracking&&<button className="btn" onClick={()=>{if(!outerStreet)setDepartureChoice(departureSide);setTracking(true);}}>{outerStreet?"Watch this street":"Watch for a car · 60%+"}</button>}
+            <button className="btn" disabled={!candidate||!!no3dReason} onClick={locateDeparture}>Show car on map</button>
+            {tracking&&<button className="btn" onClick={()=>setTracking(false)}>Stop tracking</button>}
+            <p role="status"><b>Cora · </b>{candidate?.message??"No individual car meets the five-minute alert criteria yet."}</p>
+          </>} forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
+          until={departureUntil} days={data.departures.days} onNotice={notify}/>
+          </details>
+        </div>
+        {isDesktop&&<><NoticeRail/><CoraCard expression={expression} openGuide={openGuide}/></>}
+      </div>
+      <section className="extra-map">
+        {isDesktop&&<div ref={setToolsHost}/>}
+        <section className="rhythm" aria-label="Neighborhood activity">
+          <strong>Neighborhood activity</strong>
+          <label>Day <select value={pattern} onChange={e=>setPattern(e.target.value as DayPattern|"auto")}>
+            <option value="auto">Scenario day</option><option value="weekday">Weekday</option>
+            <option value="friday">Friday shopping</option><option value="sunday">Sunday services</option>
+            <option value="eve">Thanksgiving eve</option><option value="holiday">Veterans Day</option>
+          </select></label>
+          <label>Season <select value={season} onChange={e=>setSeason(e.target.value as Season)}>
+            <option value="winter">Winter</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="fall">Fall</option>
+          </select></label>
+          <button className="btn" onClick={()=>{clock.setPlaying(false);clock.setT(conditions.pattern==="sunday"?39900:64800);
+            setMode("simulation");setUse3d(true);
+            setStreetFocus(conditions.pattern==="sunday"?[-282,-266]:[-9,-56]);
+            requestAnimationFrame(()=>document.querySelector(".scene-wrap")?.scrollIntoView({block:"center"}));}}>Preview {conditions.pattern==="sunday"?"11:05 AM":"6 PM"}</button>
+          <details><summary>Activity sources</summary>
+            <p>2025 hourly reference · {Math.round(activityNow.outdoor)} crossings at Concrete Plant Park · {Math.round(activityNow.transit)} Bx23 riders across the route. These are averages, not live Section 5 counts.</p>
+            <p>Activity settings change simulated foot traffic, local driving and surrounding parking. The original loop replay, lighting and sign calendar retain their scenario date. Seasonal comparisons use fall MTA timetables. Store visits and worship trips are illustrative.</p>
+            <a href="https://data.cityofnewyork.us/d/ct66-47at">NYC DOT counts</a> · <a href="https://data.ny.gov/d/gxb3-akrn">MTA ridership</a> · <a href="https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/USW00094728.csv">NOAA observations</a>
+          </details>
+        </section>
         <div className="map-actions" id="after-parking">
         <details className="schematic-wrap" open={!use3d || !!no3dReason}>
           <summary>2D schematic · Section 5 street parking</summary>
-          <Schematic2D spaces={outerSpaces} parkingTime={mode==="arrival_forecast"?targetT:minute} geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
+          <Schematic2D conditions={conditions} spaces={outerSpaces} parkingTime={mode==="arrival_forecast"?targetT:minute} geo={geo} site={data.site} mode={mode} plan={plan} snapshot={snapshot} selected={selected} onSelect={setSelected} ghost={ghost} ghostLabel={clockTime(start, targetT)} followed={watching ? exampleCar?.vehicleId ?? null : null} origin={origin?.at ?? null} route={route} onPickPoint={pickPoint} />
         </details>
         <details><summary>Follow an arrival</summary><WatchArrival
           car={exampleCar}
@@ -462,17 +542,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         </details><details><summary>Arrival alerts</summary><AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
         </details>
         </div>
-        <DepartureWatch street={outerStreet} streets={streetNames} onStreet={street=>{setOuterStreet(street);setTracking(false);}}
-          action={<>
-            {!tracking&&<button className="btn" onClick={()=>{if(!outerStreet)setDepartureChoice(departureSide);setTracking(true);}}>{outerStreet?"Watch this street":"Watch for a car · 60%+"}</button>}
-            <button className="btn" disabled={!candidate||!!no3dReason} onClick={locateDeparture}>Show car on map</button>
-            {tracking&&<button className="btn" onClick={()=>setTracking(false)}>Stop tracking</button>}
-            <p role="status"><b>Cora · </b>{candidate?.message??"No individual car meets the five-minute alert criteria yet."}</p>
-          </>} forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
-          until={departureUntil} days={data.departures.days} onNotice={notify}/>
-        <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
-        <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
-      </div>
+      </section>
       <div className="workspace-heading">
         <CurbTicker streets={nearby} at={clockTime(start,targetT)} onSelect={street=>{setSelectedStreet(street);setAllStreets(true);}}/>
         <nav className="trip-links" aria-label="Parking sections">
@@ -491,6 +561,22 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
           onChange={setOrigin}
           bestDriveS={plan.best?.driveS ?? null}
         />
+        {isDesktop&&<section className="quick-answer">
+          <strong>Arrival forecast</strong>
+          {plan.best ? <>
+            <h2>{roadName(plan.best.segment[0]!)}</h2>
+            <p>{plan.best.segment.endsWith("-in")?"Inside":"Outside"} curb · {plan.best.walkM} m walk</p>
+            <b>{plan.best.forecast.p===null?"—":pct(plan.best.forecast.p)}</b>
+            <p>{plan.best.forecast.model_version.includes("+local-camera")?"Camera-adjusted simulated":"Simulated"} chance of a space at <strong>{clockTime(start,targetT)}</strong></p>
+            <button className="btn primary" onClick={()=>showOnMap(plan.best!.segment)}>Show recommended curb ↗</button>
+            <h3>Other options</h3>
+            {plan.ranked.slice(1,3).map(side=><button className="option-row" key={side.segment} onClick={()=>showOnMap(side.segment)}>
+              <span>{roadName(side.segment[0]!)}<small>{side.segment.endsWith("-in")?"Inside":"Outside"} · {side.walkM} m</small></span>
+              <strong>{side.forecast.p===null?"—":pct(side.forecast.p)}</strong>
+            </button>)}
+            <small>A suggestion only. No space is reserved.</small>
+          </>:<p>No eligible curb within your walking limit.</p>}
+        </section>}
       </section>
       <div className="col-plan">
         <div className="forecast-stack">

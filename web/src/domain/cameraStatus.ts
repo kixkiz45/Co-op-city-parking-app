@@ -1,3 +1,4 @@
+import {type Conditions} from "./lifecycle";
 import {spaceOpen,type NeighborhoodSpace} from "./neighborhood";
 import {minutesToVacancy} from "./streetDeparture";
 
@@ -10,9 +11,9 @@ export const cameraColors={
   Walking:"#ff6587",
 };
 export type CameraStatus=keyof typeof cameraColors;
-export function bayStatus(space:NeighborhoodSpace,seconds:number):CameraStatus{
-  if(spaceOpen(space,seconds))return "Vacant";
-  const minutes=minutesToVacancy(space,seconds);
+export function bayStatus(space:NeighborhoodSpace,seconds:number,c?:Conditions):CameraStatus{
+  if(spaceOpen(space,seconds,c))return "Vacant";
+  const minutes=minutesToVacancy(space,seconds,c);
   if(minutes===undefined||minutes>60)return "Parked";
   return minutes<=5?"≤5 min":"6–60 min";
 }

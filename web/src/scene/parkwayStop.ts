@@ -1,13 +1,12 @@
 import * as THREE from "three";
-import type { SiteFixture } from "../contract/types";
+import { stops } from "../domain/lifecycle";
 import { frontageHeading } from "../domain/schoolFrontage";
 
-export function addParkwayStop(scene: THREE.Scene, site: SiteFixture) {
-  const stop = site.bus_stops.find(s => s.name === "Hutchinson River Parkway & Einstein Loop South" && s.at[1] < 0);
-  if (!stop) return;
+export function addParkwayStop(scene: THREE.Scene) {
+  for(const stop of stops){
   const group = new THREE.Group();
   group.position.set(stop.at[0],0,-stop.at[1]);
-  group.rotation.y = frontageHeading;
+  group.rotation.y = frontageHeading+(stop.direction>0?Math.PI:0);
   scene.add(group);
   const mat = (color:number) => new THREE.MeshStandardMaterial({color,roughness:.56});
   const steel=mat(0x56656b), roof=mat(0x71868c), blue=mat(0x20558a);
@@ -26,4 +25,5 @@ export function addParkwayStop(scene: THREE.Scene, site: SiteFixture) {
   box(3,1.64,.1,.09,2.85,.09,steel);
   box(3,2.75,.1,.62,.75,.08,blue);
   box(3,2.82,.15,.39,.22,.03,mat(0xffffff));
+}
 }
