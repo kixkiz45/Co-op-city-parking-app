@@ -1485,7 +1485,7 @@ export class LoopScene {
     const high=Math.min(2,Math.max(1.25,window.devicePixelRatio));
     const medium=Math.min(1.5,Math.max(1,window.devicePixelRatio));
     const hardware=[high,medium,1,.85];
-    const software=[1.25,1,.8,.65];
+    const software=[1.25,1,.65,.55];
     const ratios=this.softwareRendering?software:hardware;
     this.renderer.setPixelRatio(ratios[this.quality]!);
     const shadows = this.quality < 2;
@@ -1509,7 +1509,7 @@ export class LoopScene {
     this.slowFrames = 0;
     this.host.dataset.graphics = mode;
     const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const start = this.softwareRendering ? 2 : phone ? 1 : 0;
+    const start = this.softwareRendering ? (this.reducedMotion ? 3 : 2) : phone ? 1 : 0;
     this.setQuality(mode === "high" ? 0 : mode === "medium" ? 1 : mode === "low" ? 2 : start);
   }
 
