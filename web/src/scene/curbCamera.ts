@@ -1,10 +1,10 @@
 import { mallPoint, mallWings } from "./einsteinMall";
-import type {StreetTrack,StreetFrame} from "../domain/cameraData";
+import {fuseTracks,type StreetTrack,type StreetFrame} from "../domain/cameraData";
 import {cameraColors,bayStatus,type CameraStatus} from "../domain/cameraStatus";
 import * as THREE from "three";
 import type { SiteFixture } from "../contract/types";
 import type { NeighborhoodSpace } from "../domain/neighborhood";
-import { streetCoverage } from "../domain/cameraCoverage";
+
 import { CameraNetwork, type BayChange } from "../domain/cameraNetwork";
 import { spaceOpen } from "../domain/neighborhood";
 import {along,offsetLine,polyline} from "../domain/traffic";
@@ -100,6 +100,8 @@ export class CurbCamera {
   readonly loopVehicles:StreetTrack[]=[];
   readonly loopSpaces:StreetTrack[]=[];
   onFrame?: (frame:StreetFrame)=>void;
+  private readonly sensors:THREE.PerspectiveCamera[]=[];
+  private recordingTime=0;
   private recordedSecond=-1;
   private anchor=0;
   private coverageAspect=0;
@@ -107,18 +109,17 @@ export class CurbCamera {
   private coverage=new Map<NeighborhoodSpace,number[]>();
   private fleet=new PassengerFleet(placements.length);
   private people:THREE.Mesh[];
-  private readonly allSpaces:NeighborhoodSpace[];
+
   private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
   private statusMinute=-1;
   private readonly statuses=new Map<NeighborhoodSpace,CameraStatus>();
   private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
-  private readonly masks:ReturnType<typeof streetCoverage>[];
+
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
     this.mounts=cameraMounts(spaces,site);
     this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
-    this.allSpaces=spaces;
-    this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
+    this.spaces=spaces;
     this.mounts.forEach((m,index)=>{this.staged.add(m.bay);this.mountByBay.set(m.bay,index);});
     // An object behind a facade cannot be observed by this camera.
     const wings=mallWings.map(([x,z,w,d,h])=>({
@@ -132,7 +133,7 @@ export class CurbCamera {
         return {x,y,dx:end[0]-x,dy:end[1]-y,roof:building.height_m};
       });
     }));
-    this.masks=this.mounts.map(m=>streetCoverage(site,m.bay.street));
+
     this.overlay.className="detector-overlay";this.overlay.hidden=true;host.append(this.overlay);
     const coat=new THREE.MeshStandardMaterial({color:0xbb6147});
     this.people=this.mounts.map(()=>{const mesh=new THREE.Mesh(person,coat);mesh.visible=false;scene.add(mesh);return mesh;});
@@ -149,7 +150,7 @@ export class CurbCamera {
     }
   }
   select(i:number){
-    this.index=i;this.lastDraw=-1;this.recordedSecond=-1;
+    this.index=i;this.lastDraw=-1;
     this.overlay.hidden=i<0;
     for(const person of this.people)person.visible=false;
   }
@@ -172,9 +173,10 @@ export class CurbCamera {
     this.mounts.forEach((m,i)=>{
       const sensor=new THREE.PerspectiveCamera(curbFieldOfView(aspect),aspect,1,4000);
       sensor.position.copy(m.eye);sensor.lookAt(m.aim);sensor.updateMatrixWorld();
+      this.sensors[i]=sensor;
       for(const bay of this.spaces){
         const [x,y]=bay.at;
-        if(bay.street!==m.bay.street||!this.masks[i]!(x,y)||this.blocked(i,x,y))continue;
+        if(this.blocked(i,x,y))continue;
         const p=new THREE.Vector3(x,1.6,-y).project(sensor);
         if(Math.abs(p.x)>.98||Math.abs(p.y)>.98||Math.abs(p.z)>1||m.eye.distanceTo(new THREE.Vector3(x,1.6,-y))>440)continue;
         const sources=this.coverage.get(bay)??[];sources.push(i);this.coverage.set(bay,sources);
@@ -190,9 +192,14 @@ export class CurbCamera {
       return;
     }
     if(!this.paused)this.elapsed+=dt;
-    const sensorAspect=bay?camera.aspect:16/9;
+    const sensorAspect=camera.aspect;
     if(this.coverageAspect!==sensorAspect)this.calibrate(sensorAspect);
-    const phase=this.phaseAt(this.index),second=Math.floor(this.elapsed);
+    this.recordingTime+=dt;
+    const second=Math.floor(this.elapsed);
+    const sample=Math.floor(this.recordingTime);
+    const capture=sample!==this.recordedSecond;
+    const draw=!!bay&&(this.elapsed-this.lastDraw>=.12||this.paused);
+    const stagedTracks:StreetTrack[]=[];
     if(second!==this.lastSample){
       this.lastSample=second;
       for(const [space,sources] of this.coverage){
@@ -204,7 +211,7 @@ export class CurbCamera {
       }
     }
     this.fleet.reset();
-    let x=Infinity,y=Infinity,heading=bay?.heading??0;
+
     this.mounts.forEach((m,i)=>{
       const phase=this.phaseAt(i);
       const space=m.bay,dx=Math.cos(space.heading),dy=Math.sin(space.heading);
@@ -215,85 +222,90 @@ export class CurbCamera {
       }
       const person=this.people[i]!;person.visible=phase<6;
       person.position.set(space.at[0]+dy*(7-phase),.23,-space.at[1]+dx*(7-phase));
-      if(i===this.index&&car){x=car.x;y=car.y;heading=car.heading;}
+      if(!capture&&!draw)return;
+      if(car)stagedTracks.push({...car,key:"demo-"+m.id,status:phase<7?"≤5 min":phase>=26?"Parked":"Moving"});
+      else stagedTracks.push({key:"empty-"+m.id,x:space.at[0],y:space.at[1],heading:space.heading,status:"Vacant"});
+      if(person.visible)stagedTracks.push({key:"driver-"+m.id,x:person.position.x,y:-person.position.z,heading:0,status:"Walking"});
     });
     this.fleet.finish();
-    if(!bay)return;
-    if(this.elapsed-this.lastDraw<.12&&!this.paused)return;
-    this.lastDraw=this.elapsed;
-    const canvas=this.overlay,w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h)return;
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
-    const wide=this.mounts[this.index]!.id==="erdman-place";
-    const tracks:StreetTrack[]=[];
-    const capture=wide&&!this.paused&&this.recordedSecond!==second;
-    const mark=(px:number,py:number,heading:number,status:CameraStatus,label="",key="demo")=>{
-      const ped=status==="Walking";
-      if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
-      if(this.blocked(this.index,px,py))return;
-      let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
-      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,status==="Vacant"?.26:ped?1.9:1.8]){
-        const len=ped?.35:2.25,wid=ped?.35:.98;
-        const p=new THREE.Vector3(px+a*len*Math.cos(heading)-b*wid*Math.sin(heading),height,-py-a*len*Math.sin(heading)-b*wid*Math.cos(heading)).project(camera);
-        if(p.z>1||p.z< -1)return;
-        const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
-      }
-      if(r<0||l>w||bottom<0||top>h)return;
-      // Require a complete box at the sensor edge for full-street samples.
-      if(wide&&(l<w*.02||r>w*.98||top<h*.02||bottom>h*.98))return;
-      if(capture)tracks.push({key,x:px,y:py,heading,status});
-      const color=cameraColors[status];
-      ctx.setLineDash(status==="Vacant"?[5,3]:[]);
-      ctx.strokeStyle="#0b192b9c";
-      ctx.lineWidth=3;
-      ctx.strokeRect(l,top,r-l,bottom-top);
-      ctx.strokeStyle=color;
-      ctx.lineWidth=status==="≤5 min"?2.8:1.6;
-      ctx.strokeRect(l,top,r-l,bottom-top);
-      ctx.setLineDash([]);
-      if(label){
-        ctx.font="bold 11px monospace";
-        ctx.strokeStyle="#101c2d";
-        ctx.lineWidth=3;
-        ctx.strokeText(label,l,Math.max(11,top-3));
-        ctx.fillStyle=color;
-        ctx.fillText(label,l,Math.max(11,top-3));
-      }
-    };
+    if(!capture&&!draw)return;
     if(this.statusMinute!==this.censusMinute){
       this.statusMinute=this.censusMinute;
       this.statuses.clear();
     }
-    const inside=this.masks[this.index]!;
-    const drawBay=(space:NeighborhoodSpace)=>{
-      if(this.staged.has(space))return;
-      let status=this.statuses.get(space);
-      if(!status){
-        status=bayStatus(space,this.censusMinute*60);
-        this.statuses.set(space,status);
+    const moving:StreetTrack[]=[...this.loopVehicles,...this.loopSpaces,...stagedTracks];
+    for(const c of cars)if(!c.highway)moving.push({key:"traffic-"+c.key,x:c.x,y:c.y,heading:c.heading,status:"Moving"});
+    for(const p of people)moving.push({key:"walk-"+p.key,x:p.x,y:p.y,heading:p.heading,status:"Walking"});
+
+    // Project into each fixed rooftop lens without rendering extra WebGL scenes.
+    const feeds=new Map<string,StreetTrack[]>();
+    this.mounts.forEach((mount,i)=>{
+      if(!capture&&!(draw&&i===this.index))return;
+      const tracks:StreetTrack[]=[];
+      feeds.set(mount.id,tracks);
+      const sensor=this.sensors[i]!;
+      const canvas=this.overlay;
+      const paint=draw&&i===this.index;
+      const w=paint&&canvas.clientWidth||1000,h=paint&&canvas.clientHeight||1000/sensor.aspect;
+      const ctx=paint?canvas.getContext("2d"):null;
+      if(ctx){
+        this.lastDraw=this.elapsed;
+        if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+        ctx.clearRect(0,0,w,h);
       }
-      mark(...space.at,space.heading,status,status==="≤5 min"?"≤5m":"","bay-"+space.seed);
-    };
-    if(wide){
-      for(const space of this.allSpaces)drawBay(space);
-      for(const t of this.loopVehicles)mark(t.x,t.y,t.heading,t.status,"","loop-"+t.key);
-      for(const t of this.loopSpaces)mark(t.x,t.y,t.heading,t.status,"","slot-"+t.key);
-    }else{
-      for(const [space,sources] of this.coverage)if(sources.includes(this.index))drawBay(space);
-    }
-    for(const c of cars)if(!c.highway&&(wide||inside(c.x,c.y)))mark(c.x,c.y,c.heading,"Moving","","traffic-"+c.key);
-    for(const p of people)if(wide||inside(p.x,p.y))mark(p.x,p.y,p.heading,"Walking","","walk-"+p.key);
-    if(phase>=14&&phase<19)mark(...bay.at,bay.heading,"Vacant","OPEN");
-    if(Number.isFinite(x)&&inside(x,y)){
-      const status=phase<7?"≤5 min":phase>=26?"Parked":"Moving";
-      mark(x,y,heading,status,status.toUpperCase());
-    }
-    const person=this.people[this.index]!;
-    if(person.visible)mark(person.position.x,-person.position.z,0,"Walking","WALKING","walk-demo");
+      const point=new THREE.Vector3();
+      const mark=(track:StreetTrack,prechecked=false)=>{
+        const {x:px,y:py,heading,status,key}=track;
+        const ped=status==="Walking";
+        if(!prechecked){
+          if(Math.hypot(px-mount.eye.x,py+mount.eye.z,mount.eye.y)>440)return;
+          point.set(px,1,-py).project(sensor);
+          if(Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1||this.blocked(i,px,py))return;
+        }
+        let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
+        const cos=Math.cos(heading),sin=Math.sin(heading);
+        for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,status==="Vacant"?.26:ped?1.9:1.8]){
+          const len=ped?.35:2.25,wid=ped?.35:.98;
+          const p=point.set(px+a*len*cos-b*wid*sin,height,-py-a*len*sin-b*wid*cos).project(sensor);
+          if(Math.abs(p.z)>1)return;
+          const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
+        }
+        if(l<w*.02||r>w*.98||top<h*.02||bottom>h*.98)return;
+        if(capture)tracks.push(track);
+        if(!ctx)return;
+        const label=key==="driver-"+mount.id?"WALKING":key==="empty-"+mount.id?"OPEN":key==="demo-"+mount.id?status.toUpperCase():status==="≤5 min"?"≤5m":"";
+        const color=cameraColors[status];
+        ctx.setLineDash(status==="Vacant"?[5,3]:[]);
+        ctx.strokeStyle="#0b192b9c";
+        ctx.lineWidth=3;
+        ctx.strokeRect(l,top,r-l,bottom-top);
+        ctx.strokeStyle=color;
+        ctx.lineWidth=status==="≤5 min"?2.8:1.6;
+        ctx.strokeRect(l,top,r-l,bottom-top);
+        ctx.setLineDash([]);
+        if(label){
+          ctx.font="bold 11px monospace";
+          ctx.strokeStyle="#101c2d";
+          ctx.lineWidth=3;
+          ctx.strokeText(label,l,Math.max(11,top-3));
+          ctx.fillStyle=color;
+          ctx.fillText(label,l,Math.max(11,top-3));
+        }
+      };
+      for(const [space,sources] of this.coverage){
+        if(!sources.includes(i)||this.staged.has(space))continue;
+        let status=this.statuses.get(space);
+        if(!status){
+          status=bayStatus(space,this.censusMinute*60);
+          this.statuses.set(space,status);
+        }
+        mark({key:"bay-"+space.seed,x:space.at[0],y:space.at[1],heading:space.heading,status},true);
+      }
+      for(const track of moving)mark(track);
+    });
     if(capture){
-      this.recordedSecond=second;
-      this.onFrame?.({camera:"erdman-place",seconds:second,recorded:new Date().toISOString(),source:"simulation",tracks});
+      this.recordedSecond=sample;
+      this.onFrame?.(fuseTracks(feeds,sample));
     }
   }
   dispose(){this.overlay.remove();}
