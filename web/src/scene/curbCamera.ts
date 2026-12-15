@@ -9,16 +9,16 @@ import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
 type Mount = {id:string;label:string;tower:string; base:THREE.Vector3; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
-// Mounts sit 0.65 m inside the selected street-facing roof edges in survey metres.
-const placements=[
-  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,124.86],space:294587},
-  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-208.36,235.90],space:3889058},
-  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.50,126.22],space:598676},
-  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[13.53,148.65],space:576779},
-  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-98.81,316.74],space:2020184},
-  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[51.53,378.36],space:778549},
-  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.64,151.59],space:1454953},
-  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[47.47,363.95],space:951845},
+// Mounts sit just inside the selected street-facing roof edges in survey metres.
+export const placements=[
+  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,123.963],space:117201},
+  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-209.774,236.183],space:4100462},
+  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.744,125.362],space:2237968},
+  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[18.844,137.857],space:576779},
+  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-145.938,272.762],space:2020184},
+  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[67.501,374.48],space:778549},
+  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.387,150.732],space:1454953},
+  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[46.69,363.511],space:200783},
 ] as const;
 
 // Rectilinear simulated lens, 7.2 mm active sensor width and 2.4 mm focal length.
@@ -96,6 +96,7 @@ export class CurbCamera {
   private lastSample=-1;
   private anchor=0;
   private coverageAspect=0;
+  private readonly mountByBay=new Map<NeighborhoodSpace,number>();
   private coverage=new Map<NeighborhoodSpace,number[]>();
   private fleet=new PassengerFleet(placements.length);
   private people:THREE.Mesh[];
@@ -108,7 +109,7 @@ export class CurbCamera {
     this.mounts=cameraMounts(spaces,site);
     this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
     this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
-    for(const m of this.mounts)this.staged.add(m.bay);
+    this.mounts.forEach((m,index)=>{this.staged.add(m.bay);this.mountByBay.set(m.bay,index);});
     // An object behind a facade cannot be observed by this camera.
     this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
       if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<500))return [];
@@ -181,7 +182,7 @@ export class CurbCamera {
     if(second!==this.lastSample){
       this.lastSample=second;
       for(const [space,sources] of this.coverage){
-        const staged=this.mounts.findIndex(m=>m.bay===space);
+        const staged=this.mountByBay.get(space)??-1;
         const t=staged>=0?this.phaseAt(staged):0;
         const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
         const change=this.network.observe(space,occupied,sources,second);

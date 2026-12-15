@@ -65,6 +65,7 @@ export class SkyDome {
   readonly environment: THREE.Texture;
   private readonly sunDisc: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   private readonly moon: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+  private readonly cloudLayer:THREE.Mesh;
   private readonly clouds: THREE.MeshBasicMaterial;
   private readonly stars: THREE.Points;
 
@@ -98,6 +99,7 @@ export class SkyDome {
       map: sky, side: THREE.BackSide, fog: false, transparent: true, depthWrite: false, toneMapped: false,
     });
     const cloudLayer = new THREE.Mesh(this.geo, this.clouds);
+    this.cloudLayer=cloudLayer;
     cloudLayer.renderOrder = -1;
     this.group.add(cloudLayer);
     const pts: number[] = [];
@@ -115,7 +117,9 @@ export class SkyDome {
   }
 
   /** Sets the sky for the time of day; `overcast` (0..1) greys it over and hides the sun, moon and stars. */
-  set(d: Daylight, overcast = 0) {
+  set(d: Daylight, overcast = 0, seconds=0) {
+    this.cloudLayer.visible=d.day>.015;
+    this.cloudLayer.rotation.y=seconds*Math.PI/21600;
     this.moon.visible = d.moonDir.y > 0;
     this.moon.position.copy(d.moonDir).multiplyScalar(this.geo.parameters.radius * 0.93);
     this.sunDisc.visible = d.elev > 0 && overcast < 0.5;

@@ -66,6 +66,7 @@ export function CameraDesk({scene,onActive,buildings}:{scene:LoopScene;buildings
   function choose(i:number){
     scene.selectMonitor(i);setIndex(i);setTime(Math.floor(monitor.elapsed));setPaused(monitor.paused);onActive(i>=0);
   }
+  useEffect(()=>{if(monitor.index<0&&index>=0)setIndex(-1);},[monitor.index,index]);
   const phase=monitor.phaseAt(index);
   const {direct,shared}=monitor.network.forCamera(index,time);
   const overlap=[...direct,...shared].filter(row=>row.sources.length>1).length;

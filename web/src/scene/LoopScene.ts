@@ -1,3 +1,4 @@
+import {mallBridge} from "./mallBridge";
 import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition, schoolGate, schoolGatePosition } from "./civicBuildings";
 import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
@@ -674,10 +675,11 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
+    this.scene.add(mallBridge());
     // Every mapped street, at its mapped shape. Highways a touch lower so local streets sit on top at ramps.
     for (const r of this.site.roads) {
       const hw = r.kind === "motorway" || r.kind === "trunk";
-      add(ribbon(r.line, r.width_m + 2 * curbBayWidth(r,g.roads), hw ? 0.1 : 0.12), hw ? highway : asphalt);
+      add(ribbon(r.line, r.width_m + (curbBayWidth(r,g.roads) ? 6.2 : 0), hw ? 0.1 : 0.12), hw ? highway : asphalt);
       if (hw || r.kind === "tertiary" || r.kind === "secondary") add(ribbon(r.line, 0.18, 0.135), hw ? paint : yellow);
     }
     for (const p of this.site.paths) add(ribbon(p.line, p.kind === "cycleway" ? 2.6 : 2, 0.07), p.kind === "cycleway" ? cycleMat : footMat);
@@ -685,7 +687,8 @@ export class LoopScene {
     // The simulated loop: full-width asphalt along each modelled road, sidewalks, curbs and markings.
     const walkMat = new THREE.MeshStandardMaterial({ map: rep(pavingTexture(), 0.3), roughness: 0.95 });
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.9 });
-    const half = g.road_width_m / 2;
+    const roadWidth=g.road_width_m+1.6;
+    const half = roadWidth / 2;
     const box = (w: number, h: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY: number, receive = true) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       // Keep road aggregate and sidewalk joints at a constant world scale.
@@ -702,10 +705,10 @@ export class LoopScene {
       const len = this.geo.roadLength(r.road_id);
       const heading = this.geo.heading(r.road_id);
       const at = (s: number, off = 0, h = 0) => v3(this.geo.pointAt(r.road_id, s, off), h);
-      box(len + g.road_width_m, 0.24, g.road_width_m, asphalt, at(len / 2, 0, 0.12), heading);
+      box(len + roadWidth, 0.24, roadWidth, asphalt, at(len / 2, 0, 0.12), heading);
       for (const side of [1, -1]) {
-        box(len - g.road_width_m - 4, 0.34, 4, walkMat, at(len / 2, side * (half + 2), 0.17), heading);
-        box(len - g.road_width_m - 2, 0.38, 0.3, curbMat, at(len / 2, side * half, 0.19), heading);
+        box(len - roadWidth - 4, 0.34, 4, walkMat, at(len / 2, side * (half + 2), 0.17), heading);
+        box(len - roadWidth - 2, 0.38, 0.3, curbMat, at(len / 2, side * half, 0.19), heading);
         box(len - 30, 0.02, 0.14, paint, at(len / 2, side * (half - 2.4), 0.25), heading, false);
       }
       box(len - 30, 0.02, 0.16, yellow, at(len / 2, 0, 0.25), heading, false);
@@ -1111,7 +1114,7 @@ export class LoopScene {
     if (Math.abs(secondsOfDay - this.lastTime) < 30) return;
     this.lastTime = secondsOfDay;
     const d = daylight(secondsOfDay);
-    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover()));
+    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover(),secondsOfDay));
     const night = 1 - d.day;
     const isDay = d.day > 0.25;
     // Sun by day, a cool moon by night, so the scene keeps shape and shadows after dark.
@@ -1257,6 +1260,29 @@ export class LoopScene {
     this.controls.update();
   }
 
+  private departureMarker?:THREE.Group;
+  markDeparture(point?:Vec2){
+    if(!point){
+      if(this.departureMarker)this.departureMarker.visible=false;
+      return;
+    }
+    if(!this.departureMarker){
+      const marker=new THREE.Group();
+      const ring=new THREE.Mesh(new THREE.RingGeometry(3,3.45,64),new THREE.MeshBasicMaterial({color:0xffc227,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));
+      ring.rotation.x=-Math.PI/2;
+      ring.renderOrder=40;
+      const label=labelSprite("May leave · ≤5 min","#162033","#ffcf47",10);
+      label.layers.set(0);
+      label.position.y=5;
+      label.renderOrder=41;
+      marker.add(ring,label);
+      this.scene.add(marker);
+      this.departureMarker=marker;
+    }
+    this.departureMarker.position.copy(v3(point,.45));
+    this.departureMarker.visible=true;
+  }
+
   focusPoint(point: Vec2) {
     const aim = v3(point, 2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
@@ -1268,6 +1294,11 @@ export class LoopScene {
     this.moveCamera(target.clone().add(new THREE.Vector3(-60,1020,140).multiplyScalar(tall)),target,false);
     this.camera.layers.disable(1);
     this.raycaster.layers.disable(1);
+  }
+
+  showMallBridge(){
+    const target=v3([97,402],6);
+    this.moveCamera(target.clone().add(new THREE.Vector3(64,58,-80)),target,false);
   }
 
   showParkwayFrontage() {

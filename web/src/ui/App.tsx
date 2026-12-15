@@ -1,3 +1,7 @@
+import {streetDeparture} from "../domain/streetDeparture";
+import {placements} from "../scene/curbCamera";
+import {segmentName as departureName} from "../domain/labels";
+const stagedBays=new Set<number>(placements.map(m=>m.space));
 import { departureForecast, type CurbDeparture } from "../domain/departures";
 import { DepartureWatch, departureText } from "./DepartureWatch";
 import { useDesktopLayout } from "./useDesktopLayout";
@@ -128,7 +132,8 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const duration = fixture.clock.duration_s;
   // The scene comes alive on load (cars driving) unless the reader prefers reduced motion or the URL says ?autoplay=0.
   const [autoPlay] = useState(() => new URLSearchParams(location.search).get("autoplay") !== "0" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const clock = useClock(duration, fixture.demo.now_t, autoPlay);
+  const [demoWatch]=useState(()=>new URLSearchParams(location.search).get("watch"));
+  const clock = useClock(duration, demoWatch ? 37800 : fixture.demo.now_t, autoPlay);
   const [mode, setMode] = useState<Mode>("simulation");
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
@@ -300,10 +305,48 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
     const closing=closures(rules,momentOf(start,minute+300));
     return Object.fromEntries(SEGMENT_IDS.map(seg=>[seg,departureForecast(data.departures,snap,seg,moment,!!closedNow[seg]||!!closing[seg])])) as Record<SegmentId,CurbDeparture>;
   },[replay,minute,rules,start,data.departures,moment,closedNow]);
-  const [departureChoice,setDepartureChoice]=useState<SegmentId|null>(null);
+  const [departureChoice,setDepartureChoice]=useState<SegmentId|null>(()=>SEGMENT_IDS.find(id=>id===demoWatch)??null);
   const desk=useLocalDesk();
   const departureSide=departureChoice??activeCurb?.segment??"B-in";
   const departureUntil=clockTime(start,minute+300);
+  const [outerStreet,setOuterStreet]=useState(()=>outerSpaces.find(s=>s.street===demoWatch)?.street??"");
+  const [tracking,setTracking]=useState(false);
+  const streetNames=useMemo(()=>Array.from(new Set(outerSpaces.map(s=>s.street))).sort(),[outerSpaces]);
+  const candidate=useMemo(()=>{
+    if(outerStreet){
+      const next=streetDeparture(outerSpaces,outerStreet,minute,stagedBays);
+      if(!next)return;
+      return {at:next.space.at,key:outerStreet+":"+next.space.seed,message:outerStreet+" · Bay "+next.bay+" may clear in about "+next.minutes+" min. Based on repeating simulated vacancies."};
+    }
+    const bay=departures[departureSide].bay;
+    if(!bay)return;
+    const id=snapshot.slots[departureSide].get(bay.slot);
+    if(!id||replay.at(minute).slots[departureSide].get(bay.slot)!==id)return;
+    return {at:geo.slotPoint(departureSide,bay.slot),key:departureSide+":"+id,message:departureName(departureSide)+" · Bay "+(bay.slot+1)+" has a "+Math.round(bay.probability*100)+"% simulated chance of leaving by "+departureUntil+"."};
+  },[departures,departureSide,departureUntil,outerStreet,outerSpaces,minute,geo,snapshot,replay]);
+  const previewStarted=useRef(false);
+  useEffect(()=>{
+    if(demoWatch&&candidate&&!previewStarted.current){
+      previewStarted.current=true;
+      locateDeparture();
+    }
+  },[demoWatch,candidate]);
+  const announced=useRef("");
+  useEffect(()=>{
+    if(!tracking||!candidate){announced.current="";return;}
+    if(announced.current!==candidate.key){
+      announced.current=candidate.key;
+      notify(candidate.message);
+    }
+  },[candidate,tracking,notify]);
+  function locateDeparture(){
+    if(!candidate)return;
+    setTracking(true);
+    setUse3d(true);
+    setMode("simulation");
+    setStreetFocus([...candidate.at]);
+    requestAnimationFrame(()=>document.querySelector(".scene-wrap")?.scrollIntoView({block:"center"}));
+  }
   const regionalHud = mode === "simulation" ? {...hud,value:String(Number(hud.value)+regionalOpen),label:`simulated openings · ${regionalOpen} on surrounding streets + ${hud.value} on the loop`} : hud;
   return (
     <main className="layout">
@@ -369,7 +412,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         {use3d && !no3dReason ? (
           <Scene3D
             toolsHost={toolsHost}
-            focus={streetFocus}
+            focus={streetFocus} marker={tracking&&mode==="simulation"?candidate?.at:undefined} departureAlert={tracking&&mode==="simulation"?candidate?.message:undefined}
             onSeek={clock.setT}
             geo={geo}
             site={data.site}
@@ -417,7 +460,13 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         </details><details><summary>Arrival alerts</summary><AlertsPanel onNotice={notify} ctx={planCtx} plan={plan} asOf={minute} startUtc={start} sub={alertSub} onChange={setAlertSub} />
         </details>
         </div>
-        <DepartureWatch forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
+        <DepartureWatch street={outerStreet} streets={streetNames} onStreet={street=>{setOuterStreet(street);setTracking(false);}}
+          action={<>
+            {outerStreet&&!tracking&&<button className="btn" onClick={()=>setTracking(true)}>Watch this street</button>}
+            <button className="btn" disabled={!candidate||!!no3dReason} onClick={locateDeparture}>Show car on map</button>
+            {tracking&&<button className="btn" onClick={()=>setTracking(false)}>Stop tracking</button>}
+            <p role="status"><b>Cora · </b>{candidate?.message??"No reliable five-minute candidate on this street yet."}</p>
+          </>} forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
           until={departureUntil} days={data.departures.days} onNotice={notify}/>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
         <p className="muted small keys">Keys: Space play/pause · [ and ] move 5 minutes.</p>
@@ -485,7 +534,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         </div>
       </div>
       <CommunityBrief/>
-      <ArrivalGuide news={desk.stories.map(s=>headline(s.title)+" · Bronx Times, "+s.published.slice(0,10)).join("\n\n")} weather={desk.alerts?.map(a=>a.headline).join("\n")??"Live weather alert status is unavailable."} departure={departureText(departureSide,departures[departureSide],departureUntil)} geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
+      <ArrivalGuide news={desk.stories.map(s=>headline(s.title)+" · Bronx Times, "+s.published.slice(0,10)).join("\n\n")} weather={desk.alerts?.map(a=>a.headline).join("\n")??"Live weather alert status is unavailable."} departure={candidate?.message??(outerStreet?"No repeatable vacancy pattern for this street yet.":departureText(departureSide,departures[departureSide],departureUntil))} geometry={data.geometry} baseline={data.baseline} quiet={picking||watching} onOpen={openGuide} plan={plan} streets={nearby} at={clockTime(start,targetT)} notices={notices} open={guideOpen} onClose={()=>setGuideOpen(false)} onMap={()=>plan.best&&showOnMap(plan.best.segment)}/>
 
       <div className="col-wide" id="curb-signs">
         <SideList plan={plan} snapshot={snapshot} startUtc={start} selected={selected} onSelect={setSelected} rules={rules} moment={moment} />

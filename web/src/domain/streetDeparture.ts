@@ -1,0 +1,23 @@
+import {spaceOpen,type NeighborhoodSpace} from "./neighborhood";
+
+// Estimate the next visible vacancy from past minute samples only.
+// The demo's repeating street cycles are distinct from learned loop probabilities.
+export function streetDeparture(spaces:NeighborhoodSpace[],street:string,now:number,staged:Set<number>){
+  let best:{space:NeighborhoodSpace;minutes:number;bay:number}|undefined;
+  let bay=0;
+  for(const space of spaces){
+    if(space.street!==street)continue;
+    bay++;
+    if(staged.has(space.seed)||spaceOpen(space,now))continue;
+    const starts:number[]=[];
+    for(let t=now-60;t>=Math.max(60,now-10800)&&starts.length<3;t-=60){
+      if(spaceOpen(space,t)&&!spaceOpen(space,t-60))starts.push(t);
+    }
+    if(starts.length<3)continue;
+    const [last,prev,first]=starts as [number,number,number];
+    if(Math.abs(last-2*prev+first)>60)continue;
+    const minutes=Math.round((last+(last-first)/2-now)/60);
+    if(minutes>=1&&minutes<=5&&(!best||minutes<best.minutes))best={space,minutes,bay};
+  }
+  return best;
+}

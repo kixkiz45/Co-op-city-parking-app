@@ -24,6 +24,8 @@ interface Props {
   mode: Mode;
   version: number;
   update: SceneUpdate;
+  departureAlert?:string;
+  marker?: [number,number];
   focus?: [number,number];
   onSeek: (t: number) => void;
   reducedMotion: boolean;
@@ -49,7 +51,7 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, marker, departureAlert, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [monitorActive,setMonitorActive]=useState(false);
@@ -89,7 +91,12 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
     scene.current?.update({ ...update, weather }, version);
   });
 
-  useEffect(() => { if (focus) scene.current?.focusPoint(focus); }, [focus]);
+  useEffect(()=>{
+    if(!ready||!focus||!scene.current)return;
+    if(scene.current.monitor.index>=0){scene.current.selectMonitor(-1);setMonitorActive(false);}
+    scene.current.focusPoint(focus);
+  },[focus,ready]);
+  useEffect(()=>{scene.current?.markDeparture(monitorActive?undefined:marker);},[marker,ready,monitorActive]);
 
   useEffect(()=>{
     if(mode!=="simulation" && scene.current && scene.current.monitor.index>=0){scene.current.selectMonitor(-1);setMonitorActive(false);}
@@ -98,6 +105,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   const isDesktop = useDesktopLayout();
   const jumpGroups = [
     { label: "Places", views: [
+      ["Bay Plaza footbridge · Bartow Avenue",()=>scene.current?.showMallBridge()],
       ["Tower playground near P.S. 160", () => scene.current?.showTowerCourtyard()],
       ["P.S. 160 entrance & flag", () => scene.current?.showSchoolFlag()],
       ["School gate on the frontage road", () => scene.current?.showSchoolGate()],
@@ -187,6 +195,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, on
   return (
     <figure className="scene3d" aria-label="3D view of the loop">
       <div className={`scene-wrap${monitorActive ? " monitoring" : ""}${onPickPoint ? " picking" : ""}`}>
+        {departureAlert&&!monitorActive&&<div className="cora-map-alert" role="status"><span className="cora-avatar"/><span><b>Cora · </b>{departureAlert}</span></div>}
         {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
         {hud && !monitorActive ? (
