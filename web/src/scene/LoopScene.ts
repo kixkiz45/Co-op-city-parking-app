@@ -1235,7 +1235,7 @@ export class LoopScene {
   }
 
   /** Eases (or jumps, with reduced motion) the camera to look at a curb side from across the street. */
-  flyTo(seg: SegmentId) {
+  flyTo(seg: SegmentId, guided=false) {
     const curb = this.geo.midpoint(seg);
     const out = this.geo.midpoint(seg, 1);
     const dx = out[0] - curb[0];
@@ -1243,7 +1243,9 @@ export class LoopScene {
     const l = Math.hypot(dx, dy) || 1;
     // Stand back on the far side of the road, raised, so parked cars and open spaces both show.
     const eye: Vec2 = [curb[0] - (dx / l) * 55, curb[1] - (dy / l) * 55];
-    this.moveCamera(v3(eye, 38), v3(curb, 0), !this.reducedMotion);
+    // Look over the trees across the road during Cora’s curb tour.
+    const viewpoint=guided?v3(curb,60).lerp(v3(eye,60),.48):v3(eye,38);
+    this.moveCamera(viewpoint, v3(curb, 0), !this.reducedMotion);
     this.host.dataset.focus = seg;
   }
 
@@ -1301,9 +1303,9 @@ export class LoopScene {
     this.departureMarker.visible=true;
   }
 
-  focusPoint(point: Vec2) {
+  focusPoint(point: Vec2, guided=false) {
     const aim = v3(point, 2);
-    this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
+    this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, guided&&!this.reducedMotion);
   }
 
   showNeighborhoodTraffic() {
@@ -1677,9 +1679,12 @@ export class LoopScene {
     if (u.origin) this.youPin.position.set(u.origin[0], 0, -u.origin[1]);
     this.youPin.scale.setScalar(2.2);
     this.host.dataset.origin = u.origin ? u.origin.join(",") : "";
+    const first=this.routeLine.children[0] as THREE.Mesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>|undefined;
+    first?.material.dispose();
     for (const c of this.routeLine.children) (c as THREE.Mesh).geometry.dispose();
     this.routeLine.clear();
     const pts = u.route ?? [];
+    this.host.dataset.routePoints=String(pts.length);
     if (pts.length < 2) return;
     const mat = new THREE.MeshBasicMaterial({ color: YOU, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
     for (let i = 0; i + 1 < pts.length; i++) {

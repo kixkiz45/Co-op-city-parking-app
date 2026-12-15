@@ -8,6 +8,7 @@ import { driverRooms } from "./server/driverRooms";
 export default defineConfig({
   plugins: [react(), driverRooms(), communityReadings(), localDesk()],
   base: "./",
+  optimizeDeps: { include: ["@huggingface/transformers"] },
   server: { host: "127.0.0.1", port: 5173 },
   preview: { host: "127.0.0.1", port: 4173 },
   test: {

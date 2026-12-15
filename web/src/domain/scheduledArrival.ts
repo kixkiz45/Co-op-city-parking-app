@@ -1,3 +1,4 @@
+import {outlook,walk} from "./coraTopics";
 import type { BaselineFixture, GeometryFixture } from "../contract/types";
 import { blockingNow, momentOf } from "./curbRules";
 import { baselineP } from "./forecast";
@@ -11,7 +12,7 @@ export async function scheduledArrival(q:string,plan:ArrivalPlan,geometry:Geomet
   const day=days.findIndex(d=>new RegExp("\\b"+d+"\\b","i").test(q));
   if(day<0)return;
   const time=q.match(/\b(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\.?\b/i);
-  if(!time||+time[1]!<1||+time[1]!>12)return "What time will you arrive? Try “Tuesday at 3 PM, with a 20 minute drive.”";
+  if(!time||+time[1]!<1||+time[1]!>12)return {text:"What time will you arrive? Try “Tuesday at 3 PM, with a 20 minute drive.”",segment:undefined};
   const travel=Number(q.match(/\b(\d{1,3})[- ]*(?:minutes?|mins?)\b/i)?.[1]??0);
   const arrival=((+time[1]!%12)+(time[3]!.toLowerCase()==="p"?12:0))*60+Number(time[2]??0)+travel;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
@@ -33,5 +34,6 @@ export async function scheduledArrival(q:string,plan:ArrivalPlan,geometry:Geomet
   const best=ranked[0],weekday=days[(day+Math.floor(arrival/1440))%7]!;
   const measured=await cameraEstimate(weekday,arrival%1440).catch(()=>"");
   const window=weekday+" "+localTime(arrival)+"–"+localTime(arrival+15);
-  return (best?`For ${window}, try ${segmentName(best.s.segment)} (${best.s.walkM} m walk). Across that window the lowest modeled chance of an opening is ${Math.round(best.p*100)}%, based on synthetic time-of-week history. Check the posted signs.`:`For ${window}, there is no supported curb within your walking limit.`)+(measured?" "+measured:"");
+  const text=best?`For ${window}, try ${segmentName(best.s.segment)}. ${outlook(best.p)} ${walk(best.s.walkM)} Check the posted signs.`:`For ${window}, I can’t find a curb within that walk.`;
+  return {text:text+(measured?" "+measured:""),segment:best?.s.segment};
 }

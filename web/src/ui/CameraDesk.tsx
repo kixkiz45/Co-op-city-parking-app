@@ -23,7 +23,6 @@ export function CameraDesk({scene,onActive,buildings,capacities}:{capacities?:Re
   useEffect(()=>{
     if(initial<0)return;
     scene.selectMonitor(initial);onActive(true);
-    requestAnimationFrame(()=>document.querySelector(".scene-wrap")?.scrollIntoView({block:"start"}));
   },[scene,initial,onActive]);
   useEffect(()=>{
     if(!open)return;
