@@ -29,6 +29,7 @@ export function mallBridge(){
   for(const side of [-1,1]){
     deck(side*34,7.6,side*90,3.8,0);
     deck(side*90,3.8,side*34,.05,side*5);
+    beam(concrete,[side*34,.05,side*5],[side*28,.05,side*5],4.4,.25);
     beam(concrete,[side*90,3.8,-2.2*side],[side*90,3.8,7.2*side],4.5,.45);
     for(const x of [34,62,90]){
       const h=7.6-(x-34)*3.8/56;

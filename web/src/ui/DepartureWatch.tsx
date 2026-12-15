@@ -44,7 +44,7 @@ export function DepartureWatch({street,streets,onStreet,action,forecasts,side,se
       {result.bay && <p>Bay {result.bay.slot+1} has a {Math.round(100*result.bay.probability)}% departure estimate based on {result.bay.support} comparable five-minute observations of occupied bays.</p>}
       <p>Trained on {days} synthetic days using curb, time of day and elapsed parking time. {result.curb && `The curb estimate uses ${result.curb.support} comparable windows. `}Another driver may reach an opening first.</p>
     </details>
-    <button className="btn" aria-pressed={watch===side} onClick={()=>setWatch(watch===side?null:side)}>{watch===side?"Stop departure alerts":"Watch this curb"}</button>
+    <button className="btn" aria-pressed={watch===side} onClick={()=>setWatch(watch===side?null:side)}>{watch===side?"Stop curb alerts":"Watch curb total"}</button>
     {watch&&<small>Watching {segmentName(watch)} · in-app alert at 60% or higher.</small>}
     <p role="status">{alert&&asOf>=alert.time&&asOf<alert.time+300?alert.text:""}</p>
     </>}

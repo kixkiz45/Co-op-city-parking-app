@@ -133,7 +133,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   // The scene comes alive on load (cars driving) unless the reader prefers reduced motion or the URL says ?autoplay=0.
   const [autoPlay] = useState(() => new URLSearchParams(location.search).get("autoplay") !== "0" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const [demoWatch]=useState(()=>new URLSearchParams(location.search).get("watch"));
-  const clock = useClock(duration, demoWatch ? 37800 : fixture.demo.now_t, autoPlay);
+  const clock = useClock(duration, demoWatch==="B-in" ? 39600 : demoWatch ? 37800 : fixture.demo.now_t, autoPlay);
   const [mode, setMode] = useState<Mode>("simulation");
   const [selected, setSelected] = useState<SegmentId | null>(null);
   const [watchFrom, setWatchFrom] = useState(0);
@@ -312,18 +312,19 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   const [outerStreet,setOuterStreet]=useState(()=>outerSpaces.find(s=>s.street===demoWatch)?.street??"");
   const [tracking,setTracking]=useState(false);
   const streetNames=useMemo(()=>Array.from(new Set(outerSpaces.map(s=>s.street))).sort(),[outerSpaces]);
+  const nextStreetBay=useMemo(()=>streetDeparture(outerSpaces,outerStreet,minute,stagedBays),[outerSpaces,outerStreet,minute]);
   const candidate=useMemo(()=>{
     if(outerStreet){
-      const next=streetDeparture(outerSpaces,outerStreet,minute,stagedBays);
+      const next=nextStreetBay;
       if(!next)return;
       return {at:next.space.at,key:outerStreet+":"+next.space.seed,message:outerStreet+" · Bay "+next.bay+" may clear in about "+next.minutes+" min. Based on repeating simulated vacancies."};
     }
     const bay=departures[departureSide].bay;
-    if(!bay)return;
+    if(!bay||bay.probability<.6)return;
     const id=snapshot.slots[departureSide].get(bay.slot);
     if(!id||replay.at(minute).slots[departureSide].get(bay.slot)!==id)return;
     return {at:geo.slotPoint(departureSide,bay.slot),key:departureSide+":"+id,message:departureName(departureSide)+" · Bay "+(bay.slot+1)+" has a "+Math.round(bay.probability*100)+"% simulated chance of leaving by "+departureUntil+"."};
-  },[departures,departureSide,departureUntil,outerStreet,outerSpaces,minute,geo,snapshot,replay]);
+  },[departures,departureSide,departureUntil,outerStreet,nextStreetBay,minute,geo,snapshot,replay]);
   const previewStarted=useRef(false);
   useEffect(()=>{
     if(demoWatch&&candidate&&!previewStarted.current){
@@ -341,6 +342,7 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
   },[candidate,tracking,notify]);
   function locateDeparture(){
     if(!candidate)return;
+    if(!outerStreet)setDepartureChoice(departureSide);
     setTracking(true);
     setUse3d(true);
     setMode("simulation");
@@ -462,10 +464,10 @@ function Demo({ data, fixture }: { data: StaticData; fixture: ScenarioFixture })
         </div>
         <DepartureWatch street={outerStreet} streets={streetNames} onStreet={street=>{setOuterStreet(street);setTracking(false);}}
           action={<>
-            {outerStreet&&!tracking&&<button className="btn" onClick={()=>setTracking(true)}>Watch this street</button>}
+            {!tracking&&<button className="btn" onClick={()=>{if(!outerStreet)setDepartureChoice(departureSide);setTracking(true);}}>{outerStreet?"Watch this street":"Watch for a car · 60%+"}</button>}
             <button className="btn" disabled={!candidate||!!no3dReason} onClick={locateDeparture}>Show car on map</button>
             {tracking&&<button className="btn" onClick={()=>setTracking(false)}>Stop tracking</button>}
-            <p role="status"><b>Cora · </b>{candidate?.message??"No reliable five-minute candidate on this street yet."}</p>
+            <p role="status"><b>Cora · </b>{candidate?.message??"No individual car meets the five-minute alert criteria yet."}</p>
           </>} forecasts={departures} side={departureSide} select={setDepartureChoice} asOf={minute}
           until={departureUntil} days={data.departures.days} onNotice={notify}/>
         <Playback clock={clock} duration={duration} startUtc={start} snapshotVersion={snapshot.version} onRestart={() => clock.setT(0)} />
