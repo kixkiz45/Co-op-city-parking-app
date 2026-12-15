@@ -228,7 +228,7 @@ export class LoopScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
 
@@ -1003,10 +1003,20 @@ export class LoopScene {
     for (const species of ["plane","locust","pine"] as const) {
       const foliage = species === "pine" ? pineTexture() : loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
       foliage.colorSpace = THREE.SRGBColorSpace;
-      foliage.anisotropy = 4;
+      foliage.anisotropy = Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      foliage.minFilter=THREE.LinearMipmapLinearFilter;
       const material = new THREE.MeshLambertMaterial({
-        map: foliage, color: 0xb4b79e, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
+        map: foliage, color: 0xc3c9ac, alphaTest: 0.32, side: THREE.DoubleSide, alphaToCoverage: true,
       });
+      // A symmetric coverage ramp keeps thin leaf clusters from blinking out
+      // when their mip level changes during a slow orbit.
+      material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace("#include <alphatest_fragment>",`
+          float feather = clamp(fwidth(diffuseColor.a) * 0.65, 0.09, 0.28);
+          diffuseColor.a = smoothstep(alphaTest - feather, alphaTest + feather, diffuseColor.a);
+          if (diffuseColor.a <= 0.0) discard;
+        `);
+      };
       const panel = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
       const crown = mergeGeometries([panel,panel.clone().rotateY(Math.PI/3),panel.clone().rotateY(2*Math.PI/3)]);
       const trees = new THREE.InstancedMesh(crown, material, spots.length);
@@ -1460,7 +1470,7 @@ export class LoopScene {
   private adapt(now: number) {
     const dt = this.lastFrame ? now - this.lastFrame : 0;
     this.lastFrame = now;
-    if (this.graphics !== "auto" || this.quality >= 3 || dt === 0 || document.hidden) return;
+    if (this.graphics !== "auto" || this.quality >= 3 || dt === 0 || document.hidden || !this.mapOnscreen) return;
     // A stalled frame counts once per 45 ms it took, so a GPU that stalls for seconds steps down at once.
     this.slowFrames = dt > 45 ? this.slowFrames + Math.floor(dt / 45) : Math.max(0, this.slowFrames - 1);
     if (this.slowFrames < 12) return;
@@ -1470,8 +1480,13 @@ export class LoopScene {
 
   private setQuality(q: number) {
     this.quality = Math.max(0, Math.min(3, q));
-    const ratio=this.quality===0 ? Math.min(window.devicePixelRatio,2) : this.quality===1 ? 1 : .75;
-    this.renderer.setPixelRatio(this.softwareRendering ? Math.min(ratio,this.quality<2 ? .75 : .55) : ratio);
+    // Drop shadow and crowd cost before undersampling fine edges.
+    const high=Math.min(2,Math.max(1.25,window.devicePixelRatio));
+    const medium=Math.min(1.5,Math.max(1,window.devicePixelRatio));
+    const hardware=[high,medium,1,.85];
+    const software=[1.25,1,.8,.65];
+    const ratios=this.softwareRendering?software:hardware;
+    this.renderer.setPixelRatio(ratios[this.quality]!);
     const shadows = this.quality < 2;
     if (this.renderer.shadowMap.enabled !== shadows) {
       this.renderer.shadowMap.enabled = shadows;
