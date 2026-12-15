@@ -826,7 +826,7 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
  .resident .playback .scrubber {flex:1;min-width:85px}
  .resident .playback-row {gap:8px}
  .resident .clock {font-size:12px}
- .resident .keys,.resident .playback>.muted,.resident .clock .muted {display:none}
+ .resident .keys,.resident .playback>.muted {display:none}
  .resident .scene-credit,.resident .scene3d figcaption {font-size:11px;margin:2px}
  .resident .map-actions {font-size:12px}
  .resident>.resident-strip {grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
