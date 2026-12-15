@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { curbFrameWidth, curbHorizontalFov } from "../scene/curbCamera";
 import type { GeometryFixture } from "../contract/types";
 import type { LoopScene } from "../scene/LoopScene";
-import { saveFrame, trafficHistory, type StreetFrame, observations, record, type BayEvent } from "../domain/cameraData";
+import { saveFrame, trafficArchive, type StreetFrame, observations, record, type BayEvent } from "../domain/cameraData";
 const ClipDetector=lazy(()=>import("./ClipDetector"));
 type RoadCount={vol:string;yr:string;m:string;d:string;hh:string;mm:string};
 const archive:RoadCount={vol:"68",yr:"2014",m:"9",d:"5",hh:"10",mm:"15"};
@@ -17,6 +17,7 @@ export function CameraDesk({scene,onActive,buildings}:{scene:LoopScene;buildings
   const [frame,setFrame]=useState<StreetFrame>();
   const [volume,setVolume]=useState(archive);
   const monitor=scene.monitor, mount=monitor.mounts[index];
+  const visible=frame?.tracks.filter(t=>!mount||t.sources.includes(mount.id))??[];
   useEffect(()=>{
     if(initial<0)return;
     scene.selectMonitor(initial);onActive(true);
@@ -82,7 +83,7 @@ export function CameraDesk({scene,onActive,buildings}:{scene:LoopScene;buildings
     <button className="btn" aria-expanded={open} onClick={()=>{if(open){choose(-1);setClip(false);}setOpen(!open);}}>Curb cameras · shared network ({monitor.mounts.length}) {open?"−":"+"}</button>
     {open&&<><div className="camera-switches" aria-label="Building camera selection">{monitor.mounts.map((m,i)=><button key={m.label} aria-pressed={index===i} onClick={()=>choose(i)}>{m.label}</button>)}<button onClick={()=>choose(-1)}>Overview</button></div>
     <section className="camera-network" aria-label="Shared camera network">
-      <div><strong>Shared camera network</strong><span>{mount ? `${direct.length} assigned bays · ${shared.length} shared by other cameras` : `${monitor.mounts.length} rooftop feeds · ${shared.length} distinct bays observed`}</span></div>
+      <div><strong>Shared camera network</strong><span>{mount ? `${direct.length} visible bays · ${shared.length} shared by other cameras` : `${monitor.mounts.length} rooftop feeds · ${shared.length} distinct bays observed`}</span></div>
       <details><summary>See around the corner</summary>
         <p>All {monitor.mounts.length} simulated cameras report here every second. {overlap} bays are visible from more than one camera and count once. {Math.max(0,monitor.totalBays-direct.length-shared.length)} mapped bays on these streets have no current reading.</p>
         {peers.map(({camera,i,rows})=><button key={camera.label} onClick={()=>choose(i)}>
@@ -90,19 +91,19 @@ export function CameraDesk({scene,onActive,buildings}:{scene:LoopScene;buildings
         </button>)}
       </details></section>
     {mount&&<><div className="camera-key" aria-label="Camera detection colors">{Object.entries(cameraColors).map(([name,color])=><span key={name}><i style={{background:color}}/>{name}</span>)}</div><strong>{mount.bay.street} · {buildings.find(b=>b.building_id===mount.tower)?.name} · lens {Math.round(mount.eye.y)} m above ground · {Math.round(curbHorizontalFov)}° wide · {Math.round(curbFrameWidth(mount))} m across at target · {Math.floor(time/60)}m {time%60}s</strong><p aria-live="off">{phase<6?"Driver walking to the parked vehicle":phase<7?"Driver boards":phase<14?"Vehicle pulls away":phase<19?"Bay vacant":phase<26?"Next vehicle pulls in":"Replacement parked"} · Simulated tracks · departure times are estimates</p><button onClick={()=>{monitor.paused=!monitor.paused;setPaused(monitor.paused);}}>{paused?"Resume sequence":"Pause sequence"}</button> <button onClick={()=>{monitor.restart();setPaused(false);setTime(0);}}>Replay turnover</button></>}
-    {mount?.id==="erdman-place"&&<div className="camera-switches">
-      <strong>Full street · {paused?"Paused":frame?"Saved at "+frame.seconds+"s":"Starting"}</strong>
-      {frame&&<span>{frame.tracks.filter(t=>t.status==="Moving").length} moving · {frame.tracks.filter(t=>t.status==="Parked"||t.status.includes("min")).length} parked · {frame.tracks.filter(t=>t.status==="Vacant").length} vacant</span>}
+    <div className="camera-switches">
+      <strong>{frame?frame.cameras.length+" cameras · Saved at "+frame.seconds+"s":"Starting network"}</strong>
+      {frame&&<span>{mount?mount.label:"Network"} · {visible.filter(t=>t.status==="Moving").length} moving · {visible.filter(t=>t.status==="Parked"||t.status.includes("min")).length} parked · {visible.filter(t=>t.status==="Vacant").length} vacant</span>}
+      {frame&&<span>{frame.tracks.filter(t=>t.sources.length>1).length} shared tracks counted once</span>}
       <button onClick={async()=>{
         try{
-          const rows=await trafficHistory();
-          const url=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:"application/json"}));
-          const a=document.createElement("a");a.href=url;a.download="erdman-traffic.json";a.click();
+          const url=URL.createObjectURL(await trafficArchive());
+          const a=document.createElement("a");a.href=url;a.download="camera-network.json";a.click();
           setTimeout(()=>URL.revokeObjectURL(url),1000);
         }catch{setError("Traffic export unavailable.");}
-      }}>Export street tracks</button>
-      <small>Latest 600 simulated snapshots in this browser · one per second while viewing · highway excluded</small>
-    </div>}
+      }}>Export all cameras</button>
+      <small>Latest 600 simulated snapshots · all cameras record once per second while the simulation runs, even with this panel closed · highway excluded</small>
+    </div>
     <details><summary>Street traffic source</summary><p>NYC DOT counted {volume.vol} southbound vehicles in 15 minutes on the frontage street between Einstein Loop South and North, {volume.m}/{volume.d}/{volume.yr} at {volume.hh}:{volume.mm.padStart(2,"0")}. This historical count sets the simulated flow there. <a href="https://data.cityofnewyork.us/d/7ym2-wayt">Traffic volume counts ↗</a></p></details>
     <details><summary>Observation log · {events.length} records</summary>
       <p>Stored in this browser. Replay uses the same simulated event IDs. A shared bay produces one event even when multiple cameras see it.</p>

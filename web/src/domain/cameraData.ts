@@ -47,7 +47,21 @@ export async function cameraEstimate(day:string,minute:number){
 }
 
 export type StreetTrack = {key:string;x:number;y:number;heading:number;status:import("./cameraStatus").CameraStatus};
-export type StreetFrame = {camera:string;seconds:number;recorded:string;source:"simulation";tracks:StreetTrack[]};
+export type StreetFrame = {
+  cameras:string[];seconds:number;recorded:string;source:"simulation";
+  tracks:(StreetTrack & {sources:string[]})[];
+};
+
+// One simulated identity per sample, even when several roofs see the same object.
+export function fuseTracks(feeds:Map<string,StreetTrack[]>,seconds:number):StreetFrame{
+  const unique=new Map<string,StreetFrame["tracks"][number]>();
+  for(const [camera,tracks] of feeds)for(const track of tracks){
+    const existing=unique.get(track.key);
+    if(!existing)unique.set(track.key,{...track,sources:[camera]});
+    else if(!existing.sources.includes(camera))existing.sources.push(camera);
+  }
+  return {cameras:[...feeds.keys()],seconds,recorded:new Date().toISOString(),source:"simulation",tracks:[...unique.values()]};
+}
 
 // Keep a bounded history separate from bay events and training samples.
 export async function saveFrame(frame:StreetFrame){
@@ -68,10 +82,28 @@ export async function saveFrame(frame:StreetFrame){
     tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
   });
 }
-export async function trafficHistory(){
+// Serialize one snapshot at a time so a full history never needs to be
+// materialized as hundreds of thousands of JavaScript objects at once.
+export async function trafficArchive(){
   const db=await open();
-  return new Promise<StreetFrame[]>((resolve,reject)=>{
-    const request=db.transaction("traffic").objectStore("traffic").getAll();
-    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  return new Promise<Blob>((resolve,reject)=>{
+    const chunks:BlobPart[]=["["];
+    const tx=db.transaction("traffic");
+    const request=tx.objectStore("traffic").openCursor();
+    request.onsuccess=()=>{
+      const cursor=request.result;
+      if(!cursor)return;
+      const row=cursor.value;
+      // Preserve previously saved single-camera observations.
+      if(!row.cameras){
+        row.cameras=[row.camera];
+        row.tracks=row.tracks.map((t:StreetTrack)=>({...t,sources:[row.camera]}));
+      }
+      if(chunks.length>1)chunks.push(",");
+      chunks.push(new Blob([JSON.stringify(row)]));
+      cursor.continue();
+    };
+    tx.onabort=()=>reject(tx.error);
+    tx.oncomplete=()=>resolve(new Blob([...chunks,"]"],{type:"application/json"}));
   });
 }
