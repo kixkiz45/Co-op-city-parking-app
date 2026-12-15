@@ -1,3 +1,5 @@
+import { mallPoint, mallWings } from "./einsteinMall";
+import type {StreetTrack,StreetFrame} from "../domain/cameraData";
 import {cameraColors,bayStatus,type CameraStatus} from "../domain/cameraStatus";
 import * as THREE from "three";
 import type { SiteFixture } from "../contract/types";
@@ -95,12 +97,17 @@ export class CurbCamera {
   onChange?: (change:BayChange)=>void;
   censusMinute=-1;
   private lastSample=-1;
+  readonly loopVehicles:StreetTrack[]=[];
+  readonly loopSpaces:StreetTrack[]=[];
+  onFrame?: (frame:StreetFrame)=>void;
+  private recordedSecond=-1;
   private anchor=0;
   private coverageAspect=0;
   private readonly mountByBay=new Map<NeighborhoodSpace,number>();
   private coverage=new Map<NeighborhoodSpace,number[]>();
   private fleet=new PassengerFleet(placements.length);
   private people:THREE.Mesh[];
+  private readonly allSpaces:NeighborhoodSpace[];
   private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
   private statusMinute=-1;
@@ -110,10 +117,15 @@ export class CurbCamera {
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
     this.mounts=cameraMounts(spaces,site);
     this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
+    this.allSpaces=spaces;
     this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
     this.mounts.forEach((m,index)=>{this.staged.add(m.bay);this.mountByBay.set(m.bay,index);});
     // An object behind a facade cannot be observed by this camera.
-    this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
+    const wings=mallWings.map(([x,z,w,d,h])=>({
+      footprint:[mallPoint(x-w/2,z-d/2),mallPoint(x+w/2,z-d/2),mallPoint(x+w/2,z+d/2),mallPoint(x-w/2,z+d/2)],
+      height_m:h+.2
+    }));
+    this.silhouettes=this.mounts.map(({eye})=>[...site.buildings,...wings].flatMap(building=>{
       if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<500))return [];
       return building.footprint.map(([x,y],i)=>{
         const end=building.footprint[(i+1)%building.footprint.length]!;
@@ -137,7 +149,7 @@ export class CurbCamera {
     }
   }
   select(i:number){
-    this.index=i;this.lastDraw=-1;
+    this.index=i;this.lastDraw=-1;this.recordedSecond=-1;
     this.overlay.hidden=i<0;
     for(const person of this.people)person.visible=false;
   }
@@ -213,7 +225,10 @@ export class CurbCamera {
     if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
-    const mark=(px:number,py:number,heading:number,status:CameraStatus,label="")=>{
+    const wide=this.mounts[this.index]!.id==="erdman-place";
+    const tracks:StreetTrack[]=[];
+    const capture=wide&&!this.paused&&this.recordedSecond!==second;
+    const mark=(px:number,py:number,heading:number,status:CameraStatus,label="",key="demo")=>{
       const ped=status==="Walking";
       if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
       if(this.blocked(this.index,px,py))return;
@@ -225,6 +240,9 @@ export class CurbCamera {
         const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
       }
       if(r<0||l>w||bottom<0||top>h)return;
+      // Require a complete box at the sensor edge for full-street samples.
+      if(wide&&(l<w*.02||r>w*.98||top<h*.02||bottom>h*.98))return;
+      if(capture)tracks.push({key,x:px,y:py,heading,status});
       const color=cameraColors[status];
       ctx.setLineDash(status==="Vacant"?[5,3]:[]);
       ctx.strokeStyle="#0b192b9c";
@@ -248,24 +266,35 @@ export class CurbCamera {
       this.statuses.clear();
     }
     const inside=this.masks[this.index]!;
-    for(const [space,sources] of this.coverage){
-      if(!sources.includes(this.index)||this.staged.has(space))continue;
+    const drawBay=(space:NeighborhoodSpace)=>{
+      if(this.staged.has(space))return;
       let status=this.statuses.get(space);
       if(!status){
         status=bayStatus(space,this.censusMinute*60);
         this.statuses.set(space,status);
       }
-      mark(...space.at,space.heading,status,status==="≤5 min"?"≤5m":"");
+      mark(...space.at,space.heading,status,status==="≤5 min"?"≤5m":"","bay-"+space.seed);
+    };
+    if(wide){
+      for(const space of this.allSpaces)drawBay(space);
+      for(const t of this.loopVehicles)mark(t.x,t.y,t.heading,t.status,"","loop-"+t.key);
+      for(const t of this.loopSpaces)mark(t.x,t.y,t.heading,t.status,"","slot-"+t.key);
+    }else{
+      for(const [space,sources] of this.coverage)if(sources.includes(this.index))drawBay(space);
     }
-    for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"Moving");
-    for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"Walking");
+    for(const c of cars)if(!c.highway&&(wide||inside(c.x,c.y)))mark(c.x,c.y,c.heading,"Moving","","traffic-"+c.key);
+    for(const p of people)if(wide||inside(p.x,p.y))mark(p.x,p.y,p.heading,"Walking","","walk-"+p.key);
     if(phase>=14&&phase<19)mark(...bay.at,bay.heading,"Vacant","OPEN");
     if(Number.isFinite(x)&&inside(x,y)){
       const status=phase<7?"≤5 min":phase>=26?"Parked":"Moving";
       mark(x,y,heading,status,status.toUpperCase());
     }
     const person=this.people[this.index]!;
-    if(person.visible)mark(person.position.x,-person.position.z,0,"Walking","WALKING");
+    if(person.visible)mark(person.position.x,-person.position.z,0,"Walking","WALKING","walk-demo");
+    if(capture){
+      this.recordedSecond=second;
+      this.onFrame?.({camera:"erdman-place",seconds:second,recorded:new Date().toISOString(),source:"simulation",tracks});
+    }
   }
   dispose(){this.overlay.remove();}
 }

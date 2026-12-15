@@ -9,6 +9,7 @@ const origin: Vec2 = [-15.5, -48.8];
 export function mallPoint(x: number, depth: number): Vec2 {
   return [origin[0] + cos * x + sin * depth, origin[1] + sin * x - cos * depth];
 }
+export const mallWings = [[32,-8,64,16,5.2],[34,-79,60,26,5.5],[48,-41,30,50,7.3]] as const;
 export const mallBoundary = [[-3, 6], [69, 6], [69, -99], [-3, -99]].map(([x,z]) => mallPoint(x!,z!));
 export const mallPromenades = [3, -95].map(z => [mallPoint(1,z), mallPoint(60,z)]);
 const south = ["MNY DELI", "CO-OP CITY PHARMACY", "JADE PALACE", "SECTION 5 BARBER SHOP", "ANDY’S TERIYAKI & TACO", "KILSIS HAIRSTYLISTS", "TOWNHOUSE CLEANERS"];
@@ -46,8 +47,7 @@ export function buildEinsteinMall(scene: THREE.Scene) {
   function wing(x:number,z:number,w:number,d:number,h:number) {
     box(x,h/2,z,w,h,d,brick); box(x,h+.1,z,w+.25,.2,d+.25,roof);
   }
-  wing(32,-8,64,16,5.2); wing(34,-79,60,26,5.5);
-  wing(48,-41,30,50,7.3);
+  for(const [x,z,w,d,h] of mallWings)wing(x,z,w,d,h);
   for (const [x,z,h] of [[41,-30,7.3],[51,-52,7.3],[24,-80,5.5],[45,-9,5.2]] as const) box(x,h+.8,z,3.8,1.2,2.2,coping);
   for (const [names,z,width,center,reverse] of [[south,.025,64,32,false],[north,-92.025,60,34,true]] as const) {
     const direction = reverse ? -1 : 1;

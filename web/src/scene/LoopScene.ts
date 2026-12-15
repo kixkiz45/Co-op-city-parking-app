@@ -1784,6 +1784,7 @@ export class LoopScene {
   }
 
   private updateOpenSpaces(u: SceneUpdate) {
+    this.monitor.loopSpaces.length=0;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -1798,6 +1799,7 @@ export class LoopScene {
         if (n >= MAX_OPEN) break;
         const p = this.geo.slotPoint(seg, slot);
         m.compose(new THREE.Vector3(p[0], 0.34, -p[1]), q, one);
+        this.monitor.loopSpaces.push({x:p[0],y:p[1],heading:this.geo.parkedHeading(seg),key:seg+"-"+slot,status:"Vacant"});
         this.openPads.setMatrixAt(n, m);
         this.openBeams.setMatrixAt(n, m);
         this.openPads.setColorAt(n, color);
@@ -1834,6 +1836,7 @@ export class LoopScene {
   }
 
   private updateCars(u: SceneUpdate) {
+    this.monitor.loopVehicles.length=0;
     const parts = Object.values(this.carParts);
     const { body } = this.carParts;
     const m = new THREE.Matrix4();
@@ -1866,6 +1869,7 @@ export class LoopScene {
       seen.set(raw.id, d);
       const p = { ...raw, x: d.x, y: d.y, heading: d.h };
       const h = hashId(p.id);
+      this.monitor.loopVehicles.push({x:p.x,y:p.y,heading:p.heading,key:p.id,status:p.state==="parked"?"Parked":"Moving"});
       // About one car in four is a taller, longer SUV.
       const suv = h % 4 === 0;
       scale.set(suv ? 1.08 : 1, suv ? 1.18 : 1, suv ? 1.06 : 1);
