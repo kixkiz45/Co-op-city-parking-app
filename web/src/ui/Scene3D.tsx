@@ -1,3 +1,4 @@
+import {cameraColors} from "../domain/cameraStatus";
 import { useDesktopLayout } from "./useDesktopLayout";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -198,6 +199,15 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, ma
         {departureAlert&&!monitorActive&&<div className="cora-map-alert" role="status"><span className="cora-avatar"/><span><b>Cora · </b>{departureAlert}</span></div>}
         {onPickPoint ? <div className="pick-hint" role="status">Tap where you are</div> : null}
       <div className="scene-host" ref={host} data-testid="scene-3d" role="img" aria-label={`3D view, ${caption}. The same information is in the list and the 2D schematic.`} />
+        {monitorActive && mode==="simulation" && (
+          <div className="camera-key" role="group" aria-label="Camera detection colors">
+            {Object.entries(cameraColors).map(([name,color])=>(
+              <span key={name}><i style={{borderColor:color,borderStyle:name==="Vacant"?"dashed":"solid"}}/>
+                {name==="≤5 min"?"May leave ≤5 min":name==="6–60 min"?"May leave 6–60 min":name==="Walking"?"Pedestrian":name==="Vacant"?"Empty space":name}
+              </span>
+            ))}
+          </div>
+        )}
         {hud && !monitorActive ? (
           <div className="scene-hud" aria-hidden="true" data-testid="scene-hud">
             <strong style={{ color: hud.color }}>{hud.value}</strong>
