@@ -9,15 +9,22 @@ export function streetDeparture(spaces:NeighborhoodSpace[],street:string,now:num
     if(space.street!==street)continue;
     bay++;
     if(staged.has(space.seed)||spaceOpen(space,now))continue;
+    const minutes=minutesToVacancy(space,now);
+    if(minutes===undefined)continue;
+    if(minutes>=1&&minutes<=5&&(!best||minutes<best.minutes))best={space,minutes,bay};
+  }
+  return best;
+}
+
+
+export function minutesToVacancy(space:NeighborhoodSpace,now:number){
     const starts:number[]=[];
     for(let t=now-60;t>=Math.max(60,now-10800)&&starts.length<3;t-=60){
       if(spaceOpen(space,t)&&!spaceOpen(space,t-60))starts.push(t);
     }
-    if(starts.length<3)continue;
+    if(starts.length<3)return undefined;
     const [last,prev,first]=starts as [number,number,number];
-    if(Math.abs(last-2*prev+first)>60)continue;
+    if(Math.abs(last-2*prev+first)>60)return undefined;
     const minutes=Math.round((last+(last-first)/2-now)/60);
-    if(minutes>=1&&minutes<=5&&(!best||minutes<best.minutes))best={space,minutes,bay};
-  }
-  return best;
+    return minutes>0?minutes:undefined;
 }

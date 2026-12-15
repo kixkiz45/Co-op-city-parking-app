@@ -744,3 +744,6 @@ td.st-unknown, td.band-unknown { color: var(--unknown); font-weight: 600; }
 }
 .scene-weather span {color:#fff}
 .scene-legend i {box-shadow:0 0 0 1px #132339b3}
+.camera-key {display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0;font-size:.85rem;font-weight:700}
+.camera-key span {display:inline-flex;align-items:center;gap:6px}
+.camera-key i {width:13px;height:13px;border-radius:4px;border:1px solid #172e4933}

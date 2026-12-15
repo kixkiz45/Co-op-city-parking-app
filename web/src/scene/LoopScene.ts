@@ -1405,7 +1405,7 @@ export class LoopScene {
     const transform = new THREE.Object3D();
     this.neighborhoodCars.reset();
     this.visibleOuterSpaces.length=0;
-    this.monitor.parked=[];
+
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
@@ -1421,8 +1421,7 @@ export class LoopScene {
       transform.rotation.y = space.heading;
       transform.updateMatrix();
       this.neighborhoodCars.place(space.seed,transform.matrix);
-      const bay=this.monitor.bay;
-      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<440)this.monitor.parked.push(space);
+
     }
     this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();

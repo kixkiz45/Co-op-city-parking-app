@@ -1,3 +1,4 @@
+import {cameraColors,bayStatus,type CameraStatus} from "../domain/cameraStatus";
 import * as THREE from "three";
 import type { SiteFixture } from "../contract/types";
 import type { NeighborhoodSpace } from "../domain/neighborhood";
@@ -102,7 +103,8 @@ export class CurbCamera {
   private people:THREE.Mesh[];
   private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
-  parked:NeighborhoodSpace[]=[];
+  private statusMinute=-1;
+  private readonly statuses=new Map<NeighborhoodSpace,CameraStatus>();
   private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
@@ -211,27 +213,59 @@ export class CurbCamera {
     if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
-    const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
+    const mark=(px:number,py:number,heading:number,status:CameraStatus,label="")=>{
+      const ped=status==="Walking";
       if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
       if(this.blocked(this.index,px,py))return;
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
-      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
+      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,status==="Vacant"?.26:ped?1.9:1.8]){
         const len=ped?.35:2.25,wid=ped?.35:.98;
         const p=new THREE.Vector3(px+a*len*Math.cos(heading)-b*wid*Math.sin(heading),height,-py-a*len*Math.sin(heading)-b*wid*Math.cos(heading)).project(camera);
         if(p.z>1||p.z< -1)return;
         const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
       }
       if(r<0||l>w||bottom<0||top>h)return;
-      ctx.strokeStyle=ctx.fillStyle=ped?"#ff6868":"#54ffac";ctx.lineWidth=1.5;ctx.strokeRect(l,top,r-l,bottom-top);
-      ctx.font="bold 11px monospace";ctx.fillText(label,l,Math.max(11,top-3));
+      const color=cameraColors[status];
+      ctx.setLineDash(status==="Vacant"?[5,3]:[]);
+      ctx.strokeStyle="#0b192b9c";
+      ctx.lineWidth=3;
+      ctx.strokeRect(l,top,r-l,bottom-top);
+      ctx.strokeStyle=color;
+      ctx.lineWidth=status==="≤5 min"?2.8:1.6;
+      ctx.strokeRect(l,top,r-l,bottom-top);
+      ctx.setLineDash([]);
+      if(label){
+        ctx.font="bold 11px monospace";
+        ctx.strokeStyle="#101c2d";
+        ctx.lineWidth=3;
+        ctx.strokeText(label,l,Math.max(11,top-3));
+        ctx.fillStyle=color;
+        ctx.fillText(label,l,Math.max(11,top-3));
+      }
     };
+    if(this.statusMinute!==this.censusMinute){
+      this.statusMinute=this.censusMinute;
+      this.statuses.clear();
+    }
     const inside=this.masks[this.index]!;
-    for(const s of this.parked)if(s.street===bay.street)mark(s.at[0],s.at[1],s.heading,"");
-    for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"V"+c.key);
-    for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"P"+p.key,true);
-    if(Number.isFinite(x)&&inside(x,y))mark(x,y,heading,phase<7||phase>=26?"PARKED":"MOVING");
+    for(const [space,sources] of this.coverage){
+      if(!sources.includes(this.index)||this.staged.has(space))continue;
+      let status=this.statuses.get(space);
+      if(!status){
+        status=bayStatus(space,this.censusMinute*60);
+        this.statuses.set(space,status);
+      }
+      mark(...space.at,space.heading,status,status==="≤5 min"?"≤5m":"");
+    }
+    for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"Moving");
+    for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"Walking");
+    if(phase>=14&&phase<19)mark(...bay.at,bay.heading,"Vacant","OPEN");
+    if(Number.isFinite(x)&&inside(x,y)){
+      const status=phase<7?"≤5 min":phase>=26?"Parked":"Moving";
+      mark(x,y,heading,status,status.toUpperCase());
+    }
     const person=this.people[this.index]!;
-    if(person.visible)mark(person.position.x,-person.position.z,0,"WALKING",true);
+    if(person.visible)mark(person.position.x,-person.position.z,0,"Walking","WALKING");
   }
   dispose(){this.overlay.remove();}
 }
