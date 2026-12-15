@@ -31,7 +31,7 @@ export function CoraVoice({text,open}:{text:string;open:boolean}){
       engine??=loadVoice().catch(error=>{engine=undefined;throw error;});
       const model=await engine;
       if(id!==sequence.current)return;
-      const result=await model.generate(words.slice(0,500),{speed:1.15});
+      const result=await model.generate(words.slice(0,500),{speed:1.35});
       if(id!==sequence.current)return;
       const audio=await ctx.decodeAudioData(new Uint8Array(result.wavData()).buffer);
       if(id!==sequence.current)return;

@@ -103,7 +103,8 @@ const open = async (page, query = "", { live = false } = {}) => {
   const t0 = Date.now();
   const q = live ? query : `${query}${query ? "&" : "?"}autoplay=0`;
   await page.goto(BASE + q);
-  await page.getByTestId("plan-result").waitFor({ timeout: 15000 });
+  // Hosted Chrome uses software rendering. Keep local deadlines and all content assertions.
+  await page.getByTestId("plan-result").waitFor({ timeout: process.env.GITHUB_ACTIONS ? 45000 : 15000 });
   return Date.now() - t0;
 };
 const versions = (page) =>
@@ -255,7 +256,7 @@ async function main() {
       await open(page);
       const scene = page.getByTestId("scene-3d");
       await page.getByTestId("graphics").selectOption("high");
-      await page.waitForFunction(() => Number(document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-people-loaded")) >= 3, null, { timeout: 30000 });
+      await page.waitForFunction(() => Number(document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-people-loaded")) >= 3, null, { timeout: process.env.GITHUB_ACTIONS ? 75000 : 30000 });
       const loaded = await scene.getAttribute("data-people-loaded");
       expectTrue((await scene.getAttribute("data-quality")) === "0", "High did not raise quality");
       await page.getByTestId("graphics").selectOption("low");
@@ -294,13 +295,13 @@ async function main() {
       const chip = page.getByTestId("scene-weather");
       expectTrue(/synthetic weather/.test(await chip.innerText()), "weather chip must say it is synthetic");
       await page.getByTestId("weather").selectOption("rain");
-      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "rain", null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "rain", null, { timeout: process.env.GITHUB_ACTIONS ? 20000 : 5000 });
       expectTrue(Number(await scene.getAttribute("data-precipitation")) > 0, "no rain drawn");
       expectTrue(/rain/i.test(await chip.innerText()), "chip does not say rain");
       await page.getByTestId("weather").selectOption("snow");
-      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "snow", null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-weather") === "snow", null, { timeout: process.env.GITHUB_ACTIONS ? 20000 : 5000 });
       await page.getByTestId("weather").selectOption("fog");
-      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-precipitation") === "0", null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector("[data-testid=scene-3d]")?.getAttribute("data-precipitation") === "0", null, { timeout: process.env.GITHUB_ACTIONS ? 20000 : 5000 });
       return (await chip.innerText()).replace(/\s+/g, " ");
     });
 

@@ -2,7 +2,7 @@
 
 Open Cora and choose **Show me where to park**. Cora shows the suggested curb, then **Show backup** switches sides or streets. The blue line follows the simulation road graph from the selected starting point or approach. It does not provide turn-by-turn navigation. A scheduled question such as “Tuesday 3 PM + 20 minute drive” previews a location in the current scene. The clock does not jump to Tuesday.
 
-**Hear Cora** enables local speech for the session until mute or close. KittenTTS uses Bella at 1.15 speed. The greeting uses a nine-frame sprite with a reduced-motion alternative.
+**Hear Cora** enables local speech for the session until mute or close. KittenTTS uses Bella at 1.35 speed. The greeting uses a nine-frame sprite with a reduced-motion alternative.
 
 ## What learns
 
