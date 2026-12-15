@@ -1,3 +1,6 @@
+import { mallPoint, mallWings } from "./einsteinMall";
+import type {StreetTrack,StreetFrame} from "../domain/cameraData";
+import {cameraColors,bayStatus,type CameraStatus} from "../domain/cameraStatus";
 import * as THREE from "three";
 import type { SiteFixture } from "../contract/types";
 import type { NeighborhoodSpace } from "../domain/neighborhood";
@@ -9,16 +12,16 @@ import { PassengerFleet } from "./passengerFleet";
 
 export type Track = {highway?:boolean;x:number;y:number;key:number;heading:number};
 type Mount = {id:string;label:string;tower:string; base:THREE.Vector3; bay:NeighborhoodSpace; eye:THREE.Vector3; aim:THREE.Vector3};
-// Mounts sit 0.65 m inside the selected street-facing roof edges in survey metres.
-const placements=[
-  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,124.86],space:294587},
-  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-208.36,235.90],space:3889058},
-  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.50,126.22],space:598676},
-  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[13.53,148.65],space:576779},
-  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-98.81,316.74],space:2020184},
-  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[51.53,378.36],space:778549},
-  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.64,151.59],space:1454953},
-  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[47.47,363.95],space:951845},
+// Mounts sit just inside the selected street-facing roof edges in survey metres.
+export const placements=[
+  {id:"school-gate",label:"School gate frontage",tower:"B10",roof:[-163.21,123.963],space:117201},
+  {id:"boller-avenue",label:"Boller Avenue",tower:"B10",roof:[-209.774,236.183],space:4100462},
+  {id:"school-angled-parking",label:"School angled parking",tower:"B7",roof:[-100.744,125.362],space:2237968},
+  {id:"erdman-place",label:"Erdman parking approach",tower:"B5",roof:[18.844,137.857],space:576779},
+  {id:"hunter-avenue",label:"Hunter Avenue",tower:"B11",roof:[-145.938,272.762],space:2020184},
+  {id:"erskine-place",label:"Erskine Place",tower:"B12",roof:[67.501,374.48],space:778549},
+  {id:"elgar-place",label:"Elgar Place",tower:"B8",roof:[125.387,150.732],space:1454953},
+  {id:"earhart-lane",label:"Earhart Lane",tower:"B12",roof:[46.69,363.511],space:200783},
 ] as const;
 
 // Rectilinear simulated lens, 7.2 mm active sensor width and 2.4 mm focal length.
@@ -94,23 +97,35 @@ export class CurbCamera {
   onChange?: (change:BayChange)=>void;
   censusMinute=-1;
   private lastSample=-1;
+  readonly loopVehicles:StreetTrack[]=[];
+  readonly loopSpaces:StreetTrack[]=[];
+  onFrame?: (frame:StreetFrame)=>void;
+  private recordedSecond=-1;
   private anchor=0;
   private coverageAspect=0;
+  private readonly mountByBay=new Map<NeighborhoodSpace,number>();
   private coverage=new Map<NeighborhoodSpace,number[]>();
   private fleet=new PassengerFleet(placements.length);
   private people:THREE.Mesh[];
+  private readonly allSpaces:NeighborhoodSpace[];
   private readonly spaces:NeighborhoodSpace[];
   private lastDraw=-1;
-  parked:NeighborhoodSpace[]=[];
+  private statusMinute=-1;
+  private readonly statuses=new Map<NeighborhoodSpace,CameraStatus>();
   private readonly silhouettes:{x:number;y:number;dx:number;dy:number;roof:number}[][];
   private readonly masks:ReturnType<typeof streetCoverage>[];
   constructor(scene:THREE.Scene,host:HTMLElement,site:SiteFixture,spaces:NeighborhoodSpace[],person:THREE.BufferGeometry){
     this.mounts=cameraMounts(spaces,site);
     this.maneuvers=this.mounts.map(m=>curbManeuver(site,m.bay));
+    this.allSpaces=spaces;
     this.spaces=spaces.filter(s=>this.mounts.some(m=>m.bay.street===s.street));
-    for(const m of this.mounts)this.staged.add(m.bay);
+    this.mounts.forEach((m,index)=>{this.staged.add(m.bay);this.mountByBay.set(m.bay,index);});
     // An object behind a facade cannot be observed by this camera.
-    this.silhouettes=this.mounts.map(({eye})=>site.buildings.flatMap(building=>{
+    const wings=mallWings.map(([x,z,w,d,h])=>({
+      footprint:[mallPoint(x-w/2,z-d/2),mallPoint(x+w/2,z-d/2),mallPoint(x+w/2,z+d/2),mallPoint(x-w/2,z+d/2)],
+      height_m:h+.2
+    }));
+    this.silhouettes=this.mounts.map(({eye})=>[...site.buildings,...wings].flatMap(building=>{
       if(!building.footprint.some(([x,y])=>Math.hypot(x-eye.x,y+eye.z)<500))return [];
       return building.footprint.map(([x,y],i)=>{
         const end=building.footprint[(i+1)%building.footprint.length]!;
@@ -134,7 +149,7 @@ export class CurbCamera {
     }
   }
   select(i:number){
-    this.index=i;this.lastDraw=-1;
+    this.index=i;this.lastDraw=-1;this.recordedSecond=-1;
     this.overlay.hidden=i<0;
     for(const person of this.people)person.visible=false;
   }
@@ -181,7 +196,7 @@ export class CurbCamera {
     if(second!==this.lastSample){
       this.lastSample=second;
       for(const [space,sources] of this.coverage){
-        const staged=this.mounts.findIndex(m=>m.bay===space);
+        const staged=this.mountByBay.get(space)??-1;
         const t=staged>=0?this.phaseAt(staged):0;
         const occupied=staged>=0?(t<7||t>=26):!spaceOpen(space,this.censusMinute*60);
         const change=this.network.observe(space,occupied,sources,second);
@@ -210,27 +225,76 @@ export class CurbCamera {
     if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const ctx=canvas.getContext("2d")!;ctx.clearRect(0,0,w,h);
-    const mark=(px:number,py:number,heading:number,label:string,ped=false)=>{
+    const wide=this.mounts[this.index]!.id==="erdman-place";
+    const tracks:StreetTrack[]=[];
+    const capture=wide&&!this.paused&&this.recordedSecond!==second;
+    const mark=(px:number,py:number,heading:number,status:CameraStatus,label="",key="demo")=>{
+      const ped=status==="Walking";
       if(!Number.isFinite(px)||Math.hypot(px-bay.at[0],py-bay.at[1])>440)return;
       if(this.blocked(this.index,px,py))return;
       let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
-      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,ped?1.9:1.8]){
+      for(const a of [-1,1])for(const b of [-1,1])for(const height of [.22,status==="Vacant"?.26:ped?1.9:1.8]){
         const len=ped?.35:2.25,wid=ped?.35:.98;
         const p=new THREE.Vector3(px+a*len*Math.cos(heading)-b*wid*Math.sin(heading),height,-py-a*len*Math.sin(heading)-b*wid*Math.cos(heading)).project(camera);
         if(p.z>1||p.z< -1)return;
         const u=(1+p.x)*w/2,v=(1-p.y)*h/2;l=Math.min(l,u);r=Math.max(r,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
       }
       if(r<0||l>w||bottom<0||top>h)return;
-      ctx.strokeStyle=ctx.fillStyle=ped?"#ff6868":"#54ffac";ctx.lineWidth=1.5;ctx.strokeRect(l,top,r-l,bottom-top);
-      ctx.font="bold 11px monospace";ctx.fillText(label,l,Math.max(11,top-3));
+      // Require a complete box at the sensor edge for full-street samples.
+      if(wide&&(l<w*.02||r>w*.98||top<h*.02||bottom>h*.98))return;
+      if(capture)tracks.push({key,x:px,y:py,heading,status});
+      const color=cameraColors[status];
+      ctx.setLineDash(status==="Vacant"?[5,3]:[]);
+      ctx.strokeStyle="#0b192b9c";
+      ctx.lineWidth=3;
+      ctx.strokeRect(l,top,r-l,bottom-top);
+      ctx.strokeStyle=color;
+      ctx.lineWidth=status==="≤5 min"?2.8:1.6;
+      ctx.strokeRect(l,top,r-l,bottom-top);
+      ctx.setLineDash([]);
+      if(label){
+        ctx.font="bold 11px monospace";
+        ctx.strokeStyle="#101c2d";
+        ctx.lineWidth=3;
+        ctx.strokeText(label,l,Math.max(11,top-3));
+        ctx.fillStyle=color;
+        ctx.fillText(label,l,Math.max(11,top-3));
+      }
     };
+    if(this.statusMinute!==this.censusMinute){
+      this.statusMinute=this.censusMinute;
+      this.statuses.clear();
+    }
     const inside=this.masks[this.index]!;
-    for(const s of this.parked)if(s.street===bay.street)mark(s.at[0],s.at[1],s.heading,"");
-    for(const c of cars)if(!c.highway&&inside(c.x,c.y))mark(c.x,c.y,c.heading,"V"+c.key);
-    for(const p of people)if(inside(p.x,p.y))mark(p.x,p.y,p.heading,"P"+p.key,true);
-    if(Number.isFinite(x)&&inside(x,y))mark(x,y,heading,phase<7||phase>=26?"PARKED":"MOVING");
+    const drawBay=(space:NeighborhoodSpace)=>{
+      if(this.staged.has(space))return;
+      let status=this.statuses.get(space);
+      if(!status){
+        status=bayStatus(space,this.censusMinute*60);
+        this.statuses.set(space,status);
+      }
+      mark(...space.at,space.heading,status,status==="≤5 min"?"≤5m":"","bay-"+space.seed);
+    };
+    if(wide){
+      for(const space of this.allSpaces)drawBay(space);
+      for(const t of this.loopVehicles)mark(t.x,t.y,t.heading,t.status,"","loop-"+t.key);
+      for(const t of this.loopSpaces)mark(t.x,t.y,t.heading,t.status,"","slot-"+t.key);
+    }else{
+      for(const [space,sources] of this.coverage)if(sources.includes(this.index))drawBay(space);
+    }
+    for(const c of cars)if(!c.highway&&(wide||inside(c.x,c.y)))mark(c.x,c.y,c.heading,"Moving","","traffic-"+c.key);
+    for(const p of people)if(wide||inside(p.x,p.y))mark(p.x,p.y,p.heading,"Walking","","walk-"+p.key);
+    if(phase>=14&&phase<19)mark(...bay.at,bay.heading,"Vacant","OPEN");
+    if(Number.isFinite(x)&&inside(x,y)){
+      const status=phase<7?"≤5 min":phase>=26?"Parked":"Moving";
+      mark(x,y,heading,status,status.toUpperCase());
+    }
     const person=this.people[this.index]!;
-    if(person.visible)mark(person.position.x,-person.position.z,0,"WALKING",true);
+    if(person.visible)mark(person.position.x,-person.position.z,0,"Walking","WALKING","walk-demo");
+    if(capture){
+      this.recordedSecond=second;
+      this.onFrame?.({camera:"erdman-place",seconds:second,recorded:new Date().toISOString(),source:"simulation",tracks});
+    }
   }
   dispose(){this.overlay.remove();}
 }

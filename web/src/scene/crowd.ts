@@ -101,6 +101,7 @@ export class Crowd {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const manifest: Manifest = await fetch(`${this.baseUrl}manifest.json`).then((r) => r.json());
     const clips = (await loader.loadAsync(`${this.baseUrl}${manifest.clips}`)).animations;
+    for(const animation of clips)animation.tracks=animation.tracks.filter(track=>track.name!=="MotionExtractionHelper.position");
     const clip = (name: string) => clips.find((c) => c.name === name)!;
     // The clips carry adult bone offsets; children take only the joint rotations so they keep their own proportions.
     const childClip = new Map<string, THREE.AnimationClip>();

@@ -2,8 +2,8 @@ export type BayEvent={id:string; source:"simulation"|"video"; camera:string; bay
 let database:Promise<IDBDatabase>|undefined;
 function open(){
   return database??=new Promise((resolve,reject)=>{
-    const r=indexedDB.open("coop-curb-observations",2);
-    r.onupgradeneeded=()=>{for(const name of ["events","samples"])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name,{keyPath:"id"});};
+    const r=indexedDB.open("coop-curb-observations",3);
+    r.onupgradeneeded=()=>{for(const name of ["events","samples","traffic"])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name,{keyPath:"id"});};
     r.onsuccess=()=>resolve(r.result);r.onerror=()=>{database=undefined;reject(r.error);};
   });
 }
@@ -44,4 +44,34 @@ export async function cameraEstimate(day:string,minute:number){
   const ranked=Array.from(streets,([street,dates])=>({street,n:dates.size,p:(1+[...dates.values()].reduce((sum,[k,n])=>sum+k!/n!,0))/(2+dates.size)})).filter(s=>s.n>=3).sort((a,b)=>b.p-a.p);
   const best=ranked[0];
   return best?`Separately, marked bays on ${best.street} were estimated vacant ${Math.round(100*best.p)}% of the time from clips on ${best.n} matching days (smoothed estimate).`:"";
+}
+
+export type StreetTrack = {key:string;x:number;y:number;heading:number;status:import("./cameraStatus").CameraStatus};
+export type StreetFrame = {camera:string;seconds:number;recorded:string;source:"simulation";tracks:StreetTrack[]};
+
+// Keep a bounded history separate from bay events and training samples.
+export async function saveFrame(frame:StreetFrame){
+  const db=await open();
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction("traffic","readwrite"),store=tx.objectStore("traffic");
+    store.put({...frame,id:frame.recorded});
+    const count=store.count();
+    count.onsuccess=()=>{
+      let extra=count.result-600;
+      if(extra<=0)return;
+      const cursor=store.openCursor();
+      cursor.onsuccess=()=>{
+        const row=cursor.result;
+        if(row && extra-- > 0){row.delete();row.continue();}
+      };
+    };
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+  });
+}
+export async function trafficHistory(){
+  const db=await open();
+  return new Promise<StreetFrame[]>((resolve,reject)=>{
+    const request=db.transaction("traffic").objectStore("traffic").getAll();
+    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  });
 }

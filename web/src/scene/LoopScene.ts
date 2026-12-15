@@ -1,3 +1,4 @@
+import {mallBridge} from "./mallBridge";
 import { churchExterior, roofPads, schoolEntrance, schoolFlagPosition, schoolGate, schoolGatePosition } from "./civicBuildings";
 import {schoolFlag} from "./schoolFlag";
 import { streetCoverage } from "../domain/cameraCoverage";
@@ -227,7 +228,7 @@ export class LoopScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.setAttribute("aria-hidden", "true");
 
@@ -376,7 +377,7 @@ export class LoopScene {
       const canvas = document.createElement("canvas");
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite:false, transparent: true, toneMapped:false, sizeAttenuation: false }));
       sprite.layers.set(1);
       sprite.center.set(0.5, 0);
       sprite.renderOrder = 12;
@@ -674,10 +675,11 @@ export class LoopScene {
       this.scene.add(m);
       return m;
     };
+    this.scene.add(mallBridge());
     // Every mapped street, at its mapped shape. Highways a touch lower so local streets sit on top at ramps.
     for (const r of this.site.roads) {
       const hw = r.kind === "motorway" || r.kind === "trunk";
-      add(ribbon(r.line, r.width_m + 2 * curbBayWidth(r,g.roads), hw ? 0.1 : 0.12), hw ? highway : asphalt);
+      add(ribbon(r.line, r.width_m + (curbBayWidth(r,g.roads) ? 6.2 : 0), hw ? 0.1 : 0.12), hw ? highway : asphalt);
       if (hw || r.kind === "tertiary" || r.kind === "secondary") add(ribbon(r.line, 0.18, 0.135), hw ? paint : yellow);
     }
     for (const p of this.site.paths) add(ribbon(p.line, p.kind === "cycleway" ? 2.6 : 2, 0.07), p.kind === "cycleway" ? cycleMat : footMat);
@@ -685,7 +687,8 @@ export class LoopScene {
     // The simulated loop: full-width asphalt along each modelled road, sidewalks, curbs and markings.
     const walkMat = new THREE.MeshStandardMaterial({ map: rep(pavingTexture(), 0.3), roughness: 0.95 });
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.9 });
-    const half = g.road_width_m / 2;
+    const roadWidth=g.road_width_m+1.6;
+    const half = roadWidth / 2;
     const box = (w: number, h: number, d: number, mat: THREE.Material, at: THREE.Vector3, rotY: number, receive = true) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       // Keep road aggregate and sidewalk joints at a constant world scale.
@@ -702,10 +705,10 @@ export class LoopScene {
       const len = this.geo.roadLength(r.road_id);
       const heading = this.geo.heading(r.road_id);
       const at = (s: number, off = 0, h = 0) => v3(this.geo.pointAt(r.road_id, s, off), h);
-      box(len + g.road_width_m, 0.24, g.road_width_m, asphalt, at(len / 2, 0, 0.12), heading);
+      box(len + roadWidth, 0.24, roadWidth, asphalt, at(len / 2, 0, 0.12), heading);
       for (const side of [1, -1]) {
-        box(len - g.road_width_m - 4, 0.34, 4, walkMat, at(len / 2, side * (half + 2), 0.17), heading);
-        box(len - g.road_width_m - 2, 0.38, 0.3, curbMat, at(len / 2, side * half, 0.19), heading);
+        box(len - roadWidth - 4, 0.34, 4, walkMat, at(len / 2, side * (half + 2), 0.17), heading);
+        box(len - roadWidth - 2, 0.38, 0.3, curbMat, at(len / 2, side * half, 0.19), heading);
         box(len - 30, 0.02, 0.14, paint, at(len / 2, side * (half - 2.4), 0.25), heading, false);
       }
       box(len - 30, 0.02, 0.16, yellow, at(len / 2, 0, 0.25), heading, false);
@@ -1000,10 +1003,20 @@ export class LoopScene {
     for (const species of ["plane","locust","pine"] as const) {
       const foliage = species === "pine" ? pineTexture() : loader.load(`${import.meta.env.BASE_URL}neighborhood/${species}.webp`);
       foliage.colorSpace = THREE.SRGBColorSpace;
-      foliage.anisotropy = 4;
+      foliage.anisotropy = Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+      foliage.minFilter=THREE.LinearMipmapLinearFilter;
       const material = new THREE.MeshLambertMaterial({
-        map: foliage, color: 0xb4b79e, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: true,
+        map: foliage, color: 0xc3c9ac, alphaTest: 0.32, side: THREE.DoubleSide, alphaToCoverage: true,
       });
+      // A symmetric coverage ramp keeps thin leaf clusters from blinking out
+      // when their mip level changes during a slow orbit.
+      material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace("#include <alphatest_fragment>",`
+          float feather = clamp(fwidth(diffuseColor.a) * 0.65, 0.09, 0.28);
+          diffuseColor.a = smoothstep(alphaTest - feather, alphaTest + feather, diffuseColor.a);
+          if (diffuseColor.a <= 0.0) discard;
+        `);
+      };
       const panel = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
       const crown = mergeGeometries([panel,panel.clone().rotateY(Math.PI/3),panel.clone().rotateY(2*Math.PI/3)]);
       const trees = new THREE.InstancedMesh(crown, material, spots.length);
@@ -1111,7 +1124,7 @@ export class LoopScene {
     if (Math.abs(secondsOfDay - this.lastTime) < 30) return;
     this.lastTime = secondsOfDay;
     const d = daylight(secondsOfDay);
-    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover()));
+    (this.scene.fog as THREE.Fog).color.copy(this.sky.set(d, this.cloudCover(),secondsOfDay));
     const night = 1 - d.day;
     const isDay = d.day > 0.25;
     // Sun by day, a cool moon by night, so the scene keeps shape and shadows after dark.
@@ -1257,6 +1270,29 @@ export class LoopScene {
     this.controls.update();
   }
 
+  private departureMarker?:THREE.Group;
+  markDeparture(point?:Vec2){
+    if(!point){
+      if(this.departureMarker)this.departureMarker.visible=false;
+      return;
+    }
+    if(!this.departureMarker){
+      const marker=new THREE.Group();
+      const ring=new THREE.Mesh(new THREE.RingGeometry(3,3.45,64),new THREE.MeshBasicMaterial({color:0xffc227,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));
+      ring.rotation.x=-Math.PI/2;
+      ring.renderOrder=40;
+      const label=labelSprite("May leave · ≤5 min","#162033","#ffcf47",10);
+      label.layers.set(0);
+      label.position.y=5;
+      label.renderOrder=41;
+      marker.add(ring,label);
+      this.scene.add(marker);
+      this.departureMarker=marker;
+    }
+    this.departureMarker.position.copy(v3(point,.45));
+    this.departureMarker.visible=true;
+  }
+
   focusPoint(point: Vec2) {
     const aim = v3(point, 2);
     this.moveCamera(aim.clone().add(new THREE.Vector3(-38, 47, 34)), aim, false);
@@ -1268,6 +1304,11 @@ export class LoopScene {
     this.moveCamera(target.clone().add(new THREE.Vector3(-60,1020,140).multiplyScalar(tall)),target,false);
     this.camera.layers.disable(1);
     this.raycaster.layers.disable(1);
+  }
+
+  showMallBridge(){
+    const target=v3([97,402],6);
+    this.moveCamera(target.clone().add(new THREE.Vector3(64,58,-80)),target,false);
   }
 
   showParkwayFrontage() {
@@ -1364,7 +1405,7 @@ export class LoopScene {
     const transform = new THREE.Object3D();
     this.neighborhoodCars.reset();
     this.visibleOuterSpaces.length=0;
-    this.monitor.parked=[];
+
     let openings=0;
     const rows=new Map<string,{at:Vec2;open:number}>();
     if (visible) for (const space of this.neighborhood) {
@@ -1380,8 +1421,7 @@ export class LoopScene {
       transform.rotation.y = space.heading;
       transform.updateMatrix();
       this.neighborhoodCars.place(space.seed,transform.matrix);
-      const bay=this.monitor.bay;
-      if(bay && Math.hypot(space.at[0]-bay.at[0],space.at[1]-bay.at[1])<440)this.monitor.parked.push(space);
+
     }
     this.neighborhoodCars.finish();
     this.outerPads.count=openings;this.outerPads.instanceMatrix.needsUpdate=true;this.outerPads.computeBoundingSphere();
@@ -1391,11 +1431,12 @@ export class LoopScene {
       let label=this.outerLabels.get(street);
       if(label?.userData.text!==text){
         if(label){this.scene.remove(label);label.material.map?.dispose();label.material.dispose();}
-        label=labelSprite(text,"#ffffff","rgba(13,59,46,0.94)",7);
+        label=labelSprite(text,"#ffffff","transparent",7);
         label.userData.text=text;label.userData.streetPoint=row.at;label.position.copy(v3(row.at,10));
         this.outerLabels.set(street,label);this.scene.add(label);
       }
-      if(label)label.visible=true;
+      label.userData.open=row.open;
+      label.visible=true;
     }
     this.host.dataset.neighborhoodOpen=String(openings);
     this.host.dataset.neighborhoodCars = String(this.neighborhoodCars.count);
@@ -1429,7 +1470,7 @@ export class LoopScene {
   private adapt(now: number) {
     const dt = this.lastFrame ? now - this.lastFrame : 0;
     this.lastFrame = now;
-    if (this.graphics !== "auto" || this.quality >= 3 || dt === 0 || document.hidden) return;
+    if (this.graphics !== "auto" || this.quality >= 3 || dt === 0 || document.hidden || !this.mapOnscreen) return;
     // A stalled frame counts once per 45 ms it took, so a GPU that stalls for seconds steps down at once.
     this.slowFrames = dt > 45 ? this.slowFrames + Math.floor(dt / 45) : Math.max(0, this.slowFrames - 1);
     if (this.slowFrames < 12) return;
@@ -1439,8 +1480,13 @@ export class LoopScene {
 
   private setQuality(q: number) {
     this.quality = Math.max(0, Math.min(3, q));
-    const ratio=this.quality===0 ? Math.min(window.devicePixelRatio,2) : this.quality===1 ? 1 : .75;
-    this.renderer.setPixelRatio(this.softwareRendering ? Math.min(ratio,this.quality<2 ? .75 : .55) : ratio);
+    // Drop shadow and crowd cost before undersampling fine edges.
+    const high=Math.min(2,Math.max(1.25,window.devicePixelRatio));
+    const medium=Math.min(1.5,Math.max(1,window.devicePixelRatio));
+    const hardware=[high,medium,1,.85];
+    const software=[1.25,1,.65,.55];
+    const ratios=this.softwareRendering?software:hardware;
+    this.renderer.setPixelRatio(ratios[this.quality]!);
     const shadows = this.quality < 2;
     if (this.renderer.shadowMap.enabled !== shadows) {
       this.renderer.shadowMap.enabled = shadows;
@@ -1462,7 +1508,7 @@ export class LoopScene {
     this.slowFrames = 0;
     this.host.dataset.graphics = mode;
     const phone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const start = this.softwareRendering ? 2 : phone ? 1 : 0;
+    const start = this.softwareRendering ? (this.reducedMotion ? 3 : 2) : phone ? 1 : 0;
     this.setQuality(mode === "high" ? 0 : mode === "medium" ? 1 : mode === "low" ? 2 : start);
   }
 
@@ -1525,6 +1571,20 @@ export class LoopScene {
     if(!this.reducedMotion)this.water.normalMap!.offset.set(t*.006,t*.012);
     const altitude=Math.max(0,this.camera.position.y);
     for(const c of this.callouts.values()) c.sprite.visible=!!c.sprite.userData.hasInfo && altitude<420;
+    // At neighborhood scale show useful openings first and suppress overlapping names.
+    const occupied:{x:number;y:number;half:number}[]=[];
+    const screen=new THREE.Vector3();
+    this.camera.updateMatrixWorld();
+    for(const label of this.outerLabels.values()){
+      label.visible=false;
+      if(this.lastStreetMinute<0 || (altitude>420&&!label.userData.open))continue;
+      screen.copy(label.position).project(this.camera);
+      if(Math.abs(screen.z)>1||Math.abs(screen.x)>1||Math.abs(screen.y)>1)continue;
+      const half=label.scale.x*this.camera.projectionMatrix.elements[0]!/2;
+      if(occupied.some(r=>Math.abs(r.y-screen.y)<.07&&Math.abs(r.x-screen.x)<r.half+half+.02))continue;
+      occupied.push({x:screen.x,y:screen.y,half});
+      label.visible=true;
+    }
     const fog=this.scene.fog as THREE.Fog;
     fog.near=520+altitude;fog.far=1500+altitude*1.8;
     this.sky.group.scale.setScalar(1.9);
@@ -1724,6 +1784,7 @@ export class LoopScene {
   }
 
   private updateOpenSpaces(u: SceneUpdate) {
+    this.monitor.loopSpaces.length=0;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -1738,6 +1799,7 @@ export class LoopScene {
         if (n >= MAX_OPEN) break;
         const p = this.geo.slotPoint(seg, slot);
         m.compose(new THREE.Vector3(p[0], 0.34, -p[1]), q, one);
+        this.monitor.loopSpaces.push({x:p[0],y:p[1],heading:this.geo.parkedHeading(seg),key:seg+"-"+slot,status:"Vacant"});
         this.openPads.setMatrixAt(n, m);
         this.openBeams.setMatrixAt(n, m);
         this.openPads.setColorAt(n, color);
@@ -1774,6 +1836,7 @@ export class LoopScene {
   }
 
   private updateCars(u: SceneUpdate) {
+    this.monitor.loopVehicles.length=0;
     const parts = Object.values(this.carParts);
     const { body } = this.carParts;
     const m = new THREE.Matrix4();
@@ -1806,6 +1869,7 @@ export class LoopScene {
       seen.set(raw.id, d);
       const p = { ...raw, x: d.x, y: d.y, heading: d.h };
       const h = hashId(p.id);
+      this.monitor.loopVehicles.push({x:p.x,y:p.y,heading:p.heading,key:p.id,status:p.state==="parked"?"Parked":"Moving"});
       // About one car in four is a taller, longer SUV.
       const suv = h % 4 === 0;
       scale.set(suv ? 1.08 : 1, suv ? 1.18 : 1, suv ? 1.06 : 1);
