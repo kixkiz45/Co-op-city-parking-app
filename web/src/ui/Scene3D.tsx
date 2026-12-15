@@ -8,7 +8,7 @@ import { LoopScene, webglAvailable, type GraphicsMode, type SceneUpdate } from "
 import { CameraDesk } from "./CameraDesk";
 import { ModeLabel } from "./ModeLabel";
 import { COLOR } from "./colors";
-import { fixedWeather, type WeatherKind } from "../domain/weather";
+import { type WeatherKind } from "../domain/weather";
 
 const LEGEND: Record<Mode, [string, string][]> = {
   simulation: [["#2ee88a", "Open space"], [COLOR.free, "3+ spaces"], [COLOR.partial, "1–2 spaces"], [COLOR.full, "Full"], [COLOR.closed, "Closed by sign"], ["#ff7a1a", "Searching car"], ["#ffd23f", "Followed car"]],
@@ -19,6 +19,7 @@ const LEGEND: Record<Mode, [string, string][]> = {
 
 
 interface Props {
+  weatherChoice:"auto"|WeatherKind;setWeatherChoice:(choice:"auto"|WeatherKind)=>void;
   toolsHost: HTMLDivElement | null;
   geo: LoopGeometry;
   site: SiteFixture;
@@ -52,15 +53,15 @@ function savedGraphics(): GraphicsMode {
 }
 
 /** VIS-01: 3D projection of the same snapshot the list shows. */
-export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, marker, departureAlert, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
+export function Scene3D({ weatherChoice,setWeatherChoice,toolsHost, geo, site, mode, version, update, focus, marker, departureAlert, onSeek, reducedMotion, onSelect, onUnavailable, caption, hud, onPickPoint = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<LoopScene | null>(null);
   const [monitorActive,setMonitorActive]=useState(false);
   const [ready, setReady] = useState(false);
   const [graphics, setGraphics] = useState<GraphicsMode>(savedGraphics);
-  const [weatherChoice, setWeatherChoice] = useState<"auto" | WeatherKind>("auto");
+
   // "As scheduled" follows the synthetic weather for the scenario time; any other choice is a demo override.
-  const weather = weatherChoice === "auto" ? update.weather ?? null : fixedWeather(weatherChoice, update.weather?.tempF);
+  const weather = update.weather ?? null;
 
   useEffect(() => {
     if (!host.current) return;
@@ -216,7 +217,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, ma
         ) : null}
         {weather ? (
           <div className="scene-weather" data-testid="scene-weather" data-kind={weather.kind}>
-            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>
+            {weather.label} · {weather.tempF}°F <span>synthetic weather</span>{mode==="simulation"&&<div><b className="pedestrian-count"/> simulated pedestrians · area total</div>}
           </div>
         ) : null}
         <div hidden={monitorActive} className="scene-legend" aria-hidden="true">
@@ -228,7 +229,7 @@ export function Scene3D({ toolsHost, geo, site, mode, version, update, focus, ma
       <figcaption>
         <ModeLabel mode={mode} detail={`snapshot v${version}`} /> {caption}
       </figcaption>
-      {mode==="simulation" && ready && scene.current && <CameraDesk buildings={geo.g.buildings} scene={scene.current} onActive={setMonitorActive}/>}
+      {mode==="simulation" && ready && scene.current && <CameraDesk capacities={update.capacities} buildings={geo.g.buildings} scene={scene.current} onActive={setMonitorActive}/>}
       {isDesktop && toolsHost ? createPortal(tools, toolsHost) : tools}
       <p className="scene-credit">Drag to orbit, scroll or pinch to zoom, and select a curb. Map data © OpenStreetMap contributors. Canopy: NYC Parks and The Nature Conservancy. People: Microsoft Rocketbox (MIT).</p>
     </figure>

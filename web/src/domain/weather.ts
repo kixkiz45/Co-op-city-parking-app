@@ -3,7 +3,7 @@
  * seeded, plausible New York City pattern for the season, so the scene can show rain, snow, fog and
  * clear skies the way the neighbourhood really gets them. The same date always gives the same weather.
  *
- * It only sets the mood of the 3D scene and a label; nothing in the parking forecast depends on it.
+ * The surrounding-street simulation uses these conditions for traffic speeds and curb turnover.
  */
 
 export type WeatherKind = "clear" | "cloudy" | "rain" | "snow" | "fog";

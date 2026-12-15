@@ -8,6 +8,7 @@ import type { LoopGeometry, Vec2 } from "./geometry";
 import type { Snapshot, VehicleView } from "./replay";
 
 export interface Pose {
+  bay?:string;street?:string;
   id: string;
   x: number;
   y: number;
@@ -59,7 +60,7 @@ export class MotionIndex {
     if (v.state === "exited") return null;
     if (v.state === "parked" && v.segment !== undefined && v.slot !== undefined) {
       const [x, y] = this.geo.slotPoint(v.segment, v.slot);
-      return { ...base, x, y, heading: this.geo.parkedHeading(v.segment) };
+      return { ...base, x, y, bay:v.segment+"-"+v.slot,street:v.segment,heading: this.geo.parkedHeading(v.segment) };
     }
     const nxt = this.next(v);
     if (v.state === "departing" && v.segment !== undefined && v.slot !== undefined) {

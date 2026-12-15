@@ -21,6 +21,7 @@ export interface Lane {
 }
 
 export interface Mover {
+  route?:string;
   highway?:boolean;
   x: number;
   y: number;

@@ -1,11 +1,12 @@
 import type { SiteFixture } from "../contract/types";
 import type { Vec2 } from "../domain/geometry";
 import { along, near, polyline, type Mover } from "../domain/traffic";
-import { mallPromenades } from "./einsteinMall";
+import { mallPoint,mallPromenades } from "./einsteinMall";
 
 export { along, offsetLine, trafficLanes, trafficAt, trafficLevel, POLICE_EVERY, type Lane, type Mover } from "../domain/traffic";
 
 export interface Walk {
+  zone?:"shops"|"church"|"deli";
   pts: Vec2[];
   cum: number[];
   len: number;
@@ -20,8 +21,17 @@ export function walks(site: SiteFixture, radius = 260, spacing = 45): Walk[] {
       start: (i + .35) * 2 * len / 14, speed: .85 + ((i * 7) % 11) / 16,
       side: .55, key: 900000 + row * 100 + i * 37, jog: false
     }));
-    return {pts,cum,len,people};
+    return {pts,cum,len,people,zone:"shops"};
   });
+  const deli:Vec2[]=[mallPoint(26,4),mallPoint(6,4),mallPoint(4.6,1.2)];
+  out.push({pts:deli,...polyline(deli),zone:"deli",people:Array.from({length:9},(_,i)=>({
+    key:960000+i,start:i*8,side:(i%2?1:-1)*.35,speed:1.1,jog:false
+  }))});
+  // Approach from the mapped Palmer sidewalk to the church frontage.
+  const pts:Vec2[]=[[-306.04,-297.84],[-284,-265.3],[-276,-261],[-273,-266]];
+  out.push({pts,...polyline(pts),zone:"church",people:Array.from({length:15},(_,i)=>({
+    key:970000+i,start:i/15,side:(i%2?1:-1)*.48,speed:1.1,jog:false
+  }))});
   site.paths.forEach((p, idx) => {
     if (p.line.length < 2 || !near(p.line, radius)) return;
     const { cum, len } = polyline(p.line);
@@ -39,16 +49,22 @@ export function walks(site: SiteFixture, radius = 260, spacing = 45): Walk[] {
 }
 
 /** Where everyone is at time `t`; `level` (0..1) thins the crowd at night. */
-export function peopleAt(ws: readonly Walk[], t: number, level: number, max: number): Mover[] {
+export function peopleAt(ws: readonly Walk[], t: number, level: number, max: number,zones?:{shops:number;church:number;leaving:boolean;deli:number}): Mover[] {
   const out: Mover[] = [];
   for (const w of ws) {
+    const density=w.zone==="deli"?zones?.deli??0:w.zone==="church"?zones?.church??0:w.zone==="shops"?zones?.shops??level:level;
     for (const p of w.people) {
       if (out.length >= max) return out;
-      if ((p.key % 100) / 100 >= level) continue;
+      if (((p.key*37)%100)/100 >= density) continue;
       // Ping-pong: walk to the end, turn round, walk back.
-      const d = (p.start + t * p.speed) % (2 * w.len);
-      const back = d > w.len;
-      const s = back ? 2 * w.len - d : d;
+      const visit=w.zone==="deli";
+      const distance=(p.start+t*p.speed)%(2*w.len+(visit?25:0));
+      if(visit&&distance>w.len&&distance<w.len+25)continue;
+      const d=visit&&distance>w.len?distance-25:distance;
+      const visiting=w.zone==="church";
+      const back=visiting?!!zones?.leaving:d>w.len;
+      const phase=visiting?(p.start*w.len+t*p.speed)%w.len:d;
+      const s=back?(visiting?w.len:2*w.len)-phase:phase;
       const at = along(w, s);
       const heading = back ? at.heading + Math.PI : at.heading;
       out.push({ x: at.x - Math.sin(heading) * p.side, y: at.y + Math.cos(heading) * p.side, heading, key: p.key, speed: p.speed, jog: p.jog });
