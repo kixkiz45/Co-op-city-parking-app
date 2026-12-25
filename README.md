@@ -1,10 +1,12 @@
 # Co-op City Parking
 
+**[Launch the live parking simulation ↗](https://kixkiz45.github.io/co-op-city-parking/)** · Runs in your browser. No installation required.
+
 An arrival-time **street parking** planner for the Einstein Loop block in Co-op City (Bronx), with a live 3D view of simulated cars on the real streets.
 
 You enter when you'll get home, which building you're going to and how far you'll walk. The app tells you which side of the loop is most likely to have a space **when you arrive**, explains why, shows a fallback, and lets you watch a simulated car try it.
 
-> **Synthetic demonstration (phase D).** Every number here is simulated. The streets and buildings come from public OpenStreetMap data; curb capacities and all parking counts are assumptions, not a survey. Nothing collects data, uses location or cameras, sends messages, needs an API key or is deployed. A recommendation is never a reservation.
+> **Synthetic demonstration (phase D).** Every number here is simulated. The streets and buildings come from public OpenStreetMap data; curb capacities and all parking counts are assumptions, not a survey. Nothing collects data, uses location or cameras, sends messages or needs an API key to run the simulation. A recommendation is never a reservation.
 
 Requirements: *Co-op City Smart Parking – Software Requirements Specification v1.0* (phase D) and the Claude Build Handoff.
 
